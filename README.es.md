@@ -17,6 +17,7 @@
 - **Cámara:** brillo, contraste y los demás controles que ofrezca tu cámara, con vista en vivo.
 - **Monitor:** brillo, contraste, entrada y frecuencia por DDC/CI, y horario de día y noche.
 - **Mouse y teclado:** ajustes de algunos modelos Logitech y Wooting; velocidad de escritura de Windows para cualquier teclado.
+- **Colores:** paletas suaves o tus propios dos o tres colores, también a juego con las luces de tu equipo, en claro y oscuro.
 - **Modos automáticos:** cambia de perfil al abrir un juego, Discord u OBS.
 
 ## Equipos compatibles

@@ -17,6 +17,7 @@
 - **Camera:** brightness, contrast and other controls your camera offers, with a live preview.
 - **Monitor:** brightness, contrast, input and refresh rate through DDC/CI, plus a day/night schedule.
 - **Mouse and keyboard:** settings for some Logitech and Wooting models; Windows typing speed for any keyboard.
+- **Colors:** soft palettes or your own two or three colors, also matched to the lights on your gear, in light and dark.
 - **Automatic modes:** switches profile when you open a game, Discord or OBS.
 
 ## Supported devices
