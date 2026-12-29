@@ -26,7 +26,7 @@ Un reporte cerrado se borra a los 180 días, y cualquier reporte, al año. Al en
 
 ## Otras conexiones
 
-- **Actualizaciones:** si usaste el instalador, Dubhub pregunta a GitHub una vez al día si hay una versión nueva. Se apaga en **Ajustes → General**.
+- **Actualizaciones:** si usaste el instalador, Dubhub pregunta a GitHub si hay una versión nueva al abrir la ventana (como mucho cada 10 minutos) y una vez al día. Se apaga en **Ajustes → General**.
 - **Fotos de equipos:** Dubhub descarga una sola vez la foto de cada modelo que reconoce y la guarda en tu PC. El servidor ve tu dirección IP y el nombre de la foto, como al abrir cualquier imagen de internet; ese registro técnico no se une a tus reportes ni se usa para saber quién tiene qué. Se apaga en **Ajustes → General**.
 - Lo que publiques tú en GitHub es público y sigue las reglas de GitHub.
 
@@ -44,6 +44,6 @@ Effective December 28, 2026
 - **What we do not receive:** your voice, image, keystrokes, files or settings; device serial numbers; your name, email or account. Dubhub tries to remove people's names, and the serial numbers some devices give as their name, but it can miss some, so please check the report. Your IP address is not stored with the report. The server sees it, as any website does, and keeps it in memory for about a day to stop abuse.
 - **What we use it for:** only to fix problems, add compatibility and learn which devices are missing. We do not sell or share reports, show ads or profile people. We may publish on GitHub a summary of the problem or the technical data of a model, without saying whose it is.
 - **How long:** closed reports are deleted after 180 days, and every report after one year. You get a number when you send one: to have it deleted sooner, [ask on GitHub](https://github.com/Dubbxd/dubhub/issues/new) with that number and no personal data.
-- **Other connections:** if you used the installer, Dubhub asks GitHub for a new version once a day (turn it off in **Ajustes → General**). Dubhub downloads the picture of each model it recognizes once and keeps it on your PC; the server sees your IP address and the picture name, as when opening any image on the internet, and that technical log is not linked to your reports or used to learn who owns what (turn it off in the same place). Anything you post on GitHub yourself is public and follows GitHub's rules.
+- **Other connections:** if you used the installer, Dubhub asks GitHub for a new version when you open the window (at most every 10 minutes) and once a day (turn it off in **Ajustes → General**). Dubhub downloads the picture of each model it recognizes once and keeps it on your PC; the server sees your IP address and the picture name, as when opening any image on the internet, and that technical log is not linked to your reports or used to learn who owns what (turn it off in the same place). Anything you post on GitHub yourself is public and follows GitHub's rules.
 
 Reports are read by the maintainer of Dubhub, [Dubbxd](https://github.com/Dubbxd), who may use AI tools to analyze them. If this policy changes, the history of this file shows what changed.

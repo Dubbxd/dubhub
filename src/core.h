@@ -64,7 +64,7 @@ struct Depth { std::atomic<int> now{0}, top{0}; void start(const wstring& path, 
 // ---------- Perfiles de dispositivos ----------
 vector<wstring> hidPaths(); wstring noSerial(const wstring& s, const wchar_t* in = L""); wstring hidName(const wstring& path); void profiles(const vector<wstring>& paths, vector<ItemP>& r); int checkProfiles(const wchar_t* out); int checkNames(const wchar_t* out); void brands(const vector<wstring>& paths, vector<ItemP>& r); int checkBrands(const wchar_t* out); void brandNote(); bool isLaptop(); wstring laptopName(); bool addBrightness(const ItemP& it); bool builtInMic(const wstring& name, const wstring& bus); void laptop(vector<ItemP>& r); void bluetooth(vector<ItemP>& r); int checkLaptop(const wchar_t* out); wstring boardModel(int id); wstring gpuMaker(const wstring& adapter, wstring* code = nullptr); wstring motherboard(); wstring modelsText(const vector<ItemP>& items); extern std::atomic<int> brandMem[9]; void newProfile(bool open = true);   // lo último que elegiste en los aparatos que no dicen cómo están
 int hue(int v); int recall(const wstring& key); void recall(const wstring& key, int v, bool note); vector<std::pair<wstring, int>> recalled();   // lo último elegido en aparatos que no lo dicen
-#define APPVER L"1.0.0 beta 12"
+#define APPVER L"1.0.0 beta 13"
 wstring report(const vector<ItemP>& items); wstring versions(); wstring withoutNames(wstring s, const vector<wstring>& names); bool saveText(const wstring& path, const wstring& s); wstring reportPath();   // informe voluntario de equipos
 // ---------- Catálogo ----------
 struct Model { wchar_t kind; wstring name, photo, usb, words, shape; };   // r ratón, t teclado, a auriculares, p pantalla, m micrófono, c cámara
@@ -128,13 +128,13 @@ private:
 // ---------- Imagen en vivo de la cámara ----------
 struct Camera {                                    // un hilo que solo existe mientras te ves
     enum { Off, Opening, Live, Busy, Denied, Fail }; struct Frame { int w = 0, h = 0, stride = 0; bool full = false, hd = false; vector<BYTE> px; };
-    std::atomic<int> state{Off}, frames{0}; HRESULT error = 0; std::atomic<ULONGLONG> since{0};
+    std::atomic<int> state{Off}, frames{0}; std::atomic<HRESULT> error{0}; std::atomic<int> step{0}; std::atomic<ULONGLONG> since{0}; wstring story() { std::lock_guard<std::mutex> g(m); return log; }   // qué pasó en el último intento, para el reporte
 #ifdef PRUEBA
     std::function<HRESULT(std::atomic<bool>& quit, std::function<void()> live)> fakeRun;   // una cámara de mentira, para probar atascos sin encender la tuya
 #endif
     void start(const wstring& path, std::function<void()> f); void stop(bool wait = false); bool paint(DWORD* out, int w, int h); void size(int& w, int& h) { std::lock_guard<std::mutex> g(m); w = now.w; h = now.h; } void fake(); int light();
 private:
-    struct Run; shared_ptr<Run> run; std::mutex m; Frame now; std::function<void()> notify; void clear(); HRESULT session(Run* s, const wstring& path);
+    struct Run; shared_ptr<Run> run; std::mutex m; Frame now; wstring log; std::function<void()> notify; void clear(); void note(const wstring& s) { std::lock_guard<std::mutex> g(m); if (log.size() < 1500) log += s; } HRESULT session(Run* s, const wstring& path, int way);
 };
 extern Camera cam;
 // ---------- Filtro dentro del Yeti ----------
