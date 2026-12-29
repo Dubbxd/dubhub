@@ -9,7 +9,7 @@
 using std::min; using std::max;
 Camera cam;
 struct Camera::Run { std::atomic<bool> quit{false}, told{false}; std::mutex m; IMFMediaSource* src = nullptr; HANDLE done = CreateEventW(0, 1, 0, 0); ~Run() { CloseHandle(done); } };
-static std::mutex device;                          // una sesión a la vez: la nueva espera a que la anterior suelte la cámara
+static HANDLE lastDone;                            // una sesión a la vez: la nueva espera a que la anterior suelte la cámara, pero no para siempre
 
 // Windows carga estas piezas solo al encender la cámara
 static struct MF {
@@ -49,21 +49,28 @@ HRESULT Camera::session(Run* s, const wstring& path) {
             // el plano de color empieza tras las filas de luz; algunas cámaras rellenan el alto hasta un múltiplo de 16
             int rows = f.h; if (!two) { int all = k > 0 ? (int)(len / k) * 2 / 3 : 0; if (all < f.h) { b->Unlock(); continue; } rows = all; }
             if (k >= f.w) { std::lock_guard<std::mutex> g(m); now.w = f.w; now.h = f.h; now.full = f.full; now.hd = f.hd; now.stride = f.w; now.px.resize(f.w * (f.h + f.h / 2)); for (int y = 0; y < f.h; y++) memcpy(&now.px[y * f.w], q + (size_t)y * k, f.w); for (int y = 0; y < f.h / 2; y++) memcpy(&now.px[(f.h + y) * f.w], q + (size_t)(rows + y) * k, f.w); }
-            if (two) d->Unlock2D(); else b->Unlock(); if (s->quit) return S_OK; state = Live; frames++; if (!s->told.exchange(true)) { auto n = notify; auto keep = run; ui([n, keep] { keep->told = false; n(); }); }
+            if (two) d->Unlock2D(); else b->Unlock(); { std::lock_guard<std::mutex> g(s->m); if (s->quit) return S_OK; state = Live; } frames++; if (!s->told.exchange(true)) { auto n = notify; auto keep = run; ui([n, keep] { keep->told = false; n(); }); }
         } return S_OK; }();
     { std::lock_guard<std::mutex> g(s->m); s->src = nullptr; } src->Shutdown(); return h;
 }
 void Camera::start(const wstring& path, std::function<void()> f) {
-    if (run) return; run = std::make_shared<Run>(); notify = f; state = Opening; since = GetTickCount64(); auto s = run;
-    std::thread([this, s, path] {
-        std::lock_guard<std::mutex> one(device); CoInitializeEx(0, COINIT_MULTITHREADED); HRESULT h = S_OK;
-        if (!s->quit) { if (!mf.load() || FAILED(mf.up(MF_VERSION, MFSTARTUP_LITE))) h = E_FAIL; else { h = session(s.get(), path); mf.down(); } }
+    if (run) return; run = std::make_shared<Run>(); notify = f; state = Opening; since = GetTickCount64(); auto s = run; HANDLE before = lastDone; lastDone = nullptr; DuplicateHandle(GetCurrentProcess(), s->done, GetCurrentProcess(), &lastDone, 0, 0, DUPLICATE_SAME_ACCESS);
+    std::thread([this, s, path, before] {
+        if (before) { WaitForSingleObject(before, 4000); CloseHandle(before); } since = GetTickCount64(); CoInitializeEx(0, COINIT_MULTITHREADED); HRESULT h = S_OK;
+        for (int k = 0; !s->quit; k++) {           // recién apagada, una cámara puede tardar en aceptar otra vez: se insiste un poco antes de dar error
+            int was = frames;
+#ifdef PRUEBA
+            if (fakeRun) h = fakeRun(s->quit, [this, s] { std::lock_guard<std::mutex> g(s->m); if (!s->quit) state = Live, frames++; }); else
+#endif
+            if (!mf.load() || FAILED(mf.up(MF_VERSION, MFSTARTUP_LITE))) h = E_FAIL; else { h = session(s.get(), path); mf.down(); }
+            if (SUCCEEDED(h) || h == E_ACCESSDENIED || k == 4) break; if (frames != was) k = 0, state = Opening, since = GetTickCount64(); for (int i = 0; i < 6 * (k + 1) && !s->quit; i++) Sleep(50);
+        }
         CoUninitialize(); SetEvent(s->done); if (!s->quit) ui([this, s, h] { if (run != s) return; run.reset(); error = h; state = h == E_ACCESSDENIED ? Denied : h == MF_E_VIDEO_RECORDING_DEVICE_PREEMPTED || h == MF_E_HW_MFT_FAILED_START_STREAMING || h == HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION) || h == HRESULT_FROM_WIN32(ERROR_BUSY) ? Busy : Fail; clear(); notify(); });
     }).detach();
 }
 void Camera::clear() { std::lock_guard<std::mutex> g(m); vector<BYTE>().swap(now.px); now.w = now.h = 0; }
 void Camera::stop(bool wait) {
-    if (run) { auto s = run; run.reset(); s->quit = true; auto end = [s](DWORD ms) { if (WaitForSingleObject(s->done, ms) == WAIT_OBJECT_0) return; std::lock_guard<std::mutex> g(s->m); if (s->src) s->src->Shutdown(); }; if (wait) end(1500), WaitForSingleObject(s->done, 1500); else std::thread(end, 1500).detach(); }   // si la cámara no contesta, se corta igual
+    if (run) { auto s = run; run.reset(); { std::lock_guard<std::mutex> g(s->m); s->quit = true; } auto end = [s](DWORD ms) { if (WaitForSingleObject(s->done, ms) == WAIT_OBJECT_0) return; std::lock_guard<std::mutex> g(s->m); if (s->src) s->src->Shutdown(); }; if (wait) end(1500), WaitForSingleObject(s->done, 1500); else std::thread(end, 1500).detach(); }   // si la cámara no contesta, se corta igual
     if (state == Opening || state == Live) state = Off; clear();
 }
 // Pasa la imagen al tamaño del hueco y la voltea como un espejo

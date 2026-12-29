@@ -85,7 +85,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Cómo habla:** cada producto usa órdenes distintas, y varían entre los fabricados por Kingston y por HP.
 - **Audífonos:** Cloud II Wireless (batería y apagado automático), Cloud Alpha Wireless (también escucharte a ti y avisos de voz), Cloud III con cable (escucharte a ti) y Cloud III S (batería).
 - **Micrófonos:** luces del QuadCast S y del DuoCast.
-- **Ratones:** color del Pulsefire Haste con cable. El ratón no lo guarda, así que se ve mientras Dubhub está abierto. En los demás, lo básico.
+- **Ratones:** lo básico. La luz del Pulsefire Haste no se toca: al cambiarla, el ratón deja de usar su propio DPI.
 - **Teclados:** lo básico.
 - **Estado:** documentado.
 
