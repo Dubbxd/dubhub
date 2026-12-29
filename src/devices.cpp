@@ -284,8 +284,18 @@ static ItemP ear(HANDLE h) {
     c->write = [k](int v) { k->need(); BYTE fx = v >> 24 & 7, r = v >> 16, g = v >> 8, b = v; if (!fx) fx = 1, r = g = b = 0; for (BYTE z : {1, 0}) k->out({0xCC, 0x51, 0x28, 0, 0, z, fx, r, g, b}); k->out({0xCC, 0x50, 0x55}); k->out({0xCC, 0x50, 0x55}); k->light = v; };
     return it;
 }
-wstring hidName(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetProductString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; while (!s.empty() && s.back() <= L' ') s.pop_back(); return s; }
-static wstring hidMaker(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetManufacturerString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; for (wchar_t c : s) if (c < L' ') return L""; while (!s.empty() && s.back() == L' ') s.pop_back(); return s.size() > 24 ? L"" : s; }   // sin modelo, al menos la marca
+wstring noSerial(const wstring& s, const wchar_t* in) {   // algunos aparatos dan su número de serie como nombre. Se quitan las palabras de 12 letras o más con 4 cifras o más, y las direcciones Bluetooth
+    wstring r; auto an = [](wchar_t c) { return (c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z'); };
+    for (size_t i = 0; i < s.size();) {
+        if (!an(s[i])) { r += s[i++]; continue; } size_t e = i, m = i, k = 0, n = 0; while (e < s.size() && an(s[e])) n += iswdigit(s[e++]) != 0;
+        while (k < 6 && m + 1 < s.size() && iswxdigit(s[m]) && iswxdigit(s[m + 1])) { m += 2; if (++k < 6) { if (m < s.size() && (s[m] == L':' || s[m] == L'-')) m++; else break; } } bool mac = k == 6 && m - i == 17 && (m == s.size() || !an(s[m]));
+        if (mac) e = m; if (mac || (e - i >= 12 && n >= 4)) r += in; else r += s.substr(i, e - i); i = e;
+    }
+    while (!r.empty() && r.back() <= L' ') r.pop_back(); return r;
+}
+wstring hidName(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetProductString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; while (!s.empty() && s.back() <= L' ') s.pop_back(); return noSerial(s); }
+static wstring hidMaker(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetManufacturerString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; for (wchar_t c : s) if (c < L' ') return L""; while (!s.empty() && s.back() == L' ') s.pop_back(); s = noSerial(s); return s.size() > 24 ? L"" : s; }   // sin modelo, al menos la marca
+static wstring makerOf(const wstring& id) { static const wchar_t* T[][2] = {{L"1e71", L"NZXT"}, {L"1532", L"Razer"}, {L"046d", L"Logitech"}, {L"0b05", L"ASUS"}, {L"1b1c", L"Corsair"}, {L"1038", L"SteelSeries"}, {L"0951", L"HyperX"}, {L"03f0", L"HyperX"}}; for (auto& t : T) if (id.find(t[0]) == 0) return t[1]; return L""; }
 // Luces de los micrófonos HyperX: cada paquete lleva 64 bytes. El color se guarda en el micrófono, así que no hay que repetirlo
 static vector<vector<BYTE>> micPackets(int top, int low) {
     vector<vector<BYTE>> l; auto reg = [&](BYTE r, BYTE a, BYTE b) { vector<BYTE> p(65); p[1] = 4; p[2] = r; p[8] = a; p[9] = b; l.push_back(p); }; vector<BYTE> c(65), end(65); for (int k = 0; k < 2; k++) { int v = k ? low : top; c[1 + 4 * k] = 0x81; c[2 + 4 * k] = v >> 16; c[3 + 4 * k] = v >> 8; c[4 + 4 * k] = v; } end[1] = 8; end[0x3C] = 0x28; end[0x3D] = 1; end[0x3F] = 0xAA; end[0x40] = 0x55;
@@ -314,7 +324,7 @@ static void plainHid(const vector<wstring>& ps, const vector<wstring>& done, vec
     for (auto& f : l) {
         wstring n = hidName(f.path); auto m = model(L"rt", n, f.id); if (has(n, L"virtual") || (!m && (model(L"amc", n, f.id) || has(n, L"headset") || has(n, L"headphone") || has(n, L"microphone") || has(n, L"audio") || has(n, L"camera")))) continue;   // la rueda de volumen de unos auriculares también dice ser un teclado
         bool rat = m ? m->kind == L'r' : has(n, L"mouse") ? true : has(n, L"keyboard") || has(n, L"teclado") ? false : f.mouse <= f.key; auto it = make_shared<Item>(); it->group = rat ? G::Mouse : G::Keyboard; it->usb = f.id; bool rx = nameless(n);
-        wstring mk = n.empty() || rx ? hidMaker(f.path) : L""; it->name = n.empty() || rx ? (rat ? L"Ratón" : L"Teclado") + (mk.empty() ? L"" : L" " + mk) : n; it->info(L"Conexión", f.bt ? L"Bluetooth" : rx || has(n, L"wireless") || has(n, L"2.4g") || has(n, L"lightspeed") ? L"Inalámbrica" : L"USB"); r.push_back(it);
+        wstring mk = n.empty() || rx ? hidMaker(f.path) : L""; if (n.empty() && mk.empty()) mk = makerOf(f.id); it->name = n.empty() || rx ? (rat ? L"Ratón" : L"Teclado") + (mk.empty() ? L"" : L" " + mk) : n; it->info(L"Conexión", f.bt ? L"Bluetooth" : (rx && !n.empty()) || has(n, L"wireless") || has(n, L"2.4g") || has(n, L"lightspeed") ? L"Inalámbrica" : L"USB"); r.push_back(it);
     }
 }
 // Puntero: ajustes de Windows, iguales para cualquier ratón

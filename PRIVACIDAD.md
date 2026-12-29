@@ -8,12 +8,12 @@
 
 - Lo que escribes.
 - Tu versión de Dubhub y de Windows.
-- Si no lo desmarcas, el informe de tus equipos: nombres y modelos (también los de la placa base, la tarjeta gráfica y las pantallas, sin números de serie), identificadores de modelo USB o Bluetooth, canales técnicos y funciones que Dubhub puede ajustar. Con **Ver informe** lo lees completo antes de enviarlo.
+- Si no lo desmarcas, el informe de tus equipos: nombres y modelos (también los de la placa base, la tarjeta gráfica y las pantallas, sin números de serie), identificadores de modelo USB o Bluetooth, canales técnicos, funciones que Dubhub puede ajustar y, si una falla, el motivo. Con **Ver informe** lo lees completo antes de enviarlo.
 
 ## Qué no recibimos
 
 - Tu voz, tu imagen, lo que escribes en el teclado, tus archivos ni tus ajustes.
-- Números de serie de tus equipos, ni tu nombre, correo o cuenta. Dubhub intenta quitar los nombres de persona de los equipos («Audífonos de Ana»), pero puede fallar: revisa el informe.
+- Números de serie de tus equipos, ni tu nombre, correo o cuenta. Dubhub intenta quitar los nombres de persona de los equipos («Audífonos de Ana») y los números de serie que algunos aparatos dan como nombre, pero puede fallar: revisa el informe.
 - Tu dirección IP no se guarda con el reporte. El servidor la ve, como cualquier sitio web, y la recuerda en memoria alrededor de un día para frenar abusos.
 
 ## Para qué lo usamos
@@ -40,8 +40,8 @@ Effective December 28, 2026
 
 **In short:** Dubhub never sends anything about you. Your device data only reaches us if you press **Enviar** (Send) in a report, and we only use it to fix problems and support more devices. The only things it requests on its own are its updates and the picture of each model, and you can turn both off.
 
-- **What we receive:** what you write; your Dubhub and Windows versions; and, unless you untick it, your device report: names and models (including motherboard, graphics card and displays, without serial numbers), USB or Bluetooth model identifiers, technical channels and the features Dubhub can adjust. **Ver informe** (View report) shows all of it before you send it.
-- **What we do not receive:** your voice, image, keystrokes, files or settings; device serial numbers; your name, email or account. Dubhub tries to remove people's names from device names, but it can miss some, so please check the report. Your IP address is not stored with the report. The server sees it, as any website does, and keeps it in memory for about a day to stop abuse.
+- **What we receive:** what you write; your Dubhub and Windows versions; and, unless you untick it, your device report: names and models (including motherboard, graphics card and displays, without serial numbers), USB or Bluetooth model identifiers, technical channels, the features Dubhub can adjust and, if one fails, the reason. **Ver informe** (View report) shows all of it before you send it.
+- **What we do not receive:** your voice, image, keystrokes, files or settings; device serial numbers; your name, email or account. Dubhub tries to remove people's names, and the serial numbers some devices give as their name, but it can miss some, so please check the report. Your IP address is not stored with the report. The server sees it, as any website does, and keeps it in memory for about a day to stop abuse.
 - **What we use it for:** only to fix problems, add compatibility and learn which devices are missing. We do not sell or share reports, show ads or profile people. We may publish on GitHub a summary of the problem or the technical data of a model, without saying whose it is.
 - **How long:** closed reports are deleted after 180 days, and every report after one year. You get a number when you send one: to have it deleted sooner, [ask on GitHub](https://github.com/Dubbxd/dubhub/issues/new) with that number and no personal data.
 - **Other connections:** if you used the installer, Dubhub asks GitHub for a new version once a day (turn it off in **Ajustes → General**). Dubhub downloads the picture of each model it recognizes once and keeps it on your PC; the server sees your IP address and the picture name, as when opening any image on the internet, and that technical log is not linked to your reports or used to learn who owns what (turn it off in the same place). Anything you post on GitHub yourself is public and follows GitHub's rules.

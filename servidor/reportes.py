@@ -33,7 +33,14 @@ def preparar():
 
         c.execute("""CREATE TABLE IF NOT EXISTS equipos(reporte INTEGER NOT NULL REFERENCES reportes(numero) ON DELETE CASCADE, id TEXT NOT NULL, nombre TEXT NOT NULL,
             bluetooth INTEGER NOT NULL, catalogo INTEGER NOT NULL, perfil INTEGER NOT NULL, canales TEXT NOT NULL, ajustes TEXT NOT NULL, PRIMARY KEY(reporte, id))""")
+        for n, i in c.execute("SELECT numero, informe FROM reportes").fetchall():   # limpia lo que llegó antes de que existiera sinserie()
+            if (s := sinserie(i)) != i: c.execute("UPDATE reportes SET informe = ? WHERE numero = ?", (s, n)); c.execute("DELETE FROM equipos WHERE reporte = ?", (n,)); guarda(c, n, s)
 
+SERIE = re.compile(r"(?<![0-9A-Za-z])(?:(?=(?:[A-Za-z]*\d){4})[0-9A-Za-z]{12,}|(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2})(?![0-9A-Za-z])")
+def sinserie(informe):   # las versiones anteriores a la beta 8 podían incluir el número de serie de un aparato que lo da como nombre
+    return "\n".join(l if l.startswith("   DDC/CI") else SERIE.sub("[código]", l) for l in informe.split("\n"))
+def guarda(c, n, informe):
+    for k, q in equipos(informe).items(): c.execute("INSERT INTO equipos VALUES(?,?,?,?,?,?,?,?)", (n, k, q["nombre"], q["bluetooth"], q["catalogo"], q["perfil"], "\n".join(q["canales"]), "\n".join(q["ajustes"])))
 def equipos(informe):   # lee el texto que crea report() en src/perfiles.cpp
     r, ultimo, parte = {}, None, 0
     for l in informe.split("\n"):
@@ -108,12 +115,12 @@ class Pide(BaseHTTPRequestHandler):
     def do_DELETE(self): self.atiende(self.borra)
     def nuevo(self):
         if urlsplit(self.path).path != "/reportes": return self.da(404, {"error": "no existe"})
-        d = self.cuerpo(); tipo = d.get("tipo"); texto = limpio(d.get("texto", ""), 4000); version = limpio(d.get("version", ""), 80); informe = limpio(d.get("informe", ""), 30000)
+        d = self.cuerpo(); tipo = d.get("tipo"); texto = limpio(d.get("texto", ""), 4000); version = limpio(d.get("version", ""), 80); informe = sinserie(limpio(d.get("informe", ""), 30000))
         if tipo not in TIPOS or len(texto) < 5: raise ValueError("faltan datos")
         if not permitido(self.quien()): return self.da(429, {"error": "demasiados reportes, prueba más tarde"})
         with base() as c:
             n = c.execute("INSERT INTO reportes(tipo, texto, version, informe) VALUES(?,?,?,?)", (tipo, texto, version, informe)).lastrowid
-            for k, q in equipos(informe).items(): c.execute("INSERT INTO equipos VALUES(?,?,?,?,?,?,?,?)", (n, k, q["nombre"], q["bluetooth"], q["catalogo"], q["perfil"], "\n".join(q["canales"]), "\n".join(q["ajustes"])))
+            guarda(c, n, informe)
         self.da(201, {"numero": n})
     def lista(self):
         u = urlsplit(self.path)

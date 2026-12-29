@@ -19,6 +19,7 @@ The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng lic
 | [omni](https://github.com/FujiwaraChoki/omni) | Wooting settings protocol | MIT, © 2026 Sami Hindi |
 | [Hubless](https://github.com/Ynnad242/hubless) | Wooting settings and trigger model | MIT, © 2026 The Hubless contributors |
 | [omarchy-rog-cetra-control](https://github.com/PavelLizunov/omarchy-rog-cetra-control) | ROG Cetra commands | MIT, © 2026 Pavel L |
+| [OpenRazer](https://github.com/openrazer/openrazer) | Razer Viper V2 Pro protocol | GPL-2.0-or-later |
 | [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) | HyperX microphone and ASUS AURA lighting protocols | GPL-2.0-or-later |
 | [Solaar](https://github.com/pwr-Solaar/Solaar) | Logitech HID++ features and onboard profile format | GPL-2.0-or-later |
 | [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol and list of boards with swapped color flags | GPL-3.0 |

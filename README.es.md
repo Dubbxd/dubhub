@@ -32,7 +32,8 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 | Wooting Two HE | Accionamiento, gatillo rápido y luces | Probado |
 | Logitech G Pro X Superlight 2 | DPI y tasa de sondeo | Probado |
 | Otros mouse Logitech con HID++, como el G705 | DPI y tasa de sondeo | Sin probar |
-| Placas ASUS con AURA (0b05:19af) | Efecto y color de las luces, también en conectores ARGB | Detección probada; luces sin probar |
+| Placas ASUS con AURA (0b05:19af, 0b05:1939) | Efecto y color de las luces, también en conectores ARGB | Detección probada en 19af; luces sin probar |
+| Razer Viper V2 Pro | DPI, tasa de sondeo y batería | Sin probar |
 | Astro A30 | Batería, ecualizador, mezcla juego/chat, escucharte y filtro de ruido | Sin probar |
 | Teclados Akko y compatibles con receptor de 2,4 GHz (3151:4011) | Batería y luces | Sin probar |
 | HyperX QuadCast S y DuoCast | Luz apagada, de un color o de dos | Sin probar |

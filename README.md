@@ -32,7 +32,8 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | Wooting Two HE | Actuation, rapid trigger and lighting | Tested |
 | Logitech G Pro X Superlight 2 | DPI and polling rate | Tested |
 | Other Logitech HID++ mice, such as the G705 | DPI and polling rate | Untested |
-| ASUS motherboards with AURA (0b05:19af) | Light effect and color, including ARGB headers | Detection tested; lighting untested |
+| ASUS motherboards with AURA (0b05:19af, 0b05:1939) | Light effect and color, including ARGB headers | Detection tested on 19af; lighting untested |
+| Razer Viper V2 Pro | DPI, polling rate and battery | Untested |
 | Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate | Untested |
 | Akko and compatible keyboards with a 2.4 GHz receiver (3151:4011) | Battery and lighting | Untested |
 | HyperX QuadCast S and DuoCast | Light off, one color or two colors | Untested |
