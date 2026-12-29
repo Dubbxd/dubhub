@@ -11,9 +11,11 @@ Dubhub tiene un motor pequeño y un archivo de texto por dispositivo. Al conecta
 
 En la app: **Ajustes → Tu equipo → Mis dispositivos** abre tu carpeta y escribe en `LEEME.txt` los números y canales de lo que tienes conectado. Después de guardar tu archivo, pulsa **Buscar aparatos**.
 
-### Sin programar: comparte un informe
+### Sin programar: envía tus equipos
 
-¿A tu equipo le faltan funciones? En **Ajustes → Tu equipo**, pulsa **Crear informe**. Dubhub guarda y copia un texto con los modelos y canales de lo que tienes conectado. Revísalo y pégalo en [Equipo nuevo](https://github.com/Dubbxd/dubhub/issues/new?template=device.yml), que es público. Dubhub no envía nada por su cuenta.
+¿A tu equipo le faltan funciones? En **Ajustes → Tu equipo**, pulsa **Enviar mis equipos** y cuéntanos qué te gustaría ajustar. **Ver qué lleva** te enseña los modelos y canales antes de enviarlos. Dubhub no envía nada por su cuenta.
+
+¿Prefieres publicarlo? Pulsa **Guardar una copia en mi PC**, revísala y pégala en [Equipo nuevo](https://github.com/Dubbxd/dubhub/issues/new?template=device.yml), que es público.
 
 El informe no lleva números de serie ni el valor de tus ajustes. Dice a qué canales se puede hablar; las órdenes de cada función hay que buscarlas en una fuente o investigarlas con el equipo real.
 
@@ -269,7 +271,7 @@ Dubhub has a small engine and one text file per device. When you plug something 
 
 - `dispositivos/` holds community profiles. `mis-dispositivos/` holds your own; they stay on your PC and take priority.
 - In the app, **Ajustes → Tu equipo → Mis dispositivos** opens your folder and lists the USB numbers and HID channels of what you have connected.
-- **No coding:** press **Ajustes → Tu equipo → Crear informe** to create a device report. Review it and paste it in a [New device](https://github.com/Dubbxd/dubhub/issues/new?template=device.yml) issue, which is public. Dubhub never sends anything by itself.
+- **No coding:** press **Ajustes → Tu equipo → Enviar mis equipos** (Send my devices) to send us your device models; **Ver qué lleva** shows what is included first. To publish it instead, press **Guardar una copia en mi PC** (Save a copy on my PC), review it and paste it in a [New device](https://github.com/Dubbxd/dubhub/issues/new?template=device.yml) issue, which is public. Dubhub never sends anything by itself.
 - Basic features use standards that work with any brand: USB Audio Class, DDC/CI (MCCS) for monitors, USB Video Class and HID. Advanced features usually travel over **vendor-defined HID**, which is what profiles describe.
 - **Three layers:** standards (any brand), families built into the program (Logitech HID++, Razer, ASUS mice, VIA keyboards, HID LampArray) and per-model text profiles. Brands do not share one protocol.
 
