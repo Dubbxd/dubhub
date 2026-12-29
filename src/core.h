@@ -40,7 +40,7 @@ typedef shared_ptr<Ctl> CtlP;
 enum class G { Mic, Out, Cam, Screen, Mouse, Keyboard, Ear, Gpu, Disk, Net, Warn, App };
 struct Cells { std::mutex m; int px[126] = {}; float wide = 22.5f; };   // color de cada tecla, 6 filas de 21; wide: ancho del teclado en teclas
 struct Item {
-    G group; wstring name, id, note, usb, hid, shape; wchar_t kind = 0; vector<CtlP> ctls; std::function<void()> save, restore; shared_ptr<Cells> cells;   // save: grabar en la memoria del aparato lo que ya se nota
+    G group; wstring name, id, note, usb, hid, shape; wchar_t kind = 0; bool ears = false; vector<CtlP> ctls; std::function<void()> save, restore; shared_ptr<Cells> cells;   // ears: Windows dice que se lleva en los oídos. save: grabar en la memoria del aparato lo que ya se nota
     CtlP add(const wchar_t* n, Kind k) { auto c = std::make_shared<Ctl>(); c->name = n; c->kind = k; ctls.push_back(c); return c; }
     CtlP info(const wstring& n, const wstring& t) { auto c = add(n.c_str(), Kind::Info); c->text = t; return c; }
     CtlP get(const wchar_t* n) const { for (auto& c : ctls) if (c->name == n) return c; return nullptr; }
@@ -63,10 +63,16 @@ ItemP wooting(HANDLE h, const wstring& name); void typing(const ItemP& it);
 struct Depth { std::atomic<int> now{0}, top{0}; void start(const wstring& path, std::function<void()> f); void stop(); private: struct Run; shared_ptr<Run> run; };   // recorrido de la tecla más hundida, de 0 a 255
 // ---------- Perfiles de dispositivos ----------
 vector<wstring> hidPaths(); wstring hidName(const wstring& path); void profiles(const vector<wstring>& paths, vector<ItemP>& r); int checkProfiles(const wchar_t* out); void newProfile(bool open = true);
+#define APPVER L"1.0.0 beta 2"
+wstring report(const vector<ItemP>& items); wstring withoutNames(wstring s, const vector<wstring>& names); bool saveText(const wstring& path, const wstring& s); wstring reportPath();   // informe voluntario de equipos
 // ---------- Catálogo ----------
 struct Model { wchar_t kind; wstring name, photo, usb, words, shape; };   // r ratón, t teclado, a auriculares, p pantalla, m micrófono, c cámara
 const vector<Model>& models(); const Model* model(const wchar_t* kinds, const wstring& name, const wstring& usb); wstring usbId(const wstring& path);
 
+// ---------- Versiones nuevas e imágenes propias ----------
+struct Update { wstring name, tag; vector<BYTE> hash; }; enum class Check { Same, New, Offline, Bad };
+bool updatable(); Check updateCheck(Update& u); HANDLE updateGet(const Update& u); bool updateRun(HANDLE file, bool show); void updateClean();
+int fetch(const wstring& url, size_t limit, std::function<bool(const BYTE*, DWORD)> take); bool setPicture(HWND w, const wstring& from, const wstring& to); bool getPicture(const wstring& url, const wstring& to); wstring photosUrl();
 // ---------- Apps abiertas ----------
 wstring pathOf(DWORD pid); wstring exeOf(const wstring& path); wstring appName(const wstring& path); bool isGame(const wstring& path); vector<wstring> openApps();
 void watchApps(std::function<wstring(const wstring&)> rule, std::function<void()> changed);   // rule: qué regla cumple esa app, o vacío

@@ -65,7 +65,7 @@ The first command creates `Dubhub.exe` and `filtro\DubhuvFiltro.dll`. The second
 
 ## Privacy
 
-Dubhub does not contain telemetry or make internet connections. While its window is open it listens to the microphone to show your level; it only keeps audio, in memory, when you press "Probar mi voz" (Test my voice). Your settings are stored in `config.txt`, next to the program.
+Dubhub has no telemetry and does not send data about your device. If you used the installer, it asks GitHub for a new version once a day, checks its signature and updates while you are not using it; turn it off in Ajustes (Settings), General. It only opens a web page or downloads a picture when you ask. While its window is open it listens to the microphone to show your level; it only keeps audio, in memory, when you press "Probar mi voz" (Test my voice). The device report is only created when you ask for it, stays on your PC, and you decide whether to share it. Your settings are stored in `config.txt`, next to the program.
 
 ## Contribute
 

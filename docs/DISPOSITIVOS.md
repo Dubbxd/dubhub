@@ -11,6 +11,12 @@ Dubhub tiene un motor pequeño y un archivo de texto por dispositivo. Al conecta
 
 En la app: **Ajustes → Tu equipo → Mis dispositivos** abre tu carpeta y escribe en `LEEME.txt` los números y canales de lo que tienes conectado. Después de guardar tu archivo, pulsa **Buscar aparatos**.
 
+### Sin programar: comparte un informe
+
+¿A tu equipo le faltan funciones? En **Ajustes → Tu equipo**, pulsa **Crear informe**. Dubhub guarda y copia un texto con los modelos y canales de lo que tienes conectado. Revísalo y pégalo en [Equipo nuevo](https://github.com/Dubbxd/dubhub/issues/new?template=device.yml), que es público. Dubhub no envía nada por su cuenta.
+
+El informe no lleva números de serie ni el valor de tus ajustes. Dice a qué canales se puede hablar; las órdenes de cada función hay que buscarlas en una fuente o investigarlas con el equipo real.
+
 ## Cómo hablan los equipos
 
 Casi todo se conecta por USB. Lo básico es estándar y Dubhub ya lo cubre con cualquier marca. Lo avanzado depende del fabricante.
@@ -117,6 +123,7 @@ Dubhub has a small engine and one text file per device. When you plug something 
 
 - `dispositivos/` holds community profiles. `mis-dispositivos/` holds your own; they stay on your PC and take priority.
 - In the app, **Ajustes → Tu equipo → Mis dispositivos** opens your folder and lists the USB numbers and HID channels of what you have connected.
+- **No coding:** press **Ajustes → Tu equipo → Crear informe** to create a device report. Review it and paste it in a [New device](https://github.com/Dubbxd/dubhub/issues/new?template=device.yml) issue, which is public. Dubhub never sends anything by itself.
 - Basic features use standards that work with any brand: USB Audio Class, DDC/CI (MCCS) for monitors, USB Video Class and HID. Advanced features usually travel over **vendor-defined HID**, which is what profiles describe.
 - Keys: `nombre` name · `tipo` type (`raton` mouse, `teclado` keyboard, `auriculares` headset, `microfono` microphone) · `canal` HID page:usage · `fuente` source · `probado` tested · `leer` read request · `responde` reply prefix · `valor` byte in the reply (from 0, including the report ID) · `valido` valid range · `convierte` scale · `unidad` unit · `escribir` write request, with `{v}` as the value · `guardar` save request · `rango` range · `opciones` choices · `interruptor` switch · `avanzado` advanced · `igual` same as another file.
 - Profiles with `probado = no` are read-only until someone confirms them on real hardware.

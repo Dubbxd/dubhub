@@ -6,15 +6,19 @@ Unicode true
 !include LogicLib.nsh
 !include WinVer.nsh
 !include x64.nsh
+!include FileFunc.nsh
 
 !getdllversion "..\Dubhub.exe" V
-!define VERSION "${V1}.${V2}.${V3}"
+!define VERSION "${V1}.${V2}.${V3}.${V4}"
 !define QUITAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\Dubhub"
 !define INICIO "Software\Microsoft\Windows\CurrentVersion\Run"
 !ifndef FILTRO
 !define FILTRO "SOFTWARE\Dubhuv"              ; la app lo crea al activar el filtro de voz. Las pruebas usan otra clave
 !endif
 
+!ifndef APP
+!define APP "..\Dubhub.exe"                  ; las pruebas instalan un programa de mentira
+!endif
 !ifndef VENTANA
 !define VENTANA "Dubhuv"                       ; clase de la ventana de la app
 !endif
@@ -55,8 +59,8 @@ VIAddVersionKey LegalCopyright "GPL-3.0"
 
 LangString HOLA ${LANG_SPANISH} "Todo tu setup. Un solo hub."
 LangString HOLA ${LANG_ENGLISH} "Your whole setup. One hub."
-LangString QUEHACE ${LANG_SPANISH} "Dubhub ajusta tu micrófono, audífonos, cámara, monitor, mouse y teclado desde un solo lugar.$\r$\n$\r$\nSe instala solo para tu usuario y no necesita permiso de administrador. Si ya lo tenías instalado aquí, se actualiza y conserva tus ajustes.$\r$\n$\r$\nEs gratis y de código abierto (GPL-3.0), sin ninguna garantía."
-LangString QUEHACE ${LANG_ENGLISH} "Dubhub controls your microphone, headset, camera, monitor, mouse and keyboard from one place. The app is in Spanish for now.$\r$\n$\r$\nIt installs for your user only and does not need administrator permission. If it was already installed here, it is updated and your settings are kept.$\r$\n$\r$\nFree and open source (GPL-3.0), with no warranty."
+LangString QUEHACE ${LANG_SPANISH} "Dubhub ajusta tu micrófono, audífonos, cámara, monitor, mouse y teclado desde un solo lugar.$\r$\n$\r$\nSe instala solo para tu usuario y no necesita permiso de administrador. Si ya lo tenías instalado aquí, se actualiza y conserva tus ajustes.$\r$\n$\r$\nBusca versiones nuevas una vez al día y se actualiza sola. Puedes apagarlo en Ajustes.$\r$\n$\r$\nEs gratis y de código abierto (GPL-3.0), sin ninguna garantía."
+LangString QUEHACE ${LANG_ENGLISH} "Dubhub controls your microphone, headset, camera, monitor, mouse and keyboard from one place. The app is in Spanish for now.$\r$\n$\r$\nIt installs for your user only and does not need administrator permission. If it was already installed here, it is updated and your settings are kept.$\r$\n$\r$\nIt looks for new versions once a day and updates itself. You can turn this off in Ajustes (Settings).$\r$\n$\r$\nFree and open source (GPL-3.0), with no warranty."
 LangString LISTO ${LANG_SPANISH} "Dubhub está listo"
 LangString LISTO ${LANG_ENGLISH} "Dubhub is ready"
 LangString DONDE ${LANG_SPANISH} "Lo encuentras en el menú Inicio. Al cerrar la ventana sigue junto al reloj."
@@ -114,6 +118,21 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Al actualizarse sola, la app pide volver a abrirse como estaba
+Function reabrir
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/ABRIR=" $1
+  ${If} ${Errors}
+    Return
+  ${EndIf}
+  ${If} $1 == "ventana"
+    Exec '"$INSTDIR\Dubhub.exe"'
+  ${Else}
+    Exec '"$INSTDIR\Dubhub.exe" --tray'
+  ${EndIf}
+FunctionEnd
+
 Section
   Call cerrar
   SetOutPath "$INSTDIR\filtro"
@@ -127,7 +146,7 @@ Section
   File /oname=RNNoise.txt "..\src\rnnoise\COPYING"
   File /oname=Figtree.txt "..\src\res\OFL.txt"
   SetOutPath "$INSTDIR"
-  File "..\Dubhub.exe"
+  File /oname=Dubhub.exe "${APP}"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
   CreateShortcut "$SMPROGRAMS\Dubhub.lnk" "$INSTDIR\Dubhub.exe"
   WriteRegStr HKCU "${QUITAR}" "DisplayName" "Dubhub"
@@ -142,6 +161,7 @@ Section
   WriteRegDWORD HKCU "${QUITAR}" "NoRepair" 1
   SectionGetSize 0 $0
   WriteRegDWORD HKCU "${QUITAR}" "EstimatedSize" $0
+  Call reabrir
 SectionEnd
 
 Section "Uninstall"
@@ -182,6 +202,8 @@ Section "Uninstall"
   MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "$(AJUSTES)" /SD IDNO IDNO conserva
   Delete "$INSTDIR\config.txt"
   Delete "$INSTDIR\teclado-original.txt"
+  Delete "$INSTDIR\mis-imagenes\*.png"
+  RMDir "$INSTDIR\mis-imagenes"
   Delete "$INSTDIR\mis-dispositivos\*.txt"
   RMDir "$INSTDIR\mis-dispositivos"
   conserva:

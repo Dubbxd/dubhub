@@ -9,5 +9,8 @@ config.txt
 teclado-original.*
 catalogo/
 mis-dispositivos/
+informe-de-equipo.txt
+mis-imagenes/
+*.pem
 
 __pycache__/

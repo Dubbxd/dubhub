@@ -7,27 +7,29 @@
 #include <objidl.h>
 #include <gdiplus.h>
 #include <dbt.h>
+#include <commdlg.h>
+#include <ctime>
 #include <map>
 #include <cstdio>
 #include "res.h"
 using std::max; using std::min; namespace gx = Gdiplus;
 
 // ---------- Estado ----------
-struct Prod { wstring key, name, icon, file; int photo = 0, iw = 0, ih = 0; bool own = false, solo = false, gen = false; float h = .7f; vector<ItemP> items; bool pic() const { return photo || !file.empty(); } ItemP get(G g) const { for (auto& i : items) if (i->group == g) return i; return nullptr; } };
+struct Prod { wstring key, name, icon, file, shot; int photo = 0, iw = 0, ih = 0; bool own = false, solo = false, gen = false; float h = .7f; vector<ItemP> items; bool pic() const { return photo || !file.empty(); } ItemP get(G g) const { for (auto& i : items) if (i->group == g) return i; return nullptr; } };
 struct Pal { COLORREF bg, ink, mut, line, soft, card, hot, hotInk; };
 static const Pal LIGHT = {0xFFFFFF, 0x222222, 0x666666, 0xE2E2E2, 0xF2F2F2, 0xFFFFFF, 0xE0214F, 0xFFFFFF}, DARK = {0x161616, 0xF2F2F2, 0xABABAB, 0x3A3A3A, 0x2A2A2A, 0x1F1F1F, 0xE8315D, 0xFFFFFF};   // en RGB
 static Pal pal = LIGHT; static HWND win; static HINSTANCE inst; static float S = 1; static vector<ItemP> items, apps; static vector<Prod> prods; static wstring page, cat = L"Todos"; static wchar_t pop = 0;
 static bool scanning, ready, quitting, told, hotkey, monOn, shot, useCable; static wstring keyName; static int prof, skin, theme, scrollY, contentH, W, H; static ULONGLONG scanned;
 static ItemP micItem; static wstring micKey = L"yeti", micLast; static bool isYeti;   // el micrófono principal: el de mesa o, si no hay, el de Windows
 static Engine eng; static wstring micId, cableId, problem; static HFONT fonts[64]; static UINT showMsg, taskMsg;
-static const UINT WM_UI = WM_APP + 1, WM_TRAY = WM_APP + 2; enum { T_METER = 1, T_BEAT, T_SCAN, T_TRIM, T_DAY, T_RAMP, T_LUZ, T_TECLA, T_TRAZO };
+static const UINT WM_UI = WM_APP + 1, WM_TRAY = WM_APP + 2; enum { T_METER = 1, T_BEAT, T_SCAN, T_TRIM, T_DAY, T_RAMP, T_LUZ, T_TECLA, T_TRAZO, T_UPD };
 static int P(float v) { return (int)lroundf(v * S); }
 static COLORREF cr(COLORREF rgb) { return RGB(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255); }
 static gx::Color gc(COLORREF rgb, int a = 255) { return gx::Color(a, rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255); }
 void ui(std::function<void()> f) { auto p = new std::function<void()>(std::move(f)); if (!win || !PostMessageW(win, WM_UI, 0, (LPARAM)p)) delete p; }
 static void inv() { if (win) InvalidateRect(win, 0, 0); }
 static void part(const RECT& r) { InvalidateRect(win, &r, 0); UpdateWindow(win); }   // se pinta ya: dos zonas pendientes a la vez harían redibujar la ventana entera
-static void save(); static void route(); static void sync(); static void go(const wstring& p); static void rescan(bool audioOnly);
+static wstring appDir(); static std::string u8(const wstring& s); static void picMenu(const wstring& key); static int upCard(int x, int yy, int ww); static void save(); static void route(); static void sync(); static void go(const wstring& p); static void rescan(bool audioOnly);
 
 static CtlP ctl(const ItemP& i, const wchar_t* n) { return i ? i->get(n) : nullptr; }
 static ItemP mainMic() { return micItem; }
@@ -552,7 +554,8 @@ static int skinCard(int x, int y, int w) {
 }
 static int headRow(const wstring& name, const Prod* now, int L, int CW, int y) {   // volver, nombre y salto directo a otro aparato
     y += P(16); RECT b = rc(L, y, P(44), P(44)); if (hit(b, L"back", [] { go(L""); })) box(b, P(22), pal.soft); edge(b, P(22), pal.line); icon(b, L"\uE76B", 14, pal.ink); text(rc(L + P(58), y, CW - P(58), P(44)), name, 26, 600, pal.ink, DT_VCENTER);
-    int z = P(48), g = P(6), n = prods.size(), tw = n * (z + g) - g, x = L + CW - tw; if (measure(name, 26, 600).cx + P(80) + tw > CW) { y += P(54); if (tw > CW) z = (CW + g) / n - g; x = L; }
+    if (now) { RECT e = rc(L + P(66) + measure(name, 26, 600).cx, y + P(4), P(36), P(36)); wstring k = now->key; if (hit(e, L"pic", [k] { picMenu(k); })) box(e, P(18), pal.soft); icon(e, L"\uE722", 15, pal.mut); }
+    int z = P(48), g = P(6), n = prods.size(), used = now ? P(124) : P(80), tw = n * (z + g) - g, x = L + CW - tw; if (measure(name, 26, 600).cx + used + tw > CW) { y += P(54); if (tw > CW) z = (CW + g) / n - g; x = L; }
     for (auto& q : prods) { RECT r = rc(x, y - P(2), z, z); wstring k = q.key; bool on = now && q.key == now->key; if (hit(r, L"go" + k, [k] { go(k); }) || on || theme) box(r, P(14), theme ? (on || hover == L"go" + k ? 0x6E6E6E : 0x4A4A4A) : pal.soft); if (on) edge(r, P(14), pal.ink, 1.5f * S); RECT t = r; InflateRect(&t, -P(5), -P(5)); tile(q, t); x += z + g; }
     return y + P(62);
 }
@@ -630,6 +633,11 @@ static void setAuto(bool on) { HKEY k; if (RegCreateKeyW(HKEY_CURRENT_USER, RUN,
 static void setTheme(int t) { theme = t; pal = t ? DARK : LIGHT; dropTiles(); if (win) { BOOL d = t; DwmSetWindowAttribute(win, 20, &d, 4); COLORREF c = cr(pal.bg); DwmSetWindowAttribute(win, 35, &c, 4); } }
 static vector<std::pair<wstring, wstring>> cand2;   // apps abiertas que se pueden añadir
 static bool realMic(const ItemP& i) { for (auto n : {L"cable output", L"voicemeeter", L"stereo mix", L"mezcla est", L"virtual"}) if (has(i->name, n)) return false; return i->group == G::Mic; }
+static void makeReport() {                         // se guarda, se copia y se abre para que lo leas antes de compartirlo
+    auto l = items; post([l] { wstring s = report(l), p = reportPath(); bool ok = saveText(p, s); ui([s, p, ok] {
+        bool copied = false; if (OpenClipboard(win)) { EmptyClipboard(); if (HGLOBAL g = GlobalAlloc(GMEM_MOVEABLE, (s.size() + 1) * 2)) { memcpy(GlobalLock(g), s.c_str(), (s.size() + 1) * 2); GlobalUnlock(g); copied = SetClipboardData(CF_UNICODETEXT, g); if (!copied) GlobalFree(g); } CloseClipboard(); }
+        if (ok) ShellExecuteW(0, L"open", p.c_str(), 0, 0, SW_SHOWNORMAL); say(ok && copied ? L"Informe copiado. Revísalo antes de compartirlo" : ok ? L"Informe guardado. Revísalo antes de compartirlo" : L"No pude guardar el informe"); }); });
+}
 static void settings(int L, int CW, int y0) {
     int y = headRow(L"Ajustes", nullptr, L, CW, y0) + P(6), w = min(CW, P(640)); L += (CW - w) / 2;
     auto body = [&](int x, int yy, int ww) {
@@ -651,11 +659,13 @@ static void settings(int L, int CW, int y0) {
         if (adding) { if (cand2.empty()) { text(rc(x, yy, ww, P(24)), L"Abre la app primero y vuelve aquí.", 15, 400, pal.mut); yy += P(32); }
             for (auto& c : cand2) { wstring p = c.first, n = c.second; RECT ro = rc(x - P(10), yy, ww + P(20), P(42)); if (hit(ro, L"add" + p, [p, n] { wstring k = exeOf(p); rules.insert(rules.begin(), {k, k + L";", n, 0, true}); openRule = k; adding = false; save(); refreshApps(); })) box(ro, P(12), pal.soft); text(rc(x, yy, ww - P(30), P(42)), n, 16, 400, pal.ink, DT_VCENTER); icon(rc(x + ww - P(18), yy, P(18), P(42)), L"\uE710", 13, pal.ink); yy += P(42); } }
         return yy; }
-        if (tab == 3) { yy += text(rc(x, yy, ww, P(60)), fmt(L"Dubhub reconoce %d modelos de ratón, teclado, auriculares, pantalla, micrófono y cámara. Los demás aparecen con su nombre de Windows.", (int)models().size()), 14, 400, pal.mut, DT_WORDBREAK) + P(14); yy += text(rc(x, yy, ww, P(60)), L"Las funciones propias de cada aparato son archivos de texto. Puedes añadir o cambiar las tuyas y pulsar Buscar aparatos.", 14, 400, pal.mut, DT_WORDBREAK) + P(8); { int b = button(x, yy, L"Mis dispositivos", L"perfiles", [] { post([] { newProfile(); }); }); button(x + b + P(8), yy, scanning ? L"Buscando…" : L"Buscar aparatos", L"scan2", [] { rescan(false); }); } yy += P(66); for (auto& i : items) if (i->group == G::Disk || i->group == G::Net || i->group == G::Warn) for (auto& c : i->ctls) { text(rc(x, yy, ww, P(22)), c->name, 16, 600, pal.ink); text(rc(x, yy + P(22), ww, P(22)), c->text, 15, 400, i->group == G::Warn || has(c->text, L"revisar") ? pal.hot : pal.mut); yy += P(58); } return yy; }
+        if (tab == 3) { yy += text(rc(x, yy, ww, P(60)), fmt(L"Dubhub reconoce %d modelos de ratón, teclado, auriculares, pantalla, micrófono y cámara. Los demás aparecen con su nombre de Windows.", (int)models().size()), 14, 400, pal.mut, DT_WORDBREAK) + P(14); yy += text(rc(x, yy, ww, P(60)), L"Las funciones propias de cada aparato son archivos de texto. Puedes añadir o cambiar las tuyas y pulsar Buscar aparatos.", 14, 400, pal.mut, DT_WORDBREAK) + P(8); { int b = button(x, yy, L"Mis dispositivos", L"perfiles", [] { post([] { newProfile(); }); }); button(x + b + P(8), yy, scanning ? L"Buscando…" : L"Buscar aparatos", L"scan2", [] { rescan(false); }); } yy += P(66);
+            text(rc(x, yy, ww, P(26)), L"¿A tu equipo le faltan funciones?", 16, 600, pal.ink); yy += P(28); yy += text(rc(x, yy, ww, P(90)), L"Crea un informe con los modelos y canales de lo que tienes conectado. No lleva números de serie ni tus ajustes. Tú lo revisas y decides si lo envías.", 14, 400, pal.mut, DT_WORDBREAK) + P(8);
+            { int b = button(x, yy, L"Crear informe", L"informe", [] { makeReport(); }); button(x + b + P(8), yy, L"Enviarlo en GitHub", L"enviar", [] { ShellExecuteW(0, L"open", L"https://github.com/Dubbxd/dubhub/issues/new?template=device.yml", 0, 0, SW_SHOWNORMAL); }); } yy += P(66); for (auto& i : items) if (i->group == G::Disk || i->group == G::Net || i->group == G::Warn) for (auto& c : i->ctls) { text(rc(x, yy, ww, P(22)), c->name, 16, 600, pal.ink); text(rc(x, yy + P(22), ww, P(22)), c->text, 15, 400, i->group == G::Warn || has(c->text, L"revisar") ? pal.hot : pal.mut); yy += P(58); } return yy; }
         bool a = autoOn(), h = hit(rc(x, yy, ww, P(44)), L"auto", [] { setAuto(!autoOn()); }); text(rc(x, yy, ww - P(60), P(44)), L"Abrir al iniciar Windows", 16, 400, pal.ink, DT_VCENTER); sw(x + ww - P(48), yy + P(8), a, h); yy += P(56);
         h = hit(rc(x, yy, ww, P(44)), L"dark", [] { setTheme(!theme); save(); }); text(rc(x, yy, ww - P(60), P(44)), L"Modo oscuro", 16, 400, pal.ink, DT_VCENTER); sw(x + ww - P(48), yy + P(8), theme, h); yy += P(60);
         text(rc(x, yy, ww, P(44)), L"Al cerrar la ventana, Dubhub sigue junto al reloj.", 15, 400, pal.mut, DT_WORDBREAK); yy += P(52);
-        int b = button(x, yy, scanning ? L"Buscando…" : L"Buscar aparatos", L"scan", [] { rescan(false); }); button(x + b + P(8), yy, L"Salir", L"quit", [] { quitting = true; DestroyWindow(win); }); return yy + P(50); };
+        int b = button(x, yy, scanning ? L"Buscando…" : L"Buscar aparatos", L"scan", [] { rescan(false); }); button(x + b + P(8), yy, L"Salir", L"quit", [] { quitting = true; DestroyWindow(win); }); return upCard(x, yy + P(66), ww); };
     contentH = body(L, y, w) + P(20);
 }
 // ---------- Cabecera ----------
@@ -724,20 +734,24 @@ static void draw(HDC d) {
 
 // ---------- Aparatos ----------
 static int shape(const wstring& s, int other) { for (int i = 0; i < (int)(sizeof FORMAS / sizeof *FORMAS); i++) if (s == FORMAS[i]) return IMG_FORMA + i; return other; }
-static Prod make(const ItemP& i) {
+static wstring ownPic(const wstring& key) {        // mis-imagenes\<equipo>.png
+    wstring s = appDir() + L"mis-imagenes\\"; for (wchar_t c : key) s += c < 128 ? isalnum(c) ? (wchar_t)tolower(c) : L'-' : c; return s + L".png";
+}
+static Prod make0(const ItemP& i); static Prod make(const ItemP& i) { Prod p = make0(i); wstring f = ownPic(p.key); if (GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES) { p.file = f; p.photo = 0; p.solo = true; p.gen = false; } return p; }
+static Prod make0(const ItemP& i) {
     struct K { const wchar_t *m, *key, *name; int img; float h; }; static const K T[] = {{L"yeti", L"yeti", L"Blue Yeti", IMG_YETI, .9f}, {L"rog cetra", L"rog", L"ROG Cetra SpeedNova", IMG_ROG, .68f}, {L"wg400", L"cam", L"Game Factor WG400", IMG_CAM, .58f}, {L"zowie", L"monitor", L"Monitor ZOWIE XL", IMG_MON, .74f}, {L"superlight", L"raton", L"G Pro X Superlight 2", IMG_MOUSE, .58f}, {L"wooting two", L"teclado", L"Wooting Two HE", IMG_KEY, .62f}, {L"rtx 2070 super", L"gpu", L"RTX 2070 SUPER", IMG_GPU, .66f}};
     Prod p; p.icon = i->group == G::Mic ? L"\uE720" : i->group == G::Out ? L"\uE767" : i->group == G::Cam ? L"\uE722" : i->group == G::Screen ? L"\uE7F4" : i->group == G::Mouse ? L"\uE962" : i->group == G::Keyboard ? L"\uE765" : L"\uE977";
     const wchar_t own[2] = {i->kind, 0}; const wchar_t* kinds = i->kind ? own : i->group == G::Mic ? L"mac" : i->group == G::Out ? L"amcp" : i->group == G::Cam ? L"c" : i->group == G::Screen ? L"p" : i->group == G::Mouse ? L"r" : i->group == G::Keyboard ? L"t" : L"";
     if (auto m = *kinds ? model(kinds, i->name, i->usb) : nullptr) {   // está en el catálogo
         p.key = p.name = m->name; p.own = m->kind == L'm'; p.solo = true; p.h = m->kind == L'm' ? .86f : m->kind == L'p' ? .74f : m->kind == L'a' ? .72f : m->kind == L't' ? .62f : .6f; p.icon = m->kind == L'a' ? L"\uE7F6" : m->kind == L'm' ? L"\uE720" : p.icon;
-        if (!m->photo.empty()) { wchar_t f[MAX_PATH]; GetModuleFileNameW(0, f, MAX_PATH); wstring d = f; d = d.substr(0, d.rfind(L'\\')) + L"\\catalogo\\" + m->photo + L".png"; if (GetFileAttributesW(d.c_str()) != INVALID_FILE_ATTRIBUTES) p.file = d; }
+        p.shot = m->photo; if (!m->photo.empty()) { wchar_t f[MAX_PATH]; GetModuleFileNameW(0, f, MAX_PATH); wstring d = f; d = d.substr(0, d.rfind(L'\\')) + L"\\catalogo\\" + m->photo + L".png"; if (GetFileAttributesW(d.c_str()) != INVALID_FILE_ATTRIBUTES) p.file = d; }
         if (p.file.empty()) p.photo = shape(i->shape.empty() ? m->shape : i->shape, m->kind == L'r' ? IMG_MOUSE : m->kind == L't' ? IMG_KEY : m->kind == L'a' ? IMG_HEAD : m->kind == L'p' ? IMG_MON : m->kind == L'c' ? shape(L"c_barra", 0) : IMG_MIC); return p; }   // sin foto propia en catalogo\, el modelo 3D de su forma
     for (auto& k : T) if (has(i->name, k.m)) { p.key = k.key; p.name = k.name; p.photo = k.img; p.h = k.h; p.own = p.photo == IMG_YETI; return p; }
     wstring n = i->name; size_t a = n.find(L'('), b = n.rfind(L')'); if ((i->group == G::Mic || i->group == G::Out) && a != wstring::npos && b > a) { wstring in = n.substr(a + 1, b - a - 1); n = has(in, L"High Definition Audio") ? n.substr(0, a) : in; } while (!n.empty() && n.back() == L' ') n.pop_back();
     p.key = p.name = n;
     p.gen = true; if (i->group == G::Ear) { p.gen = false; p.solo = true; p.photo = shape(i->shape, i->kind == L'r' ? shape(L"r_oficina", 0) : i->kind == L't' ? shape(L"t_oficina", 0) : i->kind == L'm' ? IMG_MIC : IMG_HEAD); p.h = i->kind == L'm' ? .86f : i->kind == L'a' ? .72f : .6f; return p; }
-    p.photo = i->group == G::Mouse ? shape(L"r_oficina", 0) : i->group == G::Keyboard ? shape(L"t_oficina", 0) : i->group == G::Cam ? shape(L"c_barra", 0) : i->group == G::Screen ? IMG_MON : i->group == G::Mic ? IMG_MIC : i->group == G::Out ? shape(L"o_altavoz", 0) : 0;   // desconocido: el modelo de su tipo
-    p.h = i->group == G::Mic ? .86f : i->group == G::Screen ? .74f : i->group == G::Keyboard ? .62f : .6f; return p;
+    p.photo = i->group == G::Mouse ? shape(L"r_oficina", 0) : i->group == G::Keyboard ? shape(L"t_oficina", 0) : i->group == G::Cam ? shape(L"c_barra", 0) : i->group == G::Screen ? IMG_MON : i->group == G::Mic ? IMG_MIC : i->group == G::Out ? shape(L"o_altavoz", 0) : i->group == G::Gpu ? IMG_GPU : 0;   // desconocido: el modelo de su tipo
+    p.h = i->group == G::Mic ? .86f : i->group == G::Screen ? .74f : i->group == G::Gpu ? .66f : i->group == G::Keyboard ? .62f : .6f; return p;
 }
 static void adopt(vector<ItemP> l, bool audioOnly) {
     if (audioOnly) for (auto& i : items) if (i->group != G::Mic && i->group != G::Out) l.push_back(i);
@@ -745,7 +759,8 @@ static void adopt(vector<ItemP> l, bool audioOnly) {
     for (auto& c : cs) { auto k = c.i->get(L"Principal"); bool on = k && k->val; int v = c.p.own * 4 + on * 2; if (v > best) best = v, micItem = c.i; }
     if (!micItem) { ItemP y = std::make_shared<Item>(); y->group = G::Mic; y->name = micLast.empty() ? wstring(L"Tu micrófono") : micLast; ps.push_back(make(y)); micKey = ps[0].key; } else if (micItem->name != micLast) { micLast = micItem->name; save(); }
     for (auto& i : items) { if (i->group >= G::Disk) continue; Prod n = make(i); if (i == micItem) { for (auto& o : items) if (o->group == G::Cam && make(o).key == n.key) { n = Prod(); n.icon = L"\uE720"; n.key = L"mic:" + make(o).key; n.name = L"Micrófono de la cámara"; break; } micKey = n.key; }   // el de una cámara se maneja aparte de la imagen
-        Prod* f = 0; for (auto& p : ps) if (p.key == n.key) f = &p; if (!f) { ps.push_back(n); f = &ps.back(); } f->items.push_back(i); if (i->group == G::Cam || i->group == G::Screen) f->icon = n.icon; }
+        Prod* f = 0; for (auto& p : ps) if (p.key == n.key) f = &p; if (!f) { ps.push_back(n); f = &ps.back(); } f->items.push_back(i); if (i->group >= G::Cam && i->group <= G::Keyboard && !f->solo) { auto l = f->items; *f = n; f->items = l; } }   // un monitor con sonido llega antes como bocina: manda lo que es
+    for (auto& p : ps) if (p.gen && !p.get(G::Cam) && !p.get(G::Screen) && !has(p.name, L"mic")) for (auto& i : p.items) if (i->ears && (i->group == G::Out || i->group == G::Mic)) { p.photo = IMG_HEAD; p.h = .72f; p.icon = L"\uE7F6"; p.gen = false; p.solo = true; break; }   // micrófono y salida del mismo aparato: unos audífonos
     isYeti = false; for (auto& p : ps) if (p.key == micKey) { isYeti = p.photo == IMG_YETI; if (p.pic() && !isYeti) if (std::unique_ptr<gx::Bitmap> b{picture(p)}) p.iw = b->GetWidth(), p.ih = b->GetHeight(); }
     std::stable_sort(ps.begin(), ps.end(), [](const Prod& a, const Prod& b) { auto r = [](const Prod& p) { return p.key == micKey ? 0 : (!p.photo || p.gen) && !p.solo && !p.get(G::Mouse) && !p.get(G::Keyboard) && !p.get(G::Cam) && !p.get(G::Screen) ? 9 : p.get(G::Cam) ? 2 : p.get(G::Screen) ? 3 : p.get(G::Mouse) ? 4 : p.get(G::Keyboard) ? 5 : p.get(G::Gpu) ? 6 : 1; }; return r(a) < r(b); }); prods = ps; if (!page.empty() && page != L"ajustes" && !prod(page)) page = L"";
     cableId.clear(); for (auto n : {L"voicemeeter input", L"virtual cable", L"cable input"}) for (auto& i : items) if (i->group == G::Out && has(i->name, n)) cableId = i->id;   // gana «CABLE Input»; VB-CABLE trae también una salida de 16 canales
@@ -799,7 +814,46 @@ static void menu() {
     POINT p; GetCursorPos(&p); SetForegroundWindow(win); int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, win, 0); DestroyMenu(m); if (c == 1) open(); else if (c == 2) toggleMute(); else if (c == 4) setAutoUse(!autoUse); else if (c == 5) setPtt(!pttOn); else if (c == 3) { quitting = true; DestroyWindow(win); } else if (c >= 10) { setMode(c - 10); if (!seen() && toast.revert) open(); }
 }
 
+// ---------- Imagen de cada equipo ----------
+static void picDone(bool ok) { dropTiles(); if (ok) { auto l = items; adopt(l, false); } say(ok ? L"Imagen cambiada" : L"No pude usar esa imagen. Prueba con una PNG o JPG, o cópiala y pégala aquí"); inv(); }
+static void picMenu(const wstring& key) {
+    auto q = prod(key); if (!q) return; wstring f = ownPic(key), name = q->name; bool own = GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES;
+    HMENU m = CreatePopupMenu(); wstring web = photosUrl(); if (!web.empty() && !q->shot.empty()) AppendMenuW(m, 0, 1, L"Descargar su foto"); web += q->shot + L".png"; AppendMenuW(m, 0, 2, L"Buscar su foto en internet"); AppendMenuW(m, 0, 3, L"Pegar la imagen copiada"); AppendMenuW(m, 0, 4, L"Elegir un archivo…"); if (own) { AppendMenuW(m, MF_SEPARATOR, 0, 0); AppendMenuW(m, 0, 5, L"Volver a la imagen de Dubhub"); }
+    POINT p; GetCursorPos(&p); int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, win, 0); DestroyMenu(m); if (!c) return; CreateDirectoryW((appDir() + L"mis-imagenes").c_str(), 0);
+    if (c == 1) { say(L"Descargando la foto…"); std::thread([web, f] { bool ok = getPicture(web, f); ui([ok] { if (ok) picDone(true); else say(L"No pude descargar su foto. Prueba a buscarla en internet"); }); }).detach(); }
+    if (c == 2) { wstring u = L"https://www.google.com/search?udm=2&q="; for (char x : u8(name)) u += isalnum((BYTE)x) ? wstring(1, x) : fmt(L"%%%02X", (BYTE)x); ShellExecuteW(0, L"open", u.c_str(), 0, 0, SW_SHOWNORMAL); say(L"Copia la foto que te guste y elige aquí «Pegar la imagen copiada»"); }
+    if (c == 3) picDone(setPicture(win, L"", f));
+    if (c == 4) { wchar_t b[MAX_PATH] = L""; OPENFILENAMEW o = {}; o.lStructSize = sizeof o; o.hwndOwner = win; o.lpstrFilter = L"Imágenes\0*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif\0"; o.lpstrFile = b; o.nMaxFile = MAX_PATH; o.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY; if (GetOpenFileNameW(&o)) picDone(setPicture(win, b, f)); }
+    if (c == 5) { DeleteFileW(f.c_str()); dropTiles(); auto l = items; adopt(l, false); inv(); }
+}
+// ---------- Versiones nuevas ----------
+static bool upOn = true, upBusy; static long long upLast; static wstring upText; static shared_ptr<Update> upNew;
+static bool idle() {                               // nadie está usando Dubhub, ni hay un juego o una presentación en pantalla completa
+    QUERY_USER_NOTIFICATION_STATE q = QUNS_BUSY; SHQueryUserNotificationState(&q); return !seen() && !eng.running && !pttOn && !camOn && !filtBusy && !take && !toast.revert && q != QUNS_BUSY && q != QUNS_RUNNING_D3D_FULL_SCREEN && q != QUNS_PRESENTATION_MODE;
+}
+static void upInstall(bool byHand) {
+    if (upBusy || !upNew) return; upBusy = true; upText = L"Descargando…"; inv(); auto u = upNew;
+    std::thread([u, byHand] { HANDLE h = updateGet(*u); ui([h, byHand] {
+        upBusy = false; if (!h) { upNew.reset(); upText = L"No pude comprobar la descarga, así que no cambié nada"; inv(); return; }
+        if (!byHand && !idle()) { CloseHandle(h); upText.clear(); return; }   // volviste a usarla: se deja para después
+        save(); if (!updateRun(h, byHand)) { upNew.reset(); upText = L"Windows no dejó abrir el instalador. Todo sigue igual"; } else upText = L"Actualizando…"; inv(); }); }).detach();
+}
+static void upCheck(bool byHand) {
+    if (upBusy) return; upBusy = true; upText = L"Buscando…"; inv();
+    std::thread([byHand] { auto u = std::make_shared<Update>(); Check c = updateCheck(*u); ui([u, c, byHand] {
+        upBusy = false; upLast = time(0); save(); upNew = c == Check::New ? u : nullptr; upText = c == Check::New ? L"" : c == Check::Same ? L"Tienes la última versión" : c == Check::Offline ? L"No pude consultar GitHub. Lo intentaré mañana" : L"La respuesta no lleva la firma de Dubhub, así que no cambié nada"; inv(); if (upNew && !byHand && idle()) upInstall(false); }); }).detach();
+}
+static void upTick() { SetTimer(win, T_UPD, 30 * 60000, 0); if (!upOn || upBusy) return; long long t = time(0); if (upNew) { if (idle()) upInstall(false); } else if (t < upLast || t - upLast >= 86400) upCheck(false); }
+static int upCard(int x, int yy, int ww) {
+    text(rc(x, yy, ww, P(26)), L"Dubhub " APPVER, 16, 600, pal.ink); yy += P(28); if (!updatable()) { yy += text(rc(x, yy, ww, P(60)), L"Esta copia no se actualiza sola porque no se puso con el instalador.", 14, 400, pal.mut, DT_WORDBREAK); return yy + P(20); }
+    wstring s = !upText.empty() ? upText : upNew ? L"Hay una versión nueva: " + upNew->name : upLast ? L"Última revisión: " + [] { time_t t = upLast; wchar_t b[40] = L""; if (auto l = localtime(&t)) wcsftime(b, 40, L"%d/%m/%Y, %H:%M", l); return wstring(b); }() : L"Aún no se ha buscado";
+    yy += text(rc(x, yy, ww, P(60)), s, 14, 400, pal.mut, DT_WORDBREAK) + P(8); bool h = hit(rc(x, yy, ww, P(44)), L"updon", [] { upOn = !upOn; save(); }); text(rc(x, yy, ww - P(60), P(44)), L"Actualizar automáticamente", 16, 400, pal.ink, DT_VCENTER); sw(x + ww - P(48), yy + P(8), upOn, h); yy += P(46);
+    yy += text(rc(x, yy, ww, P(90)), L"Una vez al día pregunta a GitHub si hay una versión nueva y la instala cuando no estás usando Dubhub. No envía datos de tu equipo.", 14, 400, pal.mut, DT_WORDBREAK) + P(12);
+    if (upNew && !upBusy) button(x, yy, L"Actualizar ahora", L"updnow", [] { upInstall(true); }, 1); else button(x, yy, L"Buscar ahora", L"updnow", [] { upCheck(true); }); return yy + P(66);
+}
+
 // ---------- Configuración ----------
+static wstring appDir() { wchar_t f[MAX_PATH]; GetModuleFileNameW(0, f, MAX_PATH); wstring s = f; return s.substr(0, s.rfind(L'\\') + 1); }
 static wstring cfg() { wchar_t f[MAX_PATH]; GetModuleFileNameW(0, f, MAX_PATH); wstring s = f; return s.substr(0, s.rfind(L'\\') + 1) + L"config.txt"; }
 static std::string u8(const wstring& s) { int n = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), 0, 0, 0, 0); std::string r(n, 0); WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), &r[0], n, 0, 0); return r; }
 static void save() {
@@ -807,12 +861,12 @@ static void save() {
     return;   // las pruebas nunca tocan tus ajustes
 #endif
    
-    if (shot) return; sheet(); int p = baseProf >= 0 && prof == autoMode ? baseProf : prof; if (FILE* f = _wfopen(cfg().c_str(), L"w")) { fprintf(f, "perfil=%d\ncolor=%d\ntema=%d\ncable=%d\naviso=%d\nauto=%d\nsilencio=%d\npulsar=%d\ntecla=%d\n", p, skin, theme, useCable, told, autoUse, autoHush, pttOn, pttKey); fprintf(f, "ecualizador=%d\nruido=%d\n", eqOn, noiseCut); if (lzFx >= 0) fprintf(f, "luz=%d\nluztono=%d\nluzcolor=%d\nluznivel=%d\n", lzFx, lzHue, lzSat, lzLv); for (int i = 0; i < 3; i++) fprintf(f, "eq%d=%d,%d,%d,%d,%d\n", i, eqv[i][0], eqv[i][1], eqv[i][2], eqv[i][3], eqv[i][4]); if (schedLv(0)->val >= 0) fprintf(f, "horario=%d\ndia=%d,%d\nnoche=%d,%d\nturno=%d\n", sched, schedAt[0], schedLv(0)->val, schedAt[1], schedLv(1)->val, schedDone); for (auto& o : pttOpen) fprintf(f, "abrir=%s\n", u8(o).c_str()); for (auto& i : items) if (i->group == G::Screen) { auto c = screenCaps(i->name); if (!c.empty() && c.size() < 850) fprintf(f, "pantalla=%s|%s\n", u8(i->name).c_str(), c.c_str()); } if (!micLast.empty()) fprintf(f, "ultimo=%s\n", u8(micLast).c_str()); for (auto& r : rules) fprintf(f, "%s=%d%s\n", u8((r.custom ? L"app|" : L"regla|") + r.key).c_str(), r.mode, r.custom ? ("|" + u8(r.label)).c_str() : ""); fclose(f); }
+    if (shot) return; sheet(); int p = baseProf >= 0 && prof == autoMode ? baseProf : prof; if (FILE* f = _wfopen(cfg().c_str(), L"w")) { fprintf(f, "perfil=%d\ncolor=%d\ntema=%d\ncable=%d\naviso=%d\nauto=%d\nsilencio=%d\npulsar=%d\ntecla=%d\n", p, skin, theme, useCable, told, autoUse, autoHush, pttOn, pttKey); fprintf(f, "actualizar=%d\nrevisado=%lld\n", upOn, upLast); fprintf(f, "ecualizador=%d\nruido=%d\n", eqOn, noiseCut); if (lzFx >= 0) fprintf(f, "luz=%d\nluztono=%d\nluzcolor=%d\nluznivel=%d\n", lzFx, lzHue, lzSat, lzLv); for (int i = 0; i < 3; i++) fprintf(f, "eq%d=%d,%d,%d,%d,%d\n", i, eqv[i][0], eqv[i][1], eqv[i][2], eqv[i][3], eqv[i][4]); if (schedLv(0)->val >= 0) fprintf(f, "horario=%d\ndia=%d,%d\nnoche=%d,%d\nturno=%d\n", sched, schedAt[0], schedLv(0)->val, schedAt[1], schedLv(1)->val, schedDone); for (auto& o : pttOpen) fprintf(f, "abrir=%s\n", u8(o).c_str()); for (auto& i : items) if (i->group == G::Screen) { auto c = screenCaps(i->name); if (!c.empty() && c.size() < 850) fprintf(f, "pantalla=%s|%s\n", u8(i->name).c_str(), c.c_str()); } if (!micLast.empty()) fprintf(f, "ultimo=%s\n", u8(micLast).c_str()); for (auto& r : rules) fprintf(f, "%s=%d%s\n", u8((r.custom ? L"app|" : L"regla|") + r.key).c_str(), r.mode, r.custom ? ("|" + u8(r.label)).c_str() : ""); fclose(f); }
 }
 static void load() {
     if (FILE* f = _wfopen(cfg().c_str(), L"r")) { char b[1024]; vector<Rule> mine; while (fgets(b, 1024, f)) {
         wchar_t w[1024]; if (!MultiByteToWideChar(CP_UTF8, 0, b, -1, w, 1024)) continue; wstring l = w; while (!l.empty() && l.back() < 32) l.pop_back(); size_t e = l.find(L'='); if (e == wstring::npos) continue; wstring k = l.substr(0, e); int v = _wtoi(l.c_str() + e + 1);
-        if (k == L"perfil") prof = max(0, min(2, v)); if (k == L"color") skin = max(0, min(2, v)); if (k == L"tema") theme = v == 1; if (k == L"cable") useCable = v; if (k == L"aviso") told = v; if (k == L"auto") autoUse = v; if (k == L"silencio") autoHush = v; if (k == L"ecualizador") eqOn = v; if (k == L"ruido") noiseCut = max(0, min(2, v)); if (k.size() == 3 && k[0] == 'e' && k[1] == 'q' && k[2] >= '0' && k[2] < '3') { const wchar_t* q = l.c_str() + e + 1; for (int i = 0; i < 5; i++) { eqv[k[2] - '0'][i] = max(-12, min(12, _wtoi(q))); while (*q && *q != L',') q++; if (*q) q++; } } if (k == L"luz") lzFx = max(0, min(4, v)); if (k == L"luztono") lzHue = max(0, min(359, v)); if (k == L"luzcolor") lzSat = v ? 100 : 0; if (k == L"luznivel") lzLv = max(5, min(100, v)); if (k == L"pantalla") { size_t q = l.find(L'|'); if (q != wstring::npos) knowScreen(l.substr(e + 1, q - e - 1), u8(l.substr(q + 1))); } if (k == L"pulsar") pttOn = v; if (k == L"horario") sched = v; if (k == L"turno") schedDone = v; if (k == L"dia" || k == L"noche") { size_t q = l.find(L','); if (q != wstring::npos) { int i = k == L"noche"; schedAt[i] = max(0, min(1439, v)); schedLv(i)->val = max(0, min(100, _wtoi(l.c_str() + q + 1))); } } if (k == L"tecla" && v > 2 && v < 255) pttKey = v; if (k == L"abrir") pttOpen.push_back(l.substr(e + 1)); if (k == L"ultimo") micLast = l.substr(e + 1); v = max(-1, min(3, v));
+        if (k == L"perfil") prof = max(0, min(2, v)); if (k == L"color") skin = max(0, min(2, v)); if (k == L"tema") theme = v == 1; if (k == L"cable") useCable = v; if (k == L"aviso") told = v; if (k == L"auto") autoUse = v; if (k == L"silencio") autoHush = v; if (k == L"actualizar") upOn = v; if (k == L"revisado") upLast = _wtoi64(l.c_str() + e + 1); if (k == L"ecualizador") eqOn = v; if (k == L"ruido") noiseCut = max(0, min(2, v)); if (k.size() == 3 && k[0] == 'e' && k[1] == 'q' && k[2] >= '0' && k[2] < '3') { const wchar_t* q = l.c_str() + e + 1; for (int i = 0; i < 5; i++) { eqv[k[2] - '0'][i] = max(-12, min(12, _wtoi(q))); while (*q && *q != L',') q++; if (*q) q++; } } if (k == L"luz") lzFx = max(0, min(4, v)); if (k == L"luztono") lzHue = max(0, min(359, v)); if (k == L"luzcolor") lzSat = v ? 100 : 0; if (k == L"luznivel") lzLv = max(5, min(100, v)); if (k == L"pantalla") { size_t q = l.find(L'|'); if (q != wstring::npos) knowScreen(l.substr(e + 1, q - e - 1), u8(l.substr(q + 1))); } if (k == L"pulsar") pttOn = v; if (k == L"horario") sched = v; if (k == L"turno") schedDone = v; if (k == L"dia" || k == L"noche") { size_t q = l.find(L','); if (q != wstring::npos) { int i = k == L"noche"; schedAt[i] = max(0, min(1439, v)); schedLv(i)->val = max(0, min(100, _wtoi(l.c_str() + q + 1))); } } if (k == L"tecla" && v > 2 && v < 255) pttKey = v; if (k == L"abrir") pttOpen.push_back(l.substr(e + 1)); if (k == L"ultimo") micLast = l.substr(e + 1); v = max(-1, min(3, v));
         if (k.find(L"regla|") == 0) for (auto& r : rules) if (r.key == k.substr(6)) r.mode = v; if (k.find(L"app|") == 0) { size_t q = l.find(L'|', e); k = k.substr(4); mine.push_back({k, k + L";", q == wstring::npos ? k : l.substr(q + 1), v, true}); } }
         fclose(f); rules.insert(rules.begin(), mine.begin(), mine.end()); }
     eqLoad(); eng.prof = prof; eng.clean = noiseCut; sheet();
@@ -893,7 +947,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         if (w == VK_ESCAPE) { if (pop) pop = 0; else if (!page.empty()) go(L""); } else if (w == VK_TAB && !hots.empty()) { bool back = GetKeyState(VK_SHIFT) < 0; int n = hots.size(); keys = true; if (i < 0) i = back ? 0 : n - 1; for (int t = 0; t < n; t++) { i = (i + (back ? n - 1 : 1)) % n; if (hots[i].act || hots[i].slide) break; } focus = hots[i].id; RECT r = hots[i].r; if (!hots[i].top) { if (r.top < headH + P(20)) scrollY = max(0L, scrollY + r.top - headH - P(20)); else if (r.bottom > H - P(20)) scrollY += r.bottom - H + P(20); } }
         else if ((w == VK_RETURN || w == VK_SPACE) && i >= 0 && hots[i].act) { keys = true; auto f = hots[i].act; f(); } else if (i >= 0 && hots[i].slide && (w == VK_LEFT || w == VK_RIGHT || w == VK_UP || w == VK_DOWN)) { auto c = hots[i].slide; int o = c->val, st = max(c->step, (c->max - c->min) / 50); put(c, max(c->min, min(c->max, o + (w == VK_RIGHT || w == VK_UP ? st : -st)))); slid(c, o); }
         else if (w == VK_NEXT || w == VK_PRIOR || w == VK_DOWN || w == VK_UP) scrollY = max(0, min(max(0, contentH - H), scrollY + (w == VK_NEXT ? H - headH - P(40) : w == VK_PRIOR ? headH + P(40) - H : w == VK_DOWN ? P(60) : -P(60)))); inv(); return 0; }
-    case WM_TIMER: if (w == T_METER) meter(); else if (w == T_BEAT) beat(); else if (w == T_SCAN) { if (toast.revert) return 0; KillTimer(h, T_SCAN); scanned = 0; rescan(true); } else if (w == T_DAY) schedEval(); else if (w == T_RAMP) ramp(); else if (w == T_LUZ) { if (!drag) lzSend(); } else if (w == T_TRAZO) trTick(); else if (w == T_TECLA) { if (!drag) { KillTimer(h, T_TECLA); keySave(); } } else if (w == T_TRIM) { KillTimer(h, T_TRIM); if (!seen()) { HeapCompact(GetProcessHeap(), 0); SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1); } } return 0;
+    case WM_TIMER: if (w == T_METER) meter(); else if (w == T_BEAT) beat(); else if (w == T_SCAN) { if (toast.revert) return 0; KillTimer(h, T_SCAN); scanned = 0; rescan(true); } else if (w == T_DAY) schedEval(); else if (w == T_UPD) upTick(); else if (w == T_RAMP) ramp(); else if (w == T_LUZ) { if (!drag) lzSend(); } else if (w == T_TRAZO) trTick(); else if (w == T_TECLA) { if (!drag) { KillTimer(h, T_TECLA); keySave(); } } else if (w == T_TRIM) { KillTimer(h, T_TRIM); if (!seen()) { HeapCompact(GetProcessHeap(), 0); SetProcessWorkingSetSize(GetCurrentProcess(), (SIZE_T)-1, (SIZE_T)-1); } } return 0;
     case WM_SHOWWINDOW: if (w) { SetTimer(h, T_BEAT, 1000, 0); if (!shot && (!scanned || GetTickCount64() - scanned > 60000)) PostMessageW(h, WM_TIMER, T_SCAN, 0); } else { if (toast.revert) settle(false); toast = Toast(); KillTimer(h, T_BEAT); eng.record(nullptr); take.reset(); result.clear(); stopWav(); trim(); } ui([] { route(); }); return 0;
     case WM_DEVICECHANGE: if (w == DBT_DEVNODES_CHANGED) SetTimer(h, T_SCAN, 900, 0); return 1;
     case WM_TIMECHANGE: schedEval(); break;
@@ -974,11 +1028,18 @@ int WINAPI wWinMain(HINSTANCE n, HINSTANCE, LPWSTR, int) {
 #endif
     if ((arg == L"--scan" || arg == L"--selftest") && c > 2) { HANDLE e = CreateEventW(0, 1, 0, 0); post([&] { if (FILE* f = _wfopen(a[2], L"wb")) { ULONGLONG t = GetTickCount64(); auto l = scan(false); for (auto& i : scanApps()) l.push_back(i); if (arg == L"--scan") { fprintf(f, "Escaneo %llu ms\n", GetTickCount64() - t); dump(f, l); } else selftest(f, l); fclose(f); } SetEvent(e); }); WaitForSingleObject(e, INFINITE); return 0; }
     if (arg == L"--set" && c > 4) { HANDLE e = CreateEventW(0, 1, 0, 0); post([&] { try { for (auto& i : scan(true)) if (has(i->name, a[2])) if (auto k = i->get(a[3])) if (k->write && i->group == G::Mic) k->write(_wtoi(a[4])); } catch (Err&) {} SetEvent(e); }); WaitForSingleObject(e, INFINITE); return 0; }   // --set aparato función valor, solo micrófonos
+    if (arg == L"--informe" && c > 2) { HANDLE e = CreateEventW(0, 1, 0, 0); bool ok = false; post([&] { ok = saveText(a[2], report(scan(false))); SetEvent(e); }); WaitForSingleObject(e, 60000); return !ok; }
     if (arg == L"--perfiles" && c > 2) return checkProfiles(a[2]);   // revisa los archivos de dispositivos
     if (arg == L"--oir" && c > 3) { FILE* q = _wfopen(a[2], L"rb"); FILE* f = _wfopen(a[3], L"w"); if (!q || !f) return 1; Hear r; float x[480]; int n = 0, on = -1; while (fread(x, 4, 480, q) == 480) { r.feed(x, 480, false); n++; if (r.speaking != (on >= 0)) { if (on < 0) on = n; else { fprintf(f, "voz %.2f-%.2f s\n", on / 100.f, n / 100.f); on = -1; } } } if (on >= 0) fprintf(f, "voz %.2f-fin\n", on / 100.f); fclose(f); return 0; }   // --oir sonido.f32 resultado
     if (arg == L"--eq" && c > 3) { FILE* f = _wfopen(a[3], L"w"); int g[5]; for (int k = 0; k < 3; k++) { fprintf(f, "%s:", u8(PROF[k].name).c_str()); for (float hz : {60.f, 120.f, 300.f, 1000.f, 3500.f, 8000.f, 14000.f}) { float v[2]; for (int m = 0; m < 2; m++) { static const int Z[5] = {}; Profile p = PROF[k]; p.gate = 0; Dsp d(p); d.tune(m ? EQDEF[k] : Z); float pk = 0; for (int i = 0; i < 48000; i++) { float y = fabsf(d.run(.002f * sinf(6.2831853f * hz * i / 48000))); if (i > 24000) pk = max(pk, y); } v[m] = 20 * log10f(pk); } float t = 0; for (int i = 0; i < 5; i++) { Biquad b; b.set(EQ[i], EQDEF[k][i]); t += b.db(hz); } fprintf(f, " %.0fHz %+.1f(%+.1f)", hz, v[1] - v[0], t); } fprintf(f, "\n"); }
         if (FILE* q = _wfopen(a[2], L"rb")) { vector<float> x(480000); x.resize(fread(x.data(), 4, x.size(), q)); fclose(q); auto pr = [&](const char* n, const vector<float>& z) { if (matchVoice(z, g)) fprintf(f, "%s: %+d %+d %+d %+d %+d\n", n, g[0], g[1], g[2], g[3], g[4]); else fprintf(f, "%s: sin voz\n", n); }; pr("voz", x); int T[5][5] = {{0, 9, 0, 0, 0}, {0, 0, 0, -9, 0}, {0, 0, 0, 0, 9}, {9, 0, 0, 0, 0}, {0, 0, 9, 0, 0}}; const char* N[5] = {"con +9 en caja", "con -9 en claridad", "con +9 en aire", "con +9 en graves", "con +9 en medios"}; for (int k = 0; k < 5; k++) { Biquad b[5]; for (int i = 0; i < 5; i++) b[i].set(EQ[i], T[k][i]); auto y = x; for (auto& s : y) for (auto& z : b) s = z.run(s); pr(N[k], y); } } fclose(f); return 0; }   // --eq voz.f32 resultado
 #ifdef PRUEBA
+    if (arg == L"--foto" && c > 3) return !setPicture(0, a[2], a[3]);
+    if (arg == L"--baja" && c > 3) return !getPicture(photosUrl() + a[2] + L".png", a[3]);
+    if (arg == L"--actualiza") { Update u; Check k = updateCheck(u); if (k != Check::New) return 10 + (int)k; HANDLE h = updateGet(u); return !h ? 20 : updateRun(h, c > 2) ? 0 : 21; }
+    if (arg == L"--nombres" && c > 2) {            // el informe no debe decir de quién es cada equipo
+        vector<wstring> w = {L"Ana López", L"Ana", L"López", L"PC-CASA", L"yo"}; const wchar_t* T[][2] = {{L"Audífonos de Ana", L"Audífonos de [nombre]"}, {L"ANA LÓPEZ Buds", L"[nombre] Buds"}, {L"Auriculares (Luis's AirPods)", L"Auriculares ([nombre]'s AirPods)"}, {L"Luis’s Buds", L"[nombre]’s Buds"}, {L"pc-casa mouse", L"[nombre] mouse"}, {L"Auriculares de diadema", L"Auriculares de diadema"}, {L"Yeti Stereo Microphone", L"Yeti Stereo Microphone"}};
+        FILE* f = _wfopen(a[2], L"wb"); int bad = 0; for (auto& t : T) { wstring r = withoutNames(t[0], w); bad += r != t[1]; fprintf(f, "%s %s -> %s\n", r == t[1] ? "bien " : "FALLO", u8(t[0]).c_str(), u8(r).c_str()); } fclose(f); return bad; }
     if (arg == L"--guia") { newProfile(false); return 0; }
     if (arg == L"--camara" && c > 2) {             // mide sin guardar ninguna imagen: tiempo de encendido, fotogramas, luz y efecto del brillo
         win = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, n, 0); SetWindowLongPtrW(win, GWLP_WNDPROC, (LONG_PTR)proc); shot = true; HANDLE e = CreateEventW(0, 1, 0, 0); vector<ItemP> l; post([&] { l = scan(false); SetEvent(e); }); WaitForSingleObject(e, 30000); ItemP k; for (auto& i : l) if (i->group == G::Cam) k = i; FILE* f = _wfopen(a[2], L"w"); if (!k) { fputs("sin camara\n", f); fclose(f); return 1; }
@@ -1004,6 +1065,6 @@ int WINAPI wWinMain(HINSTANCE n, HINSTANCE, LPWSTR, int) {
     load(); WNDCLASSEXW wc = {}; wc.cbSize = sizeof wc; wc.lpfnWndProc = proc; wc.hInstance = n; wc.lpszClassName = L"Dubhuv"; wc.hIcon = LoadIconW(n, MAKEINTRESOURCEW(1)); wc.hIconSm = (HICON)LoadImageW(n, MAKEINTRESOURCEW(1), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0); RegisterClassExW(&wc);
     S = GetDpiForSystem() / 96.f; RECT wa; SystemParametersInfoW(SPI_GETWORKAREA, 0, &wa, 0); int ww = min((int)(wa.right - wa.left), P(1216)), wh = min((int)(wa.bottom - wa.top), P(930)); win = CreateWindowExW(0, L"Dubhuv", L"Dubhub", WS_OVERLAPPEDWINDOW, wa.left + (wa.right - wa.left - ww) / 2, wa.top + (wa.bottom - wa.top - wh) / 2, ww, wh, 0, 0, n, 0); SetWindowPos(win, 0, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); setTheme(theme);
     findKey();
-    adopt({}, false); if (arg == L"--tray") { rescan(true); SetTimer(win, T_TRIM, 5000, 0); } else ShowWindow(win, SW_SHOW); autoStart(); if (pttOn) pttRun(); else if (!pttOpen.empty()) { ptt(pttKey, pttOpen, [](bool, vector<wstring>) {}); ptt(0, {}, nullptr); pttOpen.clear(); save(); } barWatch();
+    adopt({}, false); if (arg == L"--tray") { rescan(true); SetTimer(win, T_TRIM, 5000, 0); } else ShowWindow(win, SW_SHOW); autoStart(); if (pttOn) pttRun(); else if (!pttOpen.empty()) { ptt(pttKey, pttOpen, [](bool, vector<wstring>) {}); ptt(0, {}, nullptr); pttOpen.clear(); save(); } barWatch(); updateClean(); if (updatable()) SetTimer(win, T_UPD, 120000, 0);
     MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); } _exit(0);
 }

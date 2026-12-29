@@ -65,7 +65,7 @@ El primero crea `Dubhub.exe` y `filtro\DubhuvFiltro.dll`. El segundo pasa las pr
 
 ## Privacidad
 
-Dubhub no lleva telemetría ni se conecta a internet. Con su ventana abierta escucha el micrófono para mostrar tu nivel; solo guarda sonido, en memoria, cuando pulsas «Probar mi voz». Tus ajustes se guardan en `config.txt`, junto al programa.
+Dubhub no lleva telemetría ni envía datos de tu equipo. Si lo pusiste con el instalador, una vez al día pregunta a GitHub si hay una versión nueva, comprueba su firma y se actualiza cuando no lo usas; se apaga en Ajustes, General. Solo abre una página o descarga una foto cuando tú lo pides. Con su ventana abierta escucha el micrófono para mostrar tu nivel; solo guarda sonido, en memoria, cuando pulsas «Probar mi voz». El informe de equipo solo se crea si lo pides, se queda en tu PC y tú decides si lo compartes. Tus ajustes se guardan en `config.txt`, junto al programa.
 
 ## Colabora
 

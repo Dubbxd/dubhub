@@ -68,7 +68,7 @@ static void scanAudio(vector<ItemP>& r) {
             auto it = make_shared<Item>(); it->group = fl == eCapture ? G::Mic : G::Out; it->id = idOf(d.p); wstring id = it->id;
             if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &st))) { PROPVARIANT p; PropVariantInit(&p); if (SUCCEEDED(st->GetValue(FriendlyName, &p)) && p.vt == VT_LPWSTR) it->name = p.pwszVal; PropVariantClear(&p); }
             auto c = it->add(L"Volumen", Kind::Range); c->unit = L" %"; c->read = [v] { float f; check(v->GetMasterVolumeLevelScalar(&f)); return Val{(int)lroundf(f * 100), L""}; }; c->write = [v](int x) { check(v->SetMasterVolumeLevelScalar(x / 100.f, 0)); };
-            UINT ch = 0; if (fl == eRender && SUCCEEDED(v->GetChannelCount(&ch)) && ch == 2 && worn(st.p, it->name)) {   // solo en lo que se lleva puesto: baja el lado contrario
+            it->ears = worn(st.p, it->name); UINT ch = 0; if (fl == eRender && SUCCEEDED(v->GetChannelCount(&ch)) && ch == 2 && it->ears) {   // solo en lo que se lleva puesto: baja el lado contrario
                 c = it->add(L"Balance", Kind::Range); c->min = -100; auto last = make_shared<int>(0);
                 c->read = [v, last] { float a, b; check(v->GetChannelVolumeLevelScalar(0, &a)); check(v->GetChannelVolumeLevelScalar(1, &b)); float m = max(a, b); if (m > .005f) *last = (int)lroundf((b - a) / m * 100); return Val{*last, L""}; };
                 c->write = [v, last](int x) { float m; check(v->GetMasterVolumeLevelScalar(&m)); *last = x; check(v->SetChannelVolumeLevelScalar(0, m * min(1.f, 1 - x / 100.f), 0)); check(v->SetChannelVolumeLevelScalar(1, m * min(1.f, 1 + x / 100.f), 0)); };
@@ -242,6 +242,7 @@ static ItemP ear(HANDLE h) {
     return it;
 }
 wstring hidName(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetProductString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; while (!s.empty() && s.back() <= L' ') s.pop_back(); return s; }
+static wstring hidMaker(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetManufacturerString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; for (wchar_t c : s) if (c < L' ') return L""; while (!s.empty() && s.back() == L' ') s.pop_back(); return s.size() > 24 ? L"" : s; }   // sin modelo, al menos la marca
 static void plainHid(const vector<wstring>& ps, const vector<wstring>& done, vector<ItemP>& r) {   // ratones y teclados de cualquier marca: solo se leen su nombre y su tipo
     struct F { wstring id, path; int mouse = 99, key = 99; bool bt; }; vector<F> l;
     for (auto& p : ps) {
@@ -252,7 +253,7 @@ static void plainHid(const vector<wstring>& ps, const vector<wstring>& done, vec
     for (auto& f : l) {
         wstring n = hidName(f.path); auto m = model(L"rt", n, f.id); if (has(n, L"virtual") || (!m && (model(L"amc", n, f.id) || has(n, L"headset") || has(n, L"headphone") || has(n, L"microphone") || has(n, L"audio") || has(n, L"camera")))) continue;   // la rueda de volumen de unos auriculares también dice ser un teclado
         bool rat = m ? m->kind == L'r' : has(n, L"mouse") ? true : has(n, L"keyboard") || has(n, L"teclado") ? false : f.mouse <= f.key; auto it = make_shared<Item>(); it->group = rat ? G::Mouse : G::Keyboard; it->usb = f.id; bool rx = has(n, L"receiver") || has(n, L"dongle") || has(n, L"2.4g");
-        it->name = n.empty() || rx ? rat ? L"Ratón" : L"Teclado" : n; it->info(L"Conexión", f.bt ? L"Bluetooth" : rx || has(n, L"wireless") || has(n, L"lightspeed") ? L"Inalámbrica" : L"USB"); r.push_back(it);
+        wstring mk = n.empty() || rx ? hidMaker(f.path) : L""; it->name = n.empty() || rx ? (rat ? L"Ratón" : L"Teclado") + (mk.empty() ? L"" : L" " + mk) : n; it->info(L"Conexión", f.bt ? L"Bluetooth" : rx || has(n, L"wireless") || has(n, L"lightspeed") ? L"Inalámbrica" : L"USB"); r.push_back(it);
     }
 }
 // Puntero: ajustes de Windows, iguales para cualquier ratón

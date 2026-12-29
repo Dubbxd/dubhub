@@ -105,3 +105,34 @@ void newProfile(bool open) {                              // carpeta propia con 
     s += L"\n# --- Ejemplo ---\nnombre = Mis audífonos\ntipo = auriculares\ncanal = ff00:0001\nfuente = https://\n\n[Batería]\nleer = 00 b0\nvalor = 4\nvalido = 0-100\nunidad = %\n"; int k = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), 0, 0, 0, 0); std::string b(k, 0); WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), &b[0], k, 0, 0);
     if (FILE* f = _wfopen((d + L"LEEME.txt").c_str(), L"wb")) { fwrite(b.data(), 1, b.size(), f); fclose(f); } wstring q = d; if (open) ui([q] { ShellExecuteW(0, L"open", q.c_str(), 0, 0, SW_SHOWNORMAL); });
 }
+
+// ---------- Informe voluntario ----------
+// Dubhub no envía nada: escribe un texto con los modelos y sus canales, y la persona decide si lo comparte.
+// Nunca lleva números de serie, rutas de Windows, ni el valor de los ajustes
+static wstring reg(const wchar_t* k, const wchar_t* n) { wchar_t v[256] = L""; DWORD z = sizeof v; RegGetValueW(HKEY_LOCAL_MACHINE, k, n, RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, 0, v, &z); return v; }
+wstring withoutNames(wstring s, const vector<wstring>& names) {   // «Audífonos de Ana» o «Ana's Buds»: Windows deja poner nombres de personas a los equipos Bluetooth
+    for (auto& n : names) { if (n.size() < 3) continue; for (size_t i = 0; i + n.size() <= s.size(); i++) if (CompareStringOrdinal(s.c_str() + i, n.size(), n.c_str(), n.size(), TRUE) == CSTR_EQUAL) { s.replace(i, n.size(), L"[nombre]"); i += 7; } }
+    for (auto m : {L"'s ", L"’s "}) { size_t e = s.find(m); if (e == wstring::npos || !e) continue; size_t b = s.rfind(L'(', e); b = b == wstring::npos ? 0 : b + 1; if (s.substr(b, e - b) != L"[nombre]") s.replace(b, e - b, L"[nombre]"); }
+    for (auto& c : s) if (c < L' ' || c == L'|' || c == L'`') c = L' '; return trim(s);
+}
+static vector<wstring> people() {
+    vector<wstring> r; wchar_t b[256]; DWORD z = 256; if (GetEnvironmentVariableW(L"USERNAME", b, 256)) r.push_back(b); if (GetComputerNameW(b, &z)) r.push_back(b); if (GetEnvironmentVariableW(L"USERPROFILE", b, 256)) { wstring p = b; r.push_back(p.substr(p.rfind(L'\\') + 1)); }
+    typedef BOOLEAN(WINAPI * F)(int, LPWSTR, PULONG); if (HMODULE m = LoadLibraryExW(L"secur32.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32)) { ULONG n = 256; if (auto f = (F)(void*)GetProcAddress(m, "GetUserNameExW")) if (f(3, b, &n)) { r.push_back(b); for (auto& w : cut(b, L' ')) r.push_back(w); } FreeLibrary(m); }   // 3: el nombre que se muestra
+    return r;
+}
+wstring report(const vector<ItemP>& items) {
+    auto who = people(); const wchar_t* NT = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"; wstring s = L"INFORME DE EQUIPO PARA DUBHUB\nRevísalo antes de compartirlo. Si un nombre dice de quién es el equipo, bórralo.\n\nDubhub " APPVER L"\nWindows " + reg(NT, L"DisplayVersion") + L", compilación " + reg(NT, L"CurrentBuild") + L"\n\n== Conectado por USB o Bluetooth ==\n";
+    struct D { wstring id, name, lines; bool bt; }; vector<D> l;
+    for (auto& p : hidPaths()) {
+        wstring id = usbId(p); HIDP_CAPS c = {}; HANDLE h; if (id.empty() || !caps(p, c, h, false)) continue; D* d = nullptr; for (auto& x : l) if (x.id == id) d = &x; if (!d) { l.push_back({id, L"", L"", has(p, L"{00001812-") || has(p, L"{00001124-")}); d = &l.back(); }
+        if (d->name.empty()) d->name = withoutNames(hidName(p), who); wstring q = fmt(L"   canal %04x:%04x  envía %d  recibe %d  feature %d\n", c.UsagePage, c.Usage, c.OutputReportByteLength, c.InputReportByteLength, c.FeatureReportByteLength); if (d->lines.find(q) == wstring::npos) d->lines += q;
+    }
+    for (auto& d : l) { auto m = model(L"rtapmc", d.name, d.id); wstring t; bool own = slurp(dir() + L"dispositivos\\" + fileOf(d.id), t); s += d.id + L"  " + (d.name.empty() ? L"(sin nombre)" : d.name) + (d.bt ? L"  Bluetooth" : L"") + (m ? L"  [en el catálogo]" : L"") + (own ? L"  [con perfil]" : L"") + L"\n" + d.lines; } if (l.empty()) s += L"nada\n";
+    s += L"\n== Lo que Dubhub ya puede ajustar ==\n"; for (auto& i : items) {
+        const wchar_t* g = i->group == G::Mic ? L"Micrófono" : i->group == G::Out ? L"Sonido" : i->group == G::Cam ? L"Cámara" : i->group == G::Screen ? L"Pantalla" : i->group == G::Mouse ? L"Ratón" : i->group == G::Keyboard ? L"Teclado" : i->group == G::Ear ? L"Audífonos" : nullptr; if (!g) continue;
+        s += wstring(g) + L": " + withoutNames(i->name, who) + (i->usb.empty() ? L"" : L"  " + i->usb) + L"\n"; wstring f; for (auto& c : i->ctls) if (c->write) f += (f.empty() ? L"" : L", ") + c->name + (c->kind == Kind::Range ? fmt(L" %d-%d", c->min, c->max) : c->kind == Kind::Choice ? fmt(L" (%d opciones)", (int)c->opts.size()) : L"") + (c->err.empty() ? L"" : L" [falla]"); s += L"   " + (f.empty() ? wstring(L"nada todavía") : f) + L"\n";
+        if (i->group == G::Screen) { auto c = screenCaps(i->name); if (!c.empty()) s += L"   DDC/CI: " + wstring(c.begin(), c.end()) + L"\n"; }
+    } return s;
+}
+bool saveText(const wstring& path, const wstring& s) { int k = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), 0, 0, 0, 0); std::string b(k, 0); WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), &b[0], k, 0, 0); FILE* f = _wfopen(path.c_str(), L"wb"); if (!f) return false; fwrite("\xEF\xBB\xBF", 1, 3, f); fwrite(b.data(), 1, b.size(), f); fclose(f); return true; }
+wstring reportPath() { return dir() + L"informe-de-equipo.txt"; }

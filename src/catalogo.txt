@@ -12,6 +12,7 @@ r|Logitech G305|g305|046d:4074|g305;g304|
 r|Logitech G502 X|g502x|046d:4099,046d:c095,046d:c098,046d:409f,046d:c099|g502 x|r_botones
 r|Logitech G502 Hero|g502|046d:c08b,046d:407f,046d:c08d,046d:c07d,046d:c332|g502|r_botones
 r|Logitech G203|g203|046d:c084,046d:c092,046d:c09d|g203;g102|r_cable
+r|Logitech G705|||g705|r_blanco
 r|Logitech G703|g703|046d:4086,046d:c090,046d:c087,046d:4070|g703|r_diestro
 r|Logitech G903||046d:c091,046d:4087,046d:c086,046d:4067|g903|r_botones
 r|Logitech G403|g403|046d:c08f,046d:405d,046d:c082,046d:c083|g403|r_cable
@@ -135,6 +136,7 @@ a|Logitech G935||046d:0a87,046d:0a5b|g935;g933|
 a|Logitech H390|h390|046d:0a44,046d:0a8f|h390|
 a|Astro A50|a50|046d:0b1c,9886:002c|astro a50|
 a|Astro A40|||astro a40;astro mixamp|
+a|Astro A30|||astro a30|
 a|Astro A20|a20||astro a20|a_lado
 a|Astro A10|||astro a10|
 a|Razer BlackShark V2 Pro|bsv2||blackshark v2 pro|a_lado
@@ -196,6 +198,8 @@ p|Samsung Odyssey G3|||odyssey g3;ls24ag3;ls27ag3;ls24ag30;ls27ag30|p_v
 p|LG UltraGear 27GP850|||27gp850;27gp83;27gl850|p_v
 p|LG UltraGear OLED|||27gr95;27gs95;27gx79|p_v
 p|LG UltraGear|||lg ultragear|p_v
+p|LG MP59G|||mp59g;22mp59g;24mp59g;27mp59g|
+p|Samsung CF391|||c27f391;c32f391|p_v
 p|LG UltraWide|||lg ultrawide|p_ancha
 p|Alienware AW3423DW|||aw3423|p_ancha
 p|Alienware AW2725|||aw2725|p_v

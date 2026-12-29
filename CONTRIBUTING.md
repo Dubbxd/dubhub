@@ -15,7 +15,7 @@
 
 **New device features** are text files in `dispositivos/`, no compiler needed. Read [docs/DISPOSITIVOS.md](docs/DISPOSITIVOS.md#english).
 
-**New device names** go in `src/catalogo.txt`; the first lines explain the format. To use your own photo locally, put a PNG in a `catalogo` folder next to the program. Do not include it in the pull request.
+**New device names** go in `src/catalogo.txt`; the first lines explain the format. To use your own photo locally, open the device in Dubhub and press the camera button next to its name. Do not include it in the pull request.
 
 **Device images** are our own 3D models: the shapes are in `arte/modelos.js` and `arte/dibujos.py` renders them. Run `python arte/dibujos.py raton --rapido` for a quick preview. [See them all](docs/modelos.jpg). The last field of each line in `src/catalogo.txt` says which shape a device uses.
 
@@ -36,7 +36,7 @@ By contributing you agree that your work is released under GPL-3.0.
 
 **Las funciones de equipos nuevos** son archivos de texto en `dispositivos/`, sin compilar. Lee [docs/DISPOSITIVOS.md](docs/DISPOSITIVOS.md).
 
-**Los nombres de equipos nuevos** van en `src/catalogo.txt`; las primeras líneas explican el formato. Para usar una foto tuya, pon un PNG en una carpeta `catalogo` junto al programa. No la incluyas en el pull request.
+**Los nombres de equipos nuevos** van en `src/catalogo.txt`; las primeras líneas explican el formato. Para usar una foto tuya, abre el equipo en Dubhub y pulsa la cámara junto a su nombre. No la incluyas en el pull request.
 
 **Las imágenes de los aparatos** son modelos 3D propios: las formas están en `arte/modelos.js` y `arte/dibujos.py` las renderiza. Usa `python arte/dibujos.py raton --rapido` para una vista rápida. [Míralos todos](docs/modelos.jpg). El último campo de cada línea de `src/catalogo.txt` dice qué forma usa cada equipo.
 

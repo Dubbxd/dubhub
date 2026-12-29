@@ -10,6 +10,9 @@ body:
     id: usb
     attributes: {label: "USB ID (VID:PID)", description: "Device Manager → Details → Hardware Ids. Do not paste the serial number · No pegues el número de serie", placeholder: "046d:c08b"}
   - type: textarea
+    id: informe
+    attributes: {label: "Dubhub report · Informe de Dubhub", render: text, description: "In Dubhub: Ajustes → Tu equipo → Crear informe, then paste it here. This will be public: remove any name or line you do not want to share · En Dubhub: Ajustes → Tu equipo → Crear informe, y pégalo aquí. Será público: borra cualquier nombre o línea que no quieras compartir"}
+  - type: textarea
     id: controles
     attributes: {label: "What would you like to adjust? · ¿Qué quieres ajustar?"}
     validations: {required: true}
