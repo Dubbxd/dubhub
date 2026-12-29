@@ -120,8 +120,9 @@ static vector<wstring> people() {
     typedef BOOLEAN(WINAPI * F)(int, LPWSTR, PULONG); if (HMODULE m = LoadLibraryExW(L"secur32.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32)) { ULONG n = 256; if (auto f = (F)(void*)GetProcAddress(m, "GetUserNameExW")) if (f(3, b, &n)) { r.push_back(b); for (auto& w : cut(b, L' ')) r.push_back(w); } FreeLibrary(m); }   // 3: el nombre que se muestra
     return r;
 }
+static const wchar_t* NT = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"; wstring versions() { return L"Dubhub " APPVER L", Windows " + reg(NT, L"DisplayVersion") + L" (" + reg(NT, L"CurrentBuild") + L")"; }
 wstring report(const vector<ItemP>& items) {
-    auto who = people(); const wchar_t* NT = L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"; wstring s = L"INFORME DE EQUIPO PARA DUBHUB\nRevísalo antes de compartirlo. Si un nombre dice de quién es el equipo, bórralo.\n\nDubhub " APPVER L"\nWindows " + reg(NT, L"DisplayVersion") + L", compilación " + reg(NT, L"CurrentBuild") + L"\n\n== Conectado por USB o Bluetooth ==\n";
+    auto who = people(); wstring s = L"INFORME DE EQUIPO PARA DUBHUB\nRevísalo antes de compartirlo. Si un nombre dice de quién es el equipo, bórralo.\n\nDubhub " APPVER L"\nWindows " + reg(NT, L"DisplayVersion") + L", compilación " + reg(NT, L"CurrentBuild") + L"\n\n== Conectado por USB o Bluetooth ==\n";
     struct D { wstring id, name, lines; bool bt; }; vector<D> l;
     for (auto& p : hidPaths()) {
         wstring id = usbId(p); HIDP_CAPS c = {}; HANDLE h; if (id.empty() || !caps(p, c, h, false)) continue; D* d = nullptr; for (auto& x : l) if (x.id == id) d = &x; if (!d) { l.push_back({id, L"", L"", has(p, L"{00001812-") || has(p, L"{00001124-")}); d = &l.back(); }

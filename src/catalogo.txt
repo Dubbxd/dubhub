@@ -126,6 +126,7 @@ t|Royal Kludge|||royal kludge;rk bluetooth keyboard|
 t|ASUS ROG Azoth|azoth||azoth|t_75
 t|ASUS ROG Falchion|falchion||falchion|t_60
 t|ASUS ROG Strix Scope|scope||strix scope|
+t|Teclado Akko|||akko|t_75
 a|Logitech G Pro X 2|gprox2hs|046d:0af7|pro x 2 lightspeed;pro x 2|a_lado
 a|Logitech G Pro X||046d:0aaa,046d:0aba|pro x gaming headset;pro x wireless|a_lado
 a|Logitech G733||046d:0ab5,046d:0afe|g733|
@@ -136,7 +137,7 @@ a|Logitech G935||046d:0a87,046d:0a5b|g935;g933|
 a|Logitech H390|h390|046d:0a44,046d:0a8f|h390|
 a|Astro A50|a50|046d:0b1c,9886:002c|astro a50|
 a|Astro A40|||astro a40;astro mixamp|
-a|Astro A30|||astro a30|
+a|Astro A30||9886:0050|astro a30|
 a|Astro A20|a20||astro a20|a_lado
 a|Astro A10|||astro a10|
 a|Razer BlackShark V2 Pro|bsv2||blackshark v2 pro|a_lado
@@ -224,7 +225,7 @@ m|Logitech Yeti GX|yetigx||yeti gx|m_brazo
 m|Logitech Yeti Orb|yetiorb|046d:0ad5|yeti orb|m_orbe
 m|Blue Snowball||0d8c:0005|snowball|m_orbe
 m|HyperX QuadCast 2|qc2||quadcast 2|m_arana
-m|HyperX QuadCast S|qcs||quadcast s|m_arana
+m|HyperX QuadCast S|qcs|03f0:0294,03f0:068c|quadcast s|m_arana
 m|HyperX QuadCast|qc|0951:16df|quadcast|m_arana
 m|HyperX SoloCast|solo||solocast|m_estudio
 m|HyperX DuoCast|||duocast|m_estudio

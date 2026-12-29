@@ -243,17 +243,19 @@ static ItemP ear(HANDLE h) {
 }
 wstring hidName(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetProductString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; while (!s.empty() && s.back() <= L' ') s.pop_back(); return s; }
 static wstring hidMaker(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetManufacturerString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; for (wchar_t c : s) if (c < L' ') return L""; while (!s.empty() && s.back() == L' ') s.pop_back(); return s.size() > 24 ? L"" : s; }   // sin modelo, al menos la marca
+static bool ghost(const wstring& id) { return id == L"046d:c231" || id == L"046d:c232"; }   // el ratón y el teclado virtuales que crea G HUB
+static bool nameless(const wstring& n) { return n.empty() || has(n, L"receiver") || has(n, L"dongle") || (has(n, L"2.4g") && !has(n, L"keyboard") && !has(n, L"mouse")); }   // habla del receptor, no del aparato
 static void plainHid(const vector<wstring>& ps, const vector<wstring>& done, vector<ItemP>& r) {   // ratones y teclados de cualquier marca: solo se leen su nombre y su tipo
     struct F { wstring id, path; int mouse = 99, key = 99; bool bt; }; vector<F> l;
     for (auto& p : ps) {
-        wstring id = usbId(p); if (id.empty() || id.find(L"31e3") == 0 || std::find(done.begin(), done.end(), id) != done.end()) continue; HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) continue;
+        wstring id = usbId(p); if (id.empty() || ghost(id) || id.find(L"31e3") == 0 || std::find(done.begin(), done.end(), id) != done.end()) continue; HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) continue;
         PHIDP_PREPARSED_DATA pp; HIDP_CAPS c = {}; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &c); HidD_FreePreparsedData(pp); } CloseHandle(h); if (c.UsagePage != 1 || (c.Usage != 2 && c.Usage != 6)) continue;
         F* f = 0; for (auto& x : l) if (x.id == id) f = &x; if (!f) { l.push_back({id, p}); f = &l.back(); f->bt = p.find(L"vid&") != wstring::npos; } size_t m = p.find(L"mi_"); int mi = m == wstring::npos ? 0 : wcstol(p.c_str() + m + 3, 0, 16); int& q = c.Usage == 2 ? f->mouse : f->key; q = min(q, mi);
     }
     for (auto& f : l) {
         wstring n = hidName(f.path); auto m = model(L"rt", n, f.id); if (has(n, L"virtual") || (!m && (model(L"amc", n, f.id) || has(n, L"headset") || has(n, L"headphone") || has(n, L"microphone") || has(n, L"audio") || has(n, L"camera")))) continue;   // la rueda de volumen de unos auriculares también dice ser un teclado
-        bool rat = m ? m->kind == L'r' : has(n, L"mouse") ? true : has(n, L"keyboard") || has(n, L"teclado") ? false : f.mouse <= f.key; auto it = make_shared<Item>(); it->group = rat ? G::Mouse : G::Keyboard; it->usb = f.id; bool rx = has(n, L"receiver") || has(n, L"dongle") || has(n, L"2.4g");
-        wstring mk = n.empty() || rx ? hidMaker(f.path) : L""; it->name = n.empty() || rx ? (rat ? L"Ratón" : L"Teclado") + (mk.empty() ? L"" : L" " + mk) : n; it->info(L"Conexión", f.bt ? L"Bluetooth" : rx || has(n, L"wireless") || has(n, L"lightspeed") ? L"Inalámbrica" : L"USB"); r.push_back(it);
+        bool rat = m ? m->kind == L'r' : has(n, L"mouse") ? true : has(n, L"keyboard") || has(n, L"teclado") ? false : f.mouse <= f.key; auto it = make_shared<Item>(); it->group = rat ? G::Mouse : G::Keyboard; it->usb = f.id; bool rx = nameless(n);
+        wstring mk = n.empty() || rx ? hidMaker(f.path) : L""; it->name = n.empty() || rx ? (rat ? L"Ratón" : L"Teclado") + (mk.empty() ? L"" : L" " + mk) : n; it->info(L"Conexión", f.bt ? L"Bluetooth" : rx || has(n, L"wireless") || has(n, L"2.4g") || has(n, L"lightspeed") ? L"Inalámbrica" : L"USB"); r.push_back(it);
     }
 }
 // Puntero: ajustes de Windows, iguales para cualquier ratón
@@ -338,3 +340,10 @@ vector<ItemP> scan(bool audioOnly) {
     for (auto& i : r) for (auto& c : i->ctls) if (c->read) try { Val v = c->read(); c->val = v.v; if (!v.text.empty()) c->text = v.text; } catch (Err& e) { c->err = e.msg; }
     return r;
 }
+#ifdef PRUEBA
+int checkNames(const wchar_t* out) {               // nombres reales de los informes de la comunidad
+    FILE* f = _wfopen(out, L"wb"); int bad = 0; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
+    t("Akko conserva su nombre", !nameless(L"Akko 2.4G Wireless Keyboard")); t("receptor Logitech", nameless(L"USB Receiver")); t("receptor 2.4G", nameless(L"2.4G Wireless")); t("sin nombre", nameless(L"")); t("G HUB fuera", ghost(L"046d:c232") && ghost(L"046d:c231") && !ghost(L"046d:c547"));
+    auto a = model(L"a", L"ASTRO A30", L"9886:0050"); t("A30 por numero", a && a->name == L"Astro A30"); auto b = model(L"a", L"", L"9886:0050"); t("A30 sin nombre", b); auto q = model(L"mac", L"", L"03f0:068c"); t("QuadCast S por numero", q && q->name == L"HyperX QuadCast S"); auto g = model(L"r", L"G705 Mouse", L"046d:c547"); t("G705", g && g->name == L"Logitech G705"); fclose(f); return bad;
+}
+#endif

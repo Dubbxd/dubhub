@@ -10,7 +10,10 @@ Unicode true
 
 !getdllversion "..\Dubhub.exe" V
 !define VERSION "${V1}.${V2}.${V3}.${V4}"
-!define QUITAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\Dubhub"
+!ifndef NOMBRE
+!define NOMBRE "Dubhub"                        ; las pruebas usan otro para no tocar una instalacion real
+!endif
+!define QUITAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NOMBRE}"
 !define INICIO "Software\Microsoft\Windows\CurrentVersion\Run"
 !ifndef FILTRO
 !define FILTRO "SOFTWARE\Dubhuv"              ; la app lo crea al activar el filtro de voz. Las pruebas usan otra clave
@@ -148,7 +151,7 @@ Section
   SetOutPath "$INSTDIR"
   File /oname=Dubhub.exe "${APP}"
   WriteUninstaller "$INSTDIR\Desinstalar.exe"
-  CreateShortcut "$SMPROGRAMS\Dubhub.lnk" "$INSTDIR\Dubhub.exe"
+  CreateShortcut "$SMPROGRAMS\${NOMBRE}.lnk" "$INSTDIR\Dubhub.exe"
   WriteRegStr HKCU "${QUITAR}" "DisplayName" "Dubhub"
   WriteRegStr HKCU "${QUITAR}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${QUITAR}" "DisplayIcon" "$INSTDIR\Dubhub.exe"
@@ -188,7 +191,7 @@ Section "Uninstall"
   ${If} $0 == '"$INSTDIR\Dubhub.exe" --tray'
     DeleteRegValue HKCU "${INICIO}" "Dubhub"
   ${EndIf}
-  Delete "$SMPROGRAMS\Dubhub.lnk"
+  Delete "$SMPROGRAMS\${NOMBRE}.lnk"
   Delete "$INSTDIR\Dubhub.exe"
   Delete "$INSTDIR\filtro\DubhuvFiltro.dll"
   RMDir "$INSTDIR\filtro"
