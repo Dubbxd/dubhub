@@ -19,6 +19,7 @@ The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng lic
 | [omni](https://github.com/FujiwaraChoki/omni) | Wooting settings protocol | MIT, © 2026 Sami Hindi |
 | [Hubless](https://github.com/Ynnad242/hubless) | Wooting settings and trigger model | MIT, © 2026 The Hubless contributors |
 | [omarchy-rog-cetra-control](https://github.com/PavelLizunov/omarchy-rog-cetra-control) | ROG Cetra commands | MIT, © 2026 Pavel L |
+| [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) | HyperX microphone lighting protocol | GPL-2.0-or-later |
 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) | SteelSeries and HyperX commands in `dispositivos/` | GPL-3.0 |
 
 ## MIT License text (omni, Hubless, omarchy-rog-cetra-control)

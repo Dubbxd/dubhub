@@ -31,6 +31,7 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | ROG Cetra SpeedNova | Battery, modes and lighting | Tested |
 | Wooting Two HE | Actuation, rapid trigger and lighting | Tested |
 | Logitech G Pro X Superlight 2 | DPI and polling rate | DPI tested; polling rate needs testing |
+| HyperX QuadCast S and DuoCast | Light off, one color or two colors | Untested |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Battery (read-only) | Untested |
 
 **Add your own device:** its features are one small text file, with no code to compile. Dubhub opens only the file of what you have connected. [How to write one](docs/DISPOSITIVOS.md#english).
@@ -65,7 +66,7 @@ The first command creates `Dubhub.exe` and `filtro\DubhuvFiltro.dll`. The second
 
 ## Privacy
 
-Dubhub has no telemetry and does not send data about your device. If you used the installer, it asks GitHub for a new version once a day, checks its signature and updates while you are not using it; turn it off in Ajustes (Settings), General. It only opens a web page or downloads a picture when you ask. While its window is open it listens to the microphone to show your level; it only keeps audio, in memory, when you press "Probar mi voz" (Test my voice). The device report is only created when you ask for it, stays on your PC, and you decide whether to share it. Your settings are stored in `config.txt`, next to the program.
+Dubhub has no telemetry and never sends data about your device on its own. If you send a report from the app, it goes to the Dubhub database with what you write, your Dubhub and Windows versions and, unless you untick it, your device models and channels; your IP address is not stored. See the [data policy](PRIVACIDAD.md#dubhub-data-policy). In builds without a server set, the button opens GitHub. If you used the installer, it asks GitHub for a new version once a day, checks its signature and updates while you are not using it; turn it off in Ajustes (Settings), General. It only opens a web page or downloads a picture when you ask. While its window is open it listens to the microphone to show your level; it only keeps audio, in memory, when you press "Probar mi voz" (Test my voice). The device report is only created when you ask for it, stays on your PC, and you decide whether to share it. Your settings are stored in `config.txt`, next to the program.
 
 ## Contribute
 

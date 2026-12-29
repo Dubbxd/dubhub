@@ -6,13 +6,7 @@
 using std::max; using std::min;
 #include <gdiplus.h>
 namespace gx = Gdiplus; typedef std::unique_ptr<gx::Bitmap> Bmp;
-static const wchar_t* FOTOS = L"";   // dirección con las fotos, terminada en «/». Cada una se llama como dice src/catalogo.txt. Vacía: no se ofrece descargarlas
-wstring photosUrl() {
-#ifdef PRUEBA
-    if (auto v = _wgetenv(L"FOTOS")) return v;
-#endif
-    return FOTOS;
-}
+wstring photosUrl() { wstring s = server(); return s.empty() ? s : s + L"fotos/"; }   // cada foto se llama como dice src/catalogo.txt
 static Bmp good(gx::Bitmap* b) { Bmp r(b); if (r && (r->GetLastStatus() != gx::Ok || !r->GetWidth() || r->GetWidth() > 16000 || r->GetHeight() > 16000)) r.reset(); return r; }
 static Bmp copied(HWND w) {                        // lo que se copió en el navegador o en el Explorador
     Bmp r; if (!OpenClipboard(w)) return r;

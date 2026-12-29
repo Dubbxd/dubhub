@@ -243,6 +243,22 @@ static ItemP ear(HANDLE h) {
 }
 wstring hidName(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetProductString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; while (!s.empty() && s.back() <= L' ') s.pop_back(); return s; }
 static wstring hidMaker(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetManufacturerString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; for (wchar_t c : s) if (c < L' ') return L""; while (!s.empty() && s.back() == L' ') s.pop_back(); return s.size() > 24 ? L"" : s; }   // sin modelo, al menos la marca
+// Luces de los micrófonos HyperX: cada paquete lleva 64 bytes. El color se guarda en el micrófono, así que no hay que repetirlo
+static vector<vector<BYTE>> micPackets(int top, int low) {
+    vector<vector<BYTE>> l; auto reg = [&](BYTE r, BYTE a, BYTE b) { vector<BYTE> p(65); p[1] = 4; p[2] = r; p[8] = a; p[9] = b; l.push_back(p); }; vector<BYTE> c(65), end(65); for (int k = 0; k < 2; k++) { int v = k ? low : top; c[1 + 4 * k] = 0x81; c[2 + 4 * k] = v >> 16; c[3 + 4 * k] = v >> 8; c[4 + 4 * k] = v; } end[1] = 8; end[0x3C] = 0x28; end[0x3D] = 1; end[0x3F] = 0xAA; end[0x40] = 0x55;
+    reg(0x53, 1, 0); l.push_back(c); reg(2, 0, 0); reg(0x23, 1, 0); l.push_back(end); reg(2, 0, 0); l.push_back(c); reg(0xF2, 0, 1); return l;   // guardar un cuadro y después mostrarlo
+}
+static void micLights(const vector<wstring>& ps, vector<ItemP>& r) {
+    for (auto& p : ps) {
+        wstring id = usbId(p); bool duo = id == L"03f0:098c", ours = duo; for (auto k : {L"0951:171f", L"03f0:0f8b", L"03f0:028c", L"03f0:048c", L"03f0:068c", L"03f0:0d8b", L"03f0:0294"}) ours |= id == k; if (!ours) continue; HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) continue;
+        PHIDP_PREPARSED_DATA pp; HIDP_CAPS c = {}; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &c); HidD_FreePreparsedData(pp); } CloseHandle(h); if (c.UsagePage != 0xFF90 || c.FeatureReportByteLength != 65) continue;
+        auto it = make_shared<Item>(); it->group = G::Ear; it->kind = L'm'; it->name = duo ? L"HyperX DuoCast" : L"HyperX QuadCast S"; it->usb = it->hid = id; auto low = make_shared<int>(0), now = make_shared<int>(0);
+        auto b = it->add(L"Luz de abajo", Kind::Choice); b->read = [low] { return Val{*low, L""}; }; b->write = [low](int v) { *low = v; };
+        auto a = it->add(L"Luz del micrófono", Kind::Choice); a->read = [now] { return Val{*now, L""}; };   // no dice qué luz tiene: se recuerda la última que elegiste
+        a->write = [p, low, now](int v) { HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) throw Err{L"Otra app está usando las luces del micrófono"}; bool ok = true; for (auto& q : micPackets(v, *low)) { if (!(ok = HidD_SetFeature(h, q.data(), q.size()))) break; Sleep(15); } CloseHandle(h); if (!ok) throw Err{L"El micrófono no aceptó el cambio"}; *now = v; };
+        r.push_back(it); return;
+    }
+}
 static bool ghost(const wstring& id) { return id == L"046d:c231" || id == L"046d:c232"; }   // el ratón y el teclado virtuales que crea G HUB
 static bool nameless(const wstring& n) { return n.empty() || has(n, L"receiver") || has(n, L"dongle") || (has(n, L"2.4g") && !has(n, L"keyboard") && !has(n, L"mouse")); }   // habla del receptor, no del aparato
 static void plainHid(const vector<wstring>& ps, const vector<wstring>& done, vector<ItemP>& r) {   // ratones y teclados de cualquier marca: solo se leen su nombre y su tipo
@@ -289,7 +305,7 @@ static void scanHid(vector<ItemP>& r) {
         if (!it) { it = make_shared<Item>(); it->group = G::Mouse; it->name = p.find(L"pid_c54d") != wstring::npos ? L"G Pro X Superlight 2" : L"Ratón Logitech"; it->note = L"No responde. Enciéndelo o muévelo y aquí aparecerán su batería y sus ajustes."; it->info(L"Receptor", L"Conectado")->read = [k] { for (BYTE ix : {1, 0xFF}) { k->idx = ix; Link::B o; try { if (k->ask(0, 1, {0, 0, 0x5A}, o) && o[0] >= 2) return Val{1, L""}; } catch (Err&) {} } return Val{0, L""}; }; }
         done.push_back(it->hid = usbId(p)); r.push_back(it);
     }
-    plainHid(ps, done, r); profiles(ps, r); for (auto& i : r) { if (i->group == G::Mouse) pointer(i); if (i->group == G::Keyboard) typing(i); }
+    plainHid(ps, done, r); micLights(ps, r); profiles(ps, r); for (auto& i : r) { if (i->group == G::Mouse) pointer(i); if (i->group == G::Keyboard) typing(i); }
 }
 
 // ---------- Equipo ----------
@@ -344,6 +360,7 @@ vector<ItemP> scan(bool audioOnly) {
 int checkNames(const wchar_t* out) {               // nombres reales de los informes de la comunidad
     FILE* f = _wfopen(out, L"wb"); int bad = 0; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
     t("Akko conserva su nombre", !nameless(L"Akko 2.4G Wireless Keyboard")); t("receptor Logitech", nameless(L"USB Receiver")); t("receptor 2.4G", nameless(L"2.4G Wireless")); t("sin nombre", nameless(L"")); t("G HUB fuera", ghost(L"046d:c232") && ghost(L"046d:c231") && !ghost(L"046d:c547"));
-    auto a = model(L"a", L"ASTRO A30", L"9886:0050"); t("A30 por numero", a && a->name == L"Astro A30"); auto b = model(L"a", L"", L"9886:0050"); t("A30 sin nombre", b); auto q = model(L"mac", L"", L"03f0:068c"); t("QuadCast S por numero", q && q->name == L"HyperX QuadCast S"); auto g = model(L"r", L"G705 Mouse", L"046d:c547"); t("G705", g && g->name == L"Logitech G705"); fclose(f); return bad;
+    auto a = model(L"a", L"ASTRO A30", L"9886:0050"); t("A30 por numero", a && a->name == L"Astro A30"); auto b = model(L"a", L"", L"9886:0050"); t("A30 sin nombre", b); auto q = model(L"mac", L"", L"03f0:068c"); t("QuadCast S por numero", q && q->name == L"HyperX QuadCast S"); auto g = model(L"r", L"G705 Mouse", L"046d:c547"); auto L = micPackets(0x112233, 0x445566); auto hex = [](const vector<BYTE>& v) { std::string s; char c[4]; for (int i = 0; i < 10; i++) { sprintf(c, "%02x", v[i]); s += c; } return s; }; const char* W[] = {"00045300000000000100", "00811122338144556600", "00040200000000000000", "00042300000000000100", "00080000000000000000", "00040200000000000000", "00811122338144556600", "0004f200000000000001"}; bool same = L.size() == 8; for (int i = 0; same && i < 8; i++) same = L[i].size() == 65 && hex(L[i]) == W[i]; t("paquetes de luz", same && L[4][60] == 0x28 && L[4][61] == 1 && L[4][62] == 0 && L[4][63] == 0xAA && L[4][64] == 0x55);
+    t("G705", g && g->name == L"Logitech G705"); fclose(f); return bad;
 }
 #endif

@@ -31,6 +31,7 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 | ROG Cetra SpeedNova | Batería, modos y luces | Probado |
 | Wooting Two HE | Accionamiento, gatillo rápido y luces | Probado |
 | Logitech G Pro X Superlight 2 | DPI y frecuencia | DPI probado; falta la frecuencia |
+| HyperX QuadCast S y DuoCast | Luz apagada, de un color o de dos | Sin probar |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Batería (solo lectura) | Sin probar |
 
 **Añade tu equipo:** sus funciones son un pequeño archivo de texto, sin compilar código. Dubhub abre solo el archivo de lo que tienes conectado. [Cómo escribirlo](docs/DISPOSITIVOS.md).
@@ -65,7 +66,7 @@ El primero crea `Dubhub.exe` y `filtro\DubhuvFiltro.dll`. El segundo pasa las pr
 
 ## Privacidad
 
-Dubhub no lleva telemetría ni envía datos de tu equipo. Si lo pusiste con el instalador, una vez al día pregunta a GitHub si hay una versión nueva, comprueba su firma y se actualiza cuando no lo usas; se apaga en Ajustes, General. Solo abre una página o descarga una foto cuando tú lo pides. Con su ventana abierta escucha el micrófono para mostrar tu nivel; solo guarda sonido, en memoria, cuando pulsas «Probar mi voz». El informe de equipo solo se crea si lo pides, se queda en tu PC y tú decides si lo compartes. Tus ajustes se guardan en `config.txt`, junto al programa.
+Dubhub no lleva telemetría ni envía datos de tu equipo por su cuenta. Si envías un reporte desde la app, llega a la base de datos de Dubhub con lo que escribas, tu versión de Dubhub y de Windows y, si no lo desmarcas, los modelos y canales de tus equipos; no se guarda tu dirección IP. Lo explica la [política de datos](PRIVACIDAD.md). En las versiones sin servidor configurado, el botón abre GitHub. Si lo pusiste con el instalador, una vez al día pregunta a GitHub si hay una versión nueva, comprueba su firma y se actualiza cuando no lo usas; se apaga en Ajustes, General. Solo abre una página o descarga una foto cuando tú lo pides. Con su ventana abierta escucha el micrófono para mostrar tu nivel; solo guarda sonido, en memoria, cuando pulsas «Probar mi voz». El informe de equipo solo se crea si lo pides, se queda en tu PC y tú decides si lo compartes. Tus ajustes se guardan en `config.txt`, junto al programa.
 
 ## Colabora
 

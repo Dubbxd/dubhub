@@ -225,10 +225,10 @@ m|Logitech Yeti GX|yetigx||yeti gx|m_brazo
 m|Logitech Yeti Orb|yetiorb|046d:0ad5|yeti orb|m_orbe
 m|Blue Snowball||0d8c:0005|snowball|m_orbe
 m|HyperX QuadCast 2|qc2||quadcast 2|m_arana
-m|HyperX QuadCast S|qcs|03f0:0294,03f0:068c|quadcast s|m_arana
+m|HyperX QuadCast S|qcs|03f0:0294,03f0:068c,0951:171f,03f0:0f8b,03f0:028c,03f0:048c,03f0:0d8b|quadcast s|m_arana
 m|HyperX QuadCast|qc|0951:16df|quadcast|m_arana
 m|HyperX SoloCast|solo||solocast|m_estudio
-m|HyperX DuoCast|||duocast|m_estudio
+m|HyperX DuoCast||03f0:098c|duocast|m_estudio
 m|Elgato Wave:3|wave3||wave:3;wave 3|m_placa
 m|Elgato Wave:1|||wave:1|m_placa
 m|Elgato Wave XLR|||wave xlr|m_caja
