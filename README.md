@@ -32,7 +32,7 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | Game Factor WG400 camera | Image controls and preview | Tested |
 | ZOWIE XL and Lenovo T2424p monitors | DDC/CI controls | Tested, except switching inputs |
 | ROG Cetra SpeedNova | Battery, modes and lighting | Tested |
-| AirPods 4 | Sound quality, balance, battery of each piece, pause when removed | Sound and balance tested; battery and pause documented |
+| AirPods 4 | Sound quality, balance, battery of each piece, pause when removed | Tested, except pause |
 | Wooting Two HE | Actuation, rapid trigger and lighting | Tested |
 | Logitech G Pro X Superlight 2 | DPI and polling rate | Tested |
 | Other Logitech HID++ mice, keyboards and headsets | DPI, polling rate, battery, sidetone and lighting, as each device reports | Documented |
