@@ -28,7 +28,7 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 | Blue Yeti | Nivel, silencio y filtro de voz | Probado |
 | Cámara Game Factor WG400 | Imagen y vista en vivo | Probado |
 | Monitor ZOWIE XL | Controles DDC/CI | Probado |
-| ROG Cetra SpeedNova | Batería, modos y luces | Faltan pruebas |
+| ROG Cetra SpeedNova | Batería, modos y luces | Probado |
 | Wooting Two HE | Accionamiento, gatillo rápido y luces | Faltan pruebas |
 | Logitech G Pro X Superlight 2 | DPI y frecuencia | Faltan pruebas |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Batería (solo lectura) | Sin probar |

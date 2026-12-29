@@ -28,7 +28,7 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | Blue Yeti | Level, mute, voice filter | Tested |
 | Game Factor WG400 camera | Image controls and preview | Tested |
 | ZOWIE XL monitor | DDC/CI controls | Tested |
-| ROG Cetra SpeedNova | Battery, modes and lighting | Needs more testing |
+| ROG Cetra SpeedNova | Battery, modes and lighting | Tested |
 | Wooting Two HE | Actuation, rapid trigger and lighting | Needs more testing |
 | Logitech G Pro X Superlight 2 | DPI and polling rate | Needs more testing |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Battery (read-only) | Untested |
