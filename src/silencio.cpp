@@ -60,8 +60,8 @@ static void listen(IMMDeviceEnumerator* en, IMMDevice* ear, const std::function<
 static void mics(IMMDeviceEnumerator* en, vector<MicEnd>& l, VolWatch* cb) {
     Com<IMMDeviceCollection> col; UINT n = 0; if (SUCCEEDED(en->EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE, &col))) col->GetCount(&n);
             for (UINT i = 0; i < n; i++) { MicEnd m; LPWSTR s = 0; if (FAILED(col->Item(i, &m.d)) || FAILED(m.d->GetId(&s))) continue; m.id = s; CoTaskMemFree(s); if (FAILED(m.d->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, 0, (void**)&m.v))) continue;
-                Com<IPropertyStore> p; PROPVARIANT v; PropVariantInit(&v); wstring name; if (SUCCEEDED(m.d->OpenPropertyStore(STGM_READ, &p)) && SUCCEEDED(p->GetValue(PKEY_Device_FriendlyName, &v)) && v.vt == VT_LPWSTR) name = v.pwszVal; PropVariantClear(&v);
-                UINT t = form(m.d.p); m.rank = has(name, L"cable") || has(name, L"voicemeeter") ? -1 : t == 5 || t == 3 || has(name, L"cetra") ? 0 : has(name, L"camera") || has(name, L"webcam") ? 2 : 1;   // no sirven de oído: -1 cable virtual, 0 audífonos
+                Com<IPropertyStore> p; PROPVARIANT v; PropVariantInit(&v); wstring name; if (SUCCEEDED(m.d->OpenPropertyStore(STGM_READ, &p)) && SUCCEEDED(p->GetValue(PKEY_Device_FriendlyName, &v)) && v.vt == VT_LPWSTR) name = v.pwszVal; PropVariantClear(&v); static const PROPERTYKEY Bus = {PKEY_Device_FriendlyName.fmtid, 24}; wstring bus; if (p && SUCCEEDED(p->GetValue(Bus, &v)) && v.vt == VT_LPWSTR) bus = v.pwszVal; PropVariantClear(&v);
+                UINT t = form(m.d.p); m.rank = has(name, L"cable") || has(name, L"voicemeeter") ? -1 : t == 5 || t == 3 || has(name, L"cetra") || handsFree(bus, name) ? 0 : has(name, L"camera") || has(name, L"webcam") ? 2 : 1;   // no sirven de oído: -1 cable virtual, 0 audífonos
                 m.v->RegisterControlChangeNotify(cb); l.push_back(m); }
 }
 static void loop() {

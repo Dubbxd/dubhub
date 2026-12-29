@@ -19,13 +19,13 @@ The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng lic
 | [omni](https://github.com/FujiwaraChoki/omni) | Wooting settings protocol | MIT, © 2026 Sami Hindi |
 | [Hubless](https://github.com/Ynnad242/hubless) | Wooting settings and trigger model | MIT, © 2026 The Hubless contributors |
 | [omarchy-rog-cetra-control](https://github.com/PavelLizunov/omarchy-rog-cetra-control) | ROG Cetra commands | MIT, © 2026 Pavel L |
-| [OpenRazer](https://github.com/openrazer/openrazer) | Razer protocol and the per-model table in `src/razer.txt`, generated from its source | GPL-2.0-or-later |
+| [OpenRazer](https://github.com/openrazer/openrazer) | Razer protocol and the per-model table in `src/razer.txt`, generated from its source; BlackShark headset messages from pull requests 2794 and 2974, no code copied | GPL-2.0-or-later |
 | [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) | HyperX microphone and ASUS AURA lighting protocols | GPL-2.0-or-later |
 | [CAPod](https://github.com/d4rken-org/capod) | Bluetooth model numbers of AirPods and Beats, and the meaning of the bytes AirPods broadcast, as facts; no code copied | GPL-3.0 |
 | [Solaar](https://github.com/pwr-Solaar/Solaar) | Logitech HID++ features and onboard profile format | GPL-2.0-or-later |
 | [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol and list of boards with swapped color flags | GPL-3.0 |
 | [astro-a30-port](https://github.com/Dougsty/astro-a30-port) | Astro A30 protocol, used as documentation only; no code copied | No license stated |
-| [HeadsetControl](https://github.com/Sapd/HeadsetControl) | SteelSeries, HyperX and Corsair headset commands in `dispositivos/` | GPL-3.0 |
+| [HeadsetControl](https://github.com/Sapd/HeadsetControl) | SteelSeries, HyperX and Corsair headset commands in `dispositivos/`, the Logitech Centurion protocol and its equalizer presets | GPL-3.0 |
 | [rivalcfg](https://github.com/flozz/rivalcfg) | SteelSeries mouse commands in `dispositivos/` | WTFPL |
 | [libratbag](https://github.com/libratbag/libratbag) | ASUS mouse protocol | MIT, © 2015-2017 Red Hat, Inc., © 2015 David Herrmann |
 | [QMK](https://github.com/qmk/qmk_firmware) | VIA lighting protocol | GPL-2.0-or-later |

@@ -40,7 +40,7 @@ typedef shared_ptr<Ctl> CtlP;
 enum class G { Mic, Out, Cam, Screen, Mouse, Keyboard, Ear, Gpu, Pc, Disk, Net, Warn, App };
 struct Cells { std::mutex m; int px[126] = {}; float wide = 22.5f; };   // color de cada tecla, 6 filas de 21; wide: ancho del teclado en teclas
 struct Item {
-    G group; wstring name, id, note, usb, hid, shape, box; wchar_t kind = 0; bool ears = false, built = false; vector<CtlP> ctls; std::function<void()> save, restore; shared_ptr<Cells> cells;   // box: el contenedor de Windows, igual en todas las piezas de un aparato. built: va dentro de la laptop. ears: Windows dice que se lleva en los oídos. save: grabar en la memoria del aparato lo que ya se nota
+    G group; wstring name, id, note, usb, hid, shape, box; wchar_t kind = 0; bool ears = false, built = false, hands = false; vector<CtlP> ctls; std::function<void()> save, restore; shared_ptr<Cells> cells;   // box: el contenedor de Windows, igual en todas las piezas de un aparato. built: va dentro de la laptop. ears: Windows dice que se lleva en los oídos. save: grabar en la memoria del aparato lo que ya se nota
     CtlP add(const wchar_t* n, Kind k) { auto c = std::make_shared<Ctl>(); c->name = n; c->kind = k; ctls.push_back(c); return c; }
     CtlP info(const wstring& n, const wstring& t) { auto c = add(n.c_str(), Kind::Info); c->text = t; return c; }
     CtlP get(const wchar_t* n) const { for (auto& c : ctls) if (c->name == n) return c; return nullptr; }
@@ -53,6 +53,7 @@ bool has(const wstring& a, const wchar_t* b);      // contiene, sin distinguir m
 void post(std::function<void()> f);                // al hilo de aparatos
 void ui(std::function<void()> f);                  // al hilo de la ventana
 vector<ItemP> scan(bool audioOnly);
+bool handsFree(const wstring& bus, const wstring& name);   // micrófono Bluetooth: al abrirlo, los audífonos pasan a sonido de llamada
 void readItem(const ItemP& i);                     // en el hilo de aparatos; publica en la ventana
 wstring defaultOut();
 vector<ItemP> scanApps();                         // apps que usan el sonido: ctls[0] volumen, ctls[1] silencio; id = ruta del programa

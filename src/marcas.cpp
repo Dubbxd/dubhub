@@ -2,8 +2,7 @@
 // Funciones propias de cada marca que no caben en un perfil de texto: Astro A30, teclados Akko con receptor, Razer, ratones y placas ASUS, teclados VIA y luces estándar.
 // Órdenes documentadas por: Dougsty/astro-a30-port (Astro), dniminenn/sharkfin, GPL-3.0 (Akko), OpenRazer, GPL-2.0-or-later (Razer), OpenRGB, GPL-2.0-or-later (placas ASUS), libratbag, MIT (ratones ASUS), y QMK/VIA, GPL-2.0-or-later (teclados).
 // Lista cerrada: nunca se envían las de firmware, borrado, número de serie ni restablecer de fábrica.
-#include "core.h"
-#include <hidsdi.h>
+#include "canal.h"
 #include <map>
 using std::make_shared; using std::max; using std::min;
 typedef vector<BYTE> B; std::atomic<int> brandMem[9] = {{-1}, {-1}, {-1}, {-1}, {-1}, {-1}, {-1}, {345100}, {-1}};   // Astro: avisos, escucharte, ruido, mezcla, apagado, sonido. ASUS: efecto, color. Akko: color
@@ -13,10 +12,6 @@ int recall(const wstring& k) { std::lock_guard<std::mutex> g(memLock); auto i = 
 void recall(const wstring& k, int v, bool note) { { std::lock_guard<std::mutex> g(memLock); if (memo.size() > 200 && !memo.count(k)) return; memo[k] = v; } if (note) brandNote(); }
 vector<std::pair<wstring, int>> recalled() { std::lock_guard<std::mutex> g(memLock); return {memo.begin(), memo.end()}; }
 namespace {
-struct Hid {                                       // un canal abierto, con espera limitada
-    HANDLE h, ev = CreateEventW(0, 1, 0, 0); HIDP_CAPS c = {}; explicit Hid(HANDLE x) : h(x) {} ~Hid() { CloseHandle(h); CloseHandle(ev); } Hid(const Hid&) = delete;
-    bool io(bool wr, B& b, DWORD ms) { OVERLAPPED o = {}; o.hEvent = ev; DWORD n = 0; ResetEvent(ev); BOOL ok = wr ? WriteFile(h, b.data(), b.size(), 0, &o) : ReadFile(h, b.data(), b.size(), 0, &o); if (!ok && GetLastError() != ERROR_IO_PENDING) return false; if (WaitForSingleObject(ev, ms)) { CancelIoEx(h, &o); return GetOverlappedResult(h, &o, &n, 1); } return GetOverlappedResult(h, &o, &n, 0); }
-};
 shared_ptr<Hid> open(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode = GENERIC_READ | GENERIC_WRITE) {
 #ifdef PRUEBA
     if (_wgetenv(L"OTROS") && wcsncmp(id, L"0b05", 4)) { auto k = make_shared<Hid>(INVALID_HANDLE_VALUE); k->c.InputReportByteLength = k->c.OutputReportByteLength = 271; k->c.FeatureReportByteLength = 65; return k; }   // aparatos de mentira para las capturas
@@ -148,7 +143,6 @@ shared_ptr<Hid> razerOpen(const vector<wstring>& ps, const wstring& id, int port
     for (int pass = 0; pass < 2; pass++) for (auto& p : ps) if (usbId(p) == id && (pass || p.find(fmt(L"mi_%02x", port)) != wstring::npos)) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h == INVALID_HANDLE_VALUE) continue; auto k = make_shared<Hid>(h); PHIDP_PREPARSED_DATA pp; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &k->c); HidD_FreePreparsedData(pp); } if (k->c.FeatureReportByteLength == 91) return k; }
     return nullptr;
 }
-const wchar_t* UNTESTED = L"Órdenes documentadas para este modelo, que Dubhub aún no ha probado con uno real. ";
 void razer(const vector<wstring>& ps, vector<ItemP>& r) {
 #ifdef PRUEBA
     if (_wgetenv(L"OTROS")) for (int i = 0; i < 2; i++) { auto it = make_shared<Item>(); it->group = i ? G::Keyboard : G::Mouse; it->name = i ? L"Razer BlackWidow V4" : L"Razer Basilisk V3 Pro"; it->id = it->usb = i ? L"1532:0287" : L"1532:00aa"; it->info(L"Conexión", L"USB"); r.push_back(it); }
@@ -278,9 +272,10 @@ wstring modelsText(const vector<ItemP>& items) {
     for (auto& i : items) if (i->group == G::Gpu) { wstring c, m = gpuMaker(i->id, &c); s += L"Tarjeta gráfica: " + (m.empty() ? L"" : m + L" ") + i->name + (c.empty() ? L"" : L"  " + c) + L"\n"; } else if (i->group != G::Warn) if (auto c = i->get(L"Modelo")) { wstring t = c->text; try { if (c->read) t = c->read().text; } catch (Err& e) { t = L"sin leer, " + e.msg; } s += i->name + L": " + t + L"\n"; if (i->usb == L"3151:4011" && !akkoLast.empty()) s += L"Estado del receptor Akko: " + akkoLast + L"\n"; }
     DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = q.substr(8); s += L"Código de pantalla: " + q.substr(0, q.find(L'\\')) + L"\n"; } } return s;
 }
-void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, akko, razer, asusRat, haste, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
+shared_ptr<Hid> openHid(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode) { return open(ps, id, page, usage, mode); }
+void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, akko, razer, asusRat, haste, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
 #ifdef PRUEBA
-void checkWire(std::function<void(const char*, bool)> t);
+void checkWire(std::function<void(const char*, bool)> t); void checkHeadsets(std::function<void(const char*, bool)> t);
 int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte, sin tocar ningún aparato
     FILE* f = _wfopen(out, L"ab"); int bad = 0, was[9]; for (int i = 0; i < 9; i++) was[i] = brandMem[i]; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
     B a = a30Out(14, 1, {0x81, 0, 0, 0, 0, 0}, 271), w = {0xF2, 0, 1, 0x1E, 0x0C, 0x82, 0x40, 0, 0, 0xF2, 0, 9, 0, 0, 0, 0, 14, 0x11, 0x81}; t("A30 orden", a.size() == 271 && std::equal(w.begin(), w.end(), a.begin()));
@@ -297,7 +292,7 @@ int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte,
         HMODULE h = GetModuleHandleW(0); HRSRC q = FindResourceW(h, MAKEINTRESOURCEW(42), (LPCWSTR)RT_RCDATA); std::string all((const char*)LockResource(LoadResource(h, q)), SizeofResource(h, q)); int n = 0, bien = 0; for (auto& l : RazerModel::part(all, '\n')) { if (l.size() < 5 || l[0] == '#') continue; n++; auto x = razerModel(L"1532:" + wstring(l.begin(), l.begin() + 4)); bool ok = (x.kind == 'r' || x.kind == 't') && !x.f.empty() && x.port < 4; for (auto& y : x.f) ok &= y.second.size() == (y.first == "dpi" ? 3u : y.first == "hz" ? 5u : y.first == "bat" ? 1u : 4u); bien += ok; } fprintf(f, "  %d modelos Razer\n", n); t("tabla Razer completa", n > 150 && n == bien); }
     { recall(L"prueba|x", 7, false); t("recuerda por aparato", recall(L"prueba|x") == 7 && recall(L"otro|x") == -1); }
     { B b(65); b[5] = 0x0F; b[7] = 0x1F; b[13] = 3; t("ASUS niveles de DPI", (AsusRat::at(b, 0) + 1) * 100 == 1600 && (AsusRat::at(b, 1) + 1) * 50 == 1600 && AsusRat::at(b, 4) == 3); }
-    checkWire(t);
+    checkWire(t); checkHeadsets(t);
     { Rest q; int n = 0; for (int i = 0; i < 3; i++) try { q.run([&]() -> int { n++; throw Err{L"duerme"}; }); } catch (Err& e) { if (e.msg != L"duerme") n = 9; } t("en reposo no se insiste", n == 1); q.until = 0; t("vuelve a leer al despertar", q.run([] { return 5; }) == 5); }
     t("AURA muchas luces", auraPackets({0, 1}, 40, 1, 0).size() == 2); { A30 otra; t("A30 recuerda lo elegido al buscar de nuevo", otra.side == 50); } for (int i = 0; i < 9; i++) brandMem[i] = was[i];
     fclose(f); return bad;

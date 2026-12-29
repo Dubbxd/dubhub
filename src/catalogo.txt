@@ -127,6 +127,9 @@ t|ASUS ROG Azoth|azoth||azoth|t_75
 t|ASUS ROG Falchion|falchion||falchion|t_60
 t|ASUS ROG Strix Scope|scope||strix scope|
 t|Teclado Akko|||akko|t_75
+a|Logitech G Pro X 3||046d:0b45|pro x 3 lightspeed;pro x 3|a_lado
+a|Logitech G522||046d:0b18|g522|a_lado
+a|Logitech G325||046d:0b21|g325|a_lado
 a|Logitech G Pro X 2|gprox2hs|046d:0af7|pro x 2 lightspeed;pro x 2|a_lado
 a|Logitech G Pro X||046d:0aaa,046d:0aba|pro x gaming headset;pro x wireless|a_lado
 a|Logitech G733||046d:0ab5,046d:0afe|g733|
@@ -138,10 +141,14 @@ a|Logitech H390|h390|046d:0a44,046d:0a8f|h390|
 a|Astro A50|a50|046d:0b1c,9886:002c|astro a50|
 a|Astro A40|||astro a40;astro mixamp|
 a|Astro A30|a30|9886:0050|astro a30|
+a|Astro A20 X||046d:0b35,046d:0b2e|a20 x|a_lado
 a|Astro A20|a20||astro a20|a_lado
 a|Astro A10|||astro a10|
-a|Razer BlackShark V2 Pro|bsv2|1532:1014|blackshark v2 pro|a_lado
-a|Razer BlackShark V3|bsv3||blackshark v3|a_lado
+a|Razer BlackShark V2 Pro|bsv2|1532:1014,1532:0555,1532:0528|blackshark v2 pro|a_lado
+a|Razer BlackShark V3 Pro||1532:0576,1532:0577|blackshark v3 pro|a_lado
+a|Razer BlackShark V3 X||1532:057c,1532:057d|blackshark v3 x|a_lado
+a|Razer BlackShark V3|bsv3|1532:0579,1532:057a|blackshark v3|a_lado
+a|Razer BlackShark V2 HyperSpeed||1532:0565,1532:056e|blackshark v2 hyperspeed|a_lado
 a|Razer BlackShark V2|bsv2x||blackshark v2|a_lado
 a|Razer Barracuda X|barracuda||barracuda|a_lado
 a|Razer Kraken V4|krv4||kraken v4|a_lado

@@ -41,6 +41,8 @@ Casi todo se conecta por USB. Lo básico es estándar y Dubhub ya lo cubre con c
 
 Cada función avanzada aparece solo si el equipo dice que la tiene, o si una fuente abierta la documenta para ese número USB exacto. Una marca no se da por compatible entera: abajo está lo que cubre cada una.
 
+Los equipos más usados, qué protocolo habla cada uno y qué conviene añadir después están en [PROTOCOLOS.md](PROTOCOLOS.md).
+
 ### Qué significa cada estado
 
 | Estado | Qué quiere decir |
@@ -60,6 +62,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Teclados:** brillo y luces de color, batería, y F1 a F12 como teclas especiales.
 - **Audífonos:** batería, escucharte a ti, apagado automático y luces.
 - **Receptores compartidos** (Unifying, Bolt y parecidos): muestra cada aparato emparejado.
+- **Audífonos nuevos** (G Pro X 2, G Pro X 3, G522, G325 y ASTRO A20 X): hablan Centurion, el sucesor de HID++, donde el receptor hace de puente. Batería en todos y, según el modelo, escucharte a ti, apagado automático, ecualizador, avisos y luces.
 - **ASTRO A30:** protocolo aparte, con batería, ecualizador, mezcla de juego y chat, y puerta de ruido.
 - **Estado:** probado en el G Pro X Superlight 2; el resto, documentado. No cubre los modelos cuyas luces solo usan la función `0x8071` ni los anteriores a HID++ 2.0.
 
@@ -68,7 +71,8 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Cómo habla:** mensajes de 90 bytes con suma de control. Cada modelo usa un identificador distinto, así que Dubhub lleva una tabla de 195 modelos exactos, [`src/razer.txt`](../src/razer.txt), generada desde OpenRazer.
 - **Ratones:** DPI, tasa de sondeo, batería, brillo, efecto y color, según el modelo.
 - **Teclados:** brillo, efecto y color; tasa de sondeo y batería donde existe.
-- **Micrófonos, cámaras y audífonos:** lo básico.
+- **Audífonos BlackShark V3, V3 Pro y V2 HyperSpeed:** batería, sonido, escucharte a ti, silencio del micrófono y apagado automático; en el V3 Pro, también cancelación de ruido y mezcla de juego y chat. Preguntarles muy seguido les corta la conexión, así que Dubhub pide cada dato una vez y luego escucha sus avisos.
+- **Micrófonos, cámaras y los demás audífonos:** lo básico.
 - **Estado:** documentado.
 
 ### SteelSeries · GG
@@ -122,6 +126,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Cómo habla:** Windows dice el modelo exacto y, si los audífonos se la dan, la batería.
 - **Ajustes:** volumen, balance y silencio.
 - **AirPods:** carga de cada uno y del estuche, de 10 en 10, y pausa al quitártelos. Dubhub solo escucha la señal que emiten por Bluetooth; no les manda nada. La cancelación de ruido se cambia en los propios audífonos: va por un canal que Windows reserva a los controladores.
+- **Su micrófono:** abrirlo pasa los audífonos a sonido de llamada, con mucha menos calidad; es un límite de Bluetooth. Dubhub lo deja en reposo y solo lo abre si pulsas «Probar micrófono».
 - **Estado:** modelos y señal según CAPod; falta comprobar la carga y la pausa con unos reales.
 
 ### Cámaras, monitores y luces de cualquier marca
@@ -251,8 +256,8 @@ Dubhub has a small engine and one text file per device. When you plug something 
 
 | Brand (its own app) | How it talks | What Dubhub covers | Status |
 | --- | --- | --- | --- |
-| Logitech (G HUB, Options+) | HID++ 2.0: the device lists its features | Mice: DPI, polling rate, wheel, battery, lights. Keyboards: lights, Fn row, battery. Headsets: battery, sidetone, auto-off, lights | Tested on the G Pro X Superlight 2; others documented |
-| Razer (Synapse) | 90-byte messages, table of 195 exact models | DPI, polling rate, battery, lights on mice and keyboards | Documented |
+| Logitech (G HUB, Options+) | HID++ 2.0: the device lists its features | Mice: DPI, polling rate, wheel, battery, lights. Keyboards: lights, Fn row, battery. Headsets: battery, sidetone, auto-off, lights. Newer headsets speak Centurion | Tested on the G Pro X Superlight 2; others documented |
+| Razer (Synapse) | 90-byte messages, table of 195 exact models | DPI, polling rate, battery, lights on mice and keyboards. BlackShark V3, V3 Pro and V2 HyperSpeed: battery, sound preset, sidetone, auto-off | Documented |
 | SteelSeries (GG) | Short fixed commands, in profiles | Arctis headsets and Aerox, Rival, Sensei and Prime mice. Apex keyboards: basics | Documented |
 | HyperX (NGENUITY, by HP) | Different commands per product | Cloud II Wireless, Alpha Wireless, III and III S; QuadCast S and DuoCast lights. Mice and keyboards: basics | Documented |
 | Corsair (iCUE) | Short command on Void and HS70 | Battery; lights on HS70. Mice and keyboards: basics | Documented |

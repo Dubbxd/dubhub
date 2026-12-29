@@ -41,13 +41,15 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | Corsair Void and HS70 headsets | Battery | Documented |
 | ASUS ROG and TUF mice (24 USB IDs) | DPI and polling rate | Documented |
 | ASUS motherboards with AURA (0b05:19af, 0b05:1939) | Light effect and color, including ARGB headers | Detection tested on 19af; lighting documented |
+| Razer BlackShark V3, V3 Pro and V2 HyperSpeed | Battery, sound preset, sidetone, auto-off; ANC and game/chat mix on the Pro | Documented |
+| Logitech G Pro X 2, G Pro X 3, G522, G325 and Astro A20 X | Battery; sidetone, auto-off, equalizer and lights depending on the model | Documented |
 | Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate | Documented |
 | VIA keyboards, and Akko with a 2.4 GHz receiver (3151:4011) | Lighting; battery on Akko | Documented |
 | Lights that support Windows Dynamic Lighting (HID LampArray) | Color | Documented |
 
 **Buttons:** give the wheel click, side buttons, function keys or media keys another job, such as muting your mic, switching modes or opening an app. One press does one action, there are no macros, and everything goes back to normal inside games.
 
-**Documented** means an open source project publishes the commands for that exact model or family, but nobody has confirmed them in Dubhub on real hardware yet. The app says so on the device page. [What each brand supports](docs/DISPOSITIVOS.md#english).
+**Documented** means an open source project publishes the commands for that exact model or family, but nobody has confirmed them in Dubhub on real hardware yet. The app says so on the device page. [What each brand supports](docs/DISPOSITIVOS.md#english) · [Protocols and popular devices](docs/PROTOCOLOS.md#english).
 
 **Add your own device:** its features are one small text file, with no code to compile. Dubhub opens only the file of what you have connected. [How to write one](docs/DISPOSITIVOS.md#english).
 

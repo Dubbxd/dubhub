@@ -37,7 +37,7 @@ Modelos 3D propios, de uso libre con licencia [GPL-3.0](../LICENSE). No son foto
 | | Name · Nombre | Used for · Se usa en |
 |---|---|---|
 | <a href="../src/res/cascos.png"><img src="../src/res/cascos.png" height="90" alt="cascos"></a> | `cascos` | Logitech G733, Logitech G535, Logitech G432, Logitech G935 +29 |
-| <a href="../src/res/a_lado.png"><img src="../src/res/a_lado.png" height="90" alt="a_lado"></a> | `a_lado` | Logitech G Pro X 2, Logitech G Pro X, Astro A20, Razer BlackShark V2 Pro +9 |
+| <a href="../src/res/a_lado.png"><img src="../src/res/a_lado.png" height="90" alt="a_lado"></a> | `a_lado` | Logitech G Pro X 2, Logitech G Pro X, Astro A20, Razer BlackShark V2 Pro +16 |
 | <a href="../src/res/a_frente.png"><img src="../src/res/a_frente.png" height="90" alt="a_frente"></a> | `a_frente` | Logitech G435, Sony WH-1000XM5, Sony WH-1000XM4, AirPods Max |
 | <a href="../src/res/a_boton.png"><img src="../src/res/a_boton.png" height="90" alt="a_boton"></a> | `a_boton` | AirPods Pro, AirPods |
 | <a href="../src/res/rog.png"><img src="../src/res/rog.png" height="90" alt="rog"></a> | `rog` | ROG Cetra SpeedNova |

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "core.h"
+#include "canal.h"
 #include <mmdeviceapi.h>
 #include <audioclient.h>
 #include <audiopolicy.h>
@@ -59,6 +59,7 @@ wstring defaultOut() { try { return defOf(eRender, eConsole); } catch (Err&) { r
 static bool worn(IPropertyStore* st, const wstring& name) {   // auriculares o cascos, según Windows o según el catálogo
     static const PROPERTYKEY Form = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0}; PROPVARIANT p; PropVariantInit(&p); bool r = st && SUCCEEDED(st->GetValue(Form, &p)) && p.vt == VT_UI4 && (p.ulVal == 3 || p.ulVal == 5); PropVariantClear(&p); return r || model(L"a", name, L"");
 }
+bool handsFree(const wstring& bus, const wstring& name) { return has(bus, L"BTH") || has(name, L"hands-free") || has(name, L"manos libres") || has(name, L"airpods"); }
 static void scanAudio(vector<ItemP>& r) {
     auto en = devEnum();
     for (EDataFlow fl : {eCapture, eRender}) {
@@ -70,7 +71,7 @@ static void scanAudio(vector<ItemP>& r) {
             if (st) {                              // de qué aparato es y por dónde va conectado
                 static const PROPERTYKEY Box = {{0x8c7ed206, 0x3f8a, 0x4827, {0xb3, 0xab, 0xae, 0x9e, 0x1f, 0xae, 0xfc, 0x6c}}, 2}, Bus = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 24}, Form = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0};
                 PROPVARIANT p; wchar_t b[64]; wstring bus; int form = -1; PropVariantInit(&p); if (SUCCEEDED(st->GetValue(Box, &p)) && p.vt == VT_CLSID && StringFromGUID2(*p.puuid, b, 64)) it->box = b; PropVariantClear(&p); if (SUCCEEDED(st->GetValue(Bus, &p)) && p.vt == VT_LPWSTR) bus = p.pwszVal; PropVariantClear(&p); if (SUCCEEDED(st->GetValue(Form, &p)) && p.vt == VT_UI4) form = p.ulVal; PropVariantClear(&p);
-                if (isLaptop()) it->built = fl == eCapture ? builtInMic(it->name, bus) : form == 1 && !has(bus, L"USB") && !has(bus, L"BTH"); }
+                it->hands = fl == eCapture && handsFree(bus, it->name); if (isLaptop()) it->built = fl == eCapture ? builtInMic(it->name, bus) : form == 1 && !has(bus, L"USB") && !has(bus, L"BTH"); }
             auto c = it->add(L"Volumen", Kind::Range); c->unit = L" %"; c->read = [v] { float f; check(v->GetMasterVolumeLevelScalar(&f)); return Val{(int)lroundf(f * 100), L""}; }; c->write = [v](int x) { check(v->SetMasterVolumeLevelScalar(x / 100.f, 0)); };
             it->ears = worn(st.p, it->name); UINT ch = 0; if (fl == eRender && SUCCEEDED(v->GetChannelCount(&ch)) && ch == 2 && it->ears) {   // solo en lo que se lleva puesto: baja el lado contrario
                 c = it->add(L"Balance", Kind::Range); c->min = -100; auto last = make_shared<int>(0);
@@ -386,7 +387,7 @@ static void scanHid(vector<ItemP>& r) {
                 if (c.UsagePage == 0xFF55 && c.InputReportByteLength == 2047) { try { it = wooting(h, name); auto at = q.find(L"pid_"); int pid = wcstol(q.substr(at + 4, 4).c_str(), 0, 16) >> 8; it->cells->wide = pid == 0x12 ? 22.5f : pid == 0x11 || pid == 0x14 ? 18.25f : 15; } catch (...) { it->note = L"El teclado no respondió. Cierra Wootility si está abierta y pulsa Buscar aparatos en Ajustes."; } } else { if (c.UsagePage == 0xFF54 && c.InputReportByteLength == 49) live = q; CloseHandle(h); }
             } it->id = live; it->hid = usbId(p); r.push_back(it); }
         if (p.find(L"vid_0b05&pid_1ad3") != wstring::npos && p.find(L"col04") != wstring::npos) { HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h != INVALID_HANDLE_VALUE) r.push_back(ear(h)), r.back()->hid = usbId(p); continue; }
-        if (p.find(L"vid_046d") == wstring::npos) continue; HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h == INVALID_HANDLE_VALUE) continue;
+        if (p.find(L"vid_046d") == wstring::npos || centurion(usbId(p))) continue; HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h == INVALID_HANDLE_VALUE) continue;
         PHIDP_PREPARSED_DATA pp; HIDP_CAPS c = {}; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &c); HidD_FreePreparsedData(pp); } if (c.UsagePage < 0xFF00 || c.InputReportByteLength != 20 || c.OutputReportByteLength != 20) { CloseHandle(h); continue; }
         auto k = make_shared<Link>(h); bool any = false; for (BYTE ix : {1, 0xFF}) { k->idx = ix; Link::B o; try { if (k->ask(0, 1, {0, 0, 0x5A}, o) && o[0] >= 2) { any = true; break; } } catch (Err&) {} }
         ItemP it; wstring usb = usbId(p); if (any) try { it = mouse(k, usb); } catch (Err&) {}
