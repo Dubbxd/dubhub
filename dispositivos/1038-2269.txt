@@ -1,0 +1,30 @@
+# SteelSeries Arctis Nova 3P
+nombre = SteelSeries Arctis Nova 3P
+tipo = auriculares
+forma = a_lado
+canal = ffc0:0001
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_nova_3p_wireless.hpp
+probado = fuente
+
+[Batería]
+leer = 00 b0
+valor = 4
+apagado = 2 2
+valido = 0-100
+unidad = %
+
+[Escucharte a ti]
+escribir = 00 39 {v}
+guardar = 00 09
+opciones = 0 No, 3 Bajo, 6 Medio, 10 Alto
+
+[Volumen del micrófono]
+escribir = 00 37 {v}
+guardar = 00 09
+opciones = 0 Mínimo, 5 Bajo, 10 Medio, 15 Máximo
+
+[Apagarse solos]
+escribir = 00 a3 {v}
+guardar = 00 09
+opciones = 0 Nunca, 5 5 min, 15 15 min, 30 30 min, 60 1 hora
+avanzado = si

@@ -1,0 +1,12 @@
+# HyperX Cloud III
+nombre = HyperX Cloud III
+tipo = auriculares
+forma = a_lado
+canal = propio
+metodo = feature
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), hyperx_cloud_3.hpp
+probado = fuente
+
+[Escucharte a ti]
+escribir = 20 86 {v}
+interruptor = si

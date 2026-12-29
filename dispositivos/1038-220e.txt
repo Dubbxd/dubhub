@@ -1,0 +1,26 @@
+# SteelSeries Arctis 7+
+nombre = SteelSeries Arctis 7+
+tipo = auriculares
+forma = a_lado
+canal = ffc0:0001
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_7_plus.hpp
+probado = fuente
+
+[Batería]
+leer = 00 b0
+valor = 3
+apagado = 2 1
+valido = 0-4
+convierte = 0-4 0-100
+unidad = %
+
+[Escucharte a ti]
+escribir = 00 39 {v}
+guardar = 00 09
+opciones = 0 No, 1 Bajo, 2 Medio, 3 Alto
+
+[Apagarse solos]
+escribir = 00 a3 {v}
+guardar = 00 09
+opciones = 0 Nunca, 5 5 min, 15 15 min, 30 30 min, 60 1 hora
+avanzado = si

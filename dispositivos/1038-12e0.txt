@@ -1,0 +1,32 @@
+# SteelSeries Arctis Nova Pro Wireless
+nombre = SteelSeries Arctis Nova Pro Wireless
+tipo = auriculares
+forma = a_lado
+canal = propio
+interfaz = 4
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_nova_pro_wireless.hpp
+probado = fuente
+
+[Batería]
+leer = 06 b0
+valor = 6
+apagado = 15 1
+valido = 0-8
+convierte = 0-8 0-100
+unidad = %
+
+[Escucharte a ti]
+escribir = 06 39 {v}
+guardar = 06 09
+opciones = 0 No, 1 Bajo, 2 Medio, 3 Alto
+
+[Brillo de las luces]
+escribir = 06 bf {v}
+guardar = 06 09
+opciones = 1 Mínimo, 4 Bajo, 7 Medio, 10 Máximo
+
+[Apagarse solos]
+escribir = 06 c1 {v}
+guardar = 06 09
+opciones = 0 Nunca, 2 5 min, 4 15 min, 5 30 min, 6 1 hora
+avanzado = si

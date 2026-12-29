@@ -32,13 +32,20 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | ROG Cetra SpeedNova | Battery, modes and lighting | Tested |
 | Wooting Two HE | Actuation, rapid trigger and lighting | Tested |
 | Logitech G Pro X Superlight 2 | DPI and polling rate | Tested |
-| Other Logitech HID++ mice, such as the G705 | DPI and polling rate | Untested |
-| ASUS motherboards with AURA (0b05:19af, 0b05:1939) | Light effect and color, including ARGB headers | Detection tested on 19af; lighting untested |
-| Razer Viper V2 Pro | DPI, polling rate and battery | Untested |
-| Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate | Untested |
-| Akko and compatible keyboards with a 2.4 GHz receiver (3151:4011) | Battery and lighting | Untested |
-| HyperX QuadCast S and DuoCast | Light off, one color or two colors | Untested |
-| SteelSeries Arctis Nova 5, HyperX Cloud III S | Battery (read-only) | Untested |
+| Other Logitech HID++ mice, keyboards and headsets | DPI, polling rate, battery, sidetone and lighting, as each device reports | Documented |
+| Razer mice and keyboards (195 USB IDs) | DPI, polling rate, battery and lighting, depending on the model | Documented |
+| SteelSeries Arctis headsets; Aerox, Rival, Sensei 310 and Prime mice | Battery, sidetone, DPI, polling rate and lighting, depending on the model | Documented |
+| HyperX Cloud II Wireless, Alpha Wireless, III and III S; QuadCast S and DuoCast | Battery, sidetone or lighting, depending on the model | Documented |
+| Corsair Void and HS70 headsets | Battery | Documented |
+| ASUS ROG and TUF mice (24 USB IDs) | DPI and polling rate | Documented |
+| ASUS motherboards with AURA (0b05:19af, 0b05:1939) | Light effect and color, including ARGB headers | Detection tested on 19af; lighting documented |
+| Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate | Documented |
+| VIA keyboards, and Akko with a 2.4 GHz receiver (3151:4011) | Lighting; battery on Akko | Documented |
+| Lights that support Windows Dynamic Lighting (HID LampArray) | Color | Documented |
+
+**Buttons:** give the wheel click, side buttons, function keys or media keys another job, such as muting your mic, switching modes or opening an app. One press does one action, there are no macros, and everything goes back to normal inside games.
+
+**Documented** means an open source project publishes the commands for that exact model or family, but nobody has confirmed them in Dubhub on real hardware yet. The app says so on the device page. [What each brand supports](docs/DISPOSITIVOS.md#english).
 
 **Add your own device:** its features are one small text file, with no code to compile. Dubhub opens only the file of what you have connected. [How to write one](docs/DISPOSITIVOS.md#english).
 
@@ -46,7 +53,7 @@ It also recognizes the names of more than 250 popular models. Being recognized d
 
 ## Install it
 
-Download `Dubhub-Instalar.exe` (about 7.5 MB) from [Releases](https://github.com/Dubbxd/dubhub/releases). It is a beta: it has only been tested on one PC so far.
+Download `Dubhub-Instalar.exe` (about 8 MB) from [Releases](https://github.com/Dubbxd/dubhub/releases). It is a beta: it has only been tested on one PC so far.
 
 - It needs 64-bit Windows 10 or 11. It installs for your user only and does not ask for administrator permission.
 - It is not signed yet, so Windows may show "Windows protected your PC". Download it only from this repository; then choose **More info → Run anyway**. If Smart App Control is on, Windows may block it.

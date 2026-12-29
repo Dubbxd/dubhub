@@ -45,14 +45,14 @@ r|Razer Basilisk||1532:0064,1532:0085,1532:0083,1532:0086,1532:0088|basilisk|r_b
 r|Razer Naga|naga|1532:008f,1532:0090,1532:0096,1532:00a7,1532:00a8,1532:00b4|naga|r_botones
 r|Razer Cobra|cobra|1532:00a3,1532:00af,1532:00b0,1532:00da,1532:00db|cobra|r_cable
 r|Razer Orochi V2|orochi|1532:0094,1532:0095|orochi v2|
-r|SteelSeries Aerox 3||1038:1836,1038:183a,1038:1838|aerox 3|r_panal
-r|SteelSeries Aerox 5|aerox5|1038:1850,1038:1854,1038:1852|aerox 5|r_panal
-r|SteelSeries Aerox 9|aerox9|1038:185a,1038:1858|aerox 9|r_panal
+r|SteelSeries Aerox 3||1038:1836,1038:183a,1038:1838,1038:187a,1038:1878|aerox 3|r_panal
+r|SteelSeries Aerox 5|aerox5|1038:1850,1038:1854,1038:1852,1038:185e,1038:1862,1038:185c,1038:1860|aerox 5|r_panal
+r|SteelSeries Aerox 9|aerox9|1038:185a,1038:1858,1038:1876,1038:1874|aerox 9|r_panal
 r|SteelSeries Rival 3||1038:1824,1038:184c,1038:1870,1038:1830,1038:1872|rival 3|r_cable
-r|SteelSeries Rival 5||1038:183c|rival 5|r_botones
-r|SteelSeries Rival 600||1038:1724|rival 600|r_botones
-r|SteelSeries Rival||1038:1384,1038:1710,1038:1720,1038:1702,1038:1729|steelseries&rival|r_cable
-r|SteelSeries Prime||1038:182e,1038:1842,1038:1840,1038:182c|steelseries&prime|r_cable
+r|SteelSeries Rival 5||1038:183c,1038:183e|rival 5|r_botones
+r|SteelSeries Rival 600||1038:1724,1038:172e|rival 600|r_botones
+r|SteelSeries Rival||1038:1384,1038:1710,1038:1720,1038:1702,1038:1729,1038:171e,1038:1736|steelseries&rival|r_cable
+r|SteelSeries Prime||1038:182e,1038:1842,1038:1840,1038:182c,1038:182a,1038:1856,1038:184a,1038:1848,1038:184d|steelseries&prime|r_cable
 r|Corsair M65|m65|1b1c:1b12,1b1c:1b2e,1b1c:1b5a|corsair&m65|r_botones
 r|Corsair Dark Core|darkcore|1b1c:1b80,1b1c:1b81,1b1c:1b7e,1b1c:1b7f|dark core|r_botones
 r|Corsair Scimitar|scimitar|1b1c:1b1e,1b1c:1b3e,1b1c:1b8b,1b1c:1be3|scimitar|r_botones
@@ -140,31 +140,31 @@ a|Astro A40|||astro a40;astro mixamp|
 a|Astro A30|a30|9886:0050|astro a30|
 a|Astro A20|a20||astro a20|a_lado
 a|Astro A10|||astro a10|
-a|Razer BlackShark V2 Pro|bsv2||blackshark v2 pro|a_lado
+a|Razer BlackShark V2 Pro|bsv2|1532:1014|blackshark v2 pro|a_lado
 a|Razer BlackShark V3|bsv3||blackshark v3|a_lado
 a|Razer BlackShark V2|bsv2x||blackshark v2|a_lado
 a|Razer Barracuda X|barracuda||barracuda|a_lado
 a|Razer Kraken V4|krv4||kraken v4|a_lado
 a|Razer Kraken V3|krv3x||kraken v3|a_lado
 a|Razer Kraken||1532:0504,1532:0510,1532:0520,1532:0527|kraken|a_lado
-a|HyperX Cloud II|cloud2||cloud ii!cloud iii;hyperx virtual surround|
-a|HyperX Cloud III|cloud3||cloud iii|
-a|HyperX Cloud Alpha|calpha||cloud alpha|
-a|HyperX Cloud Flight|cflight||cloud flight|
+a|HyperX Cloud II|cloud2|03f0:0696,03f0:018b,0951:1718|cloud ii!cloud iii;hyperx virtual surround|
+a|HyperX Cloud III|cloud3|03f0:089d,03f0:03cc,03f0:02cc|cloud iii|
+a|HyperX Cloud Alpha|calpha|03f0:098d,03f0:08be,0951:16ed|cloud alpha|
+a|HyperX Cloud Flight|cflight|0951:16c4,0951:1723|cloud flight|
 a|HyperX Cloud Stinger|cstinger||cloud stinger|
-a|SteelSeries Arctis Nova Pro|novapro||arctis nova pro|
-a|SteelSeries Arctis Nova 7|nova7||arctis nova 7|
-a|SteelSeries Arctis Nova 5|nova5||arctis nova 5|
-a|SteelSeries Arctis Nova 3|nova3||arctis nova 3|
+a|SteelSeries Arctis Nova Pro|novapro|1038:12e0,1038:12e5|arctis nova pro|
+a|SteelSeries Arctis Nova 7|nova7|1038:2202,1038:2206,1038:220a,1038:223a,1038:227a,1038:22a4,1038:22a1,1038:227e,1038:2258,1038:229e,1038:22ad,1038:22a9,1038:22a5,1038:22a7,1038:2298|arctis nova 7|
+a|SteelSeries Arctis Nova 5|nova5|1038:2232,1038:2253|arctis nova 5|
+a|SteelSeries Arctis Nova 3|nova3|1038:12ec,1038:2269,1038:226d|arctis nova 3|
 a|SteelSeries Arctis Nova 1|nova1||arctis nova 1|
-a|SteelSeries Arctis 7|||arctis 7|
-a|SteelSeries Arctis Pro|||arctis pro|
-a|SteelSeries Arctis|||arctis|
-a|Corsair Void|voidv2||corsair void;void elite;void rgb|a_lado
-a|Corsair HS80|hs80||hs80|
-a|Corsair HS70|||hs70|
+a|SteelSeries Arctis 7||1038:1260,1038:12ad,1038:220e,1038:2212,1038:2216,1038:2236|arctis 7|
+a|SteelSeries Arctis Pro||1038:1252,1038:1280,1038:1290|arctis pro|
+a|SteelSeries Arctis||1038:12b3,1038:12b6,1038:12d5,1038:12d7,1038:12c2,1038:12c4|arctis|
+a|Corsair Void|voidv2|1b1c:0a14,1b1c:1b1c,1b1c:1b27,1b1c:1b2a,1b1c:1b23,1b1c:1b29,1b1c:0a16,1b1c:0a17,1b1c:0a1a,1b1c:0a1d,1b1c:0a2b,1b1c:0a51,1b1c:0a52,1b1c:0a55,1b1c:0a56,1b1c:0a75,1b1c:2a08|corsair void;void elite;void rgb|a_lado
+a|Corsair HS80|hs80|1b1c:0a97|hs80|
+a|Corsair HS70||1b1c:0a38,1b1c:0a4f|hs70|
 a|Corsair HS65|hs65||hs65|
-a|Corsair Virtuoso|virtuoso||virtuoso|a_lado
+a|Corsair Virtuoso|virtuoso|1b1c:0a64,1b1c:0a62,1b1c:0a3e,1b1c:0a3d,1b1c:2a02|virtuoso|a_lado
 a|Audeze Maxwell|maxwell||maxwell|
 a|Sony INZONE H9|||inzone h9|
 a|Sony INZONE|||inzone|

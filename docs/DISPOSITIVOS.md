@@ -33,14 +33,106 @@ Casi todo se conecta por USB. Lo básico es estándar y Dubhub ya lo cubre con c
 
 **El más común para funciones avanzadas es HID con un canal propio del fabricante.** Por eso el motor habla HID.
 
-| Familia | Cómo es | En Dubhub |
-| --- | --- | --- |
-| Logitech HID++ 2.0 | El equipo dice qué funciones tiene | En el programa: un solo código sirve para muchos modelos |
-| Wooting | Protocolo propio | En el programa: necesita leer la tecla en vivo |
-| SteelSeries, HyperX y parecidos | Órdenes cortas y fijas | Con un perfil |
-| Razer | Mensajes de 90 bytes con suma de control | Se puede con `metodo = feature` y `suma`; sin perfiles probados |
+### Las tres capas
 
-**El punto medio:** si las órdenes son fijas, va en un perfil. Solo entra código al programa cuando una familia entera necesita algo que un perfil no puede hacer.
+1. **Estándar.** Funciona con cualquier marca desde la primera descarga: volumen, silencio, imagen de la cámara, brillo del monitor, puntero y escritura.
+2. **Familia.** Un protocolo que comparten muchos modelos. Va en el programa: Logitech HID++, Razer, ratones ASUS, teclados VIA y luces LampArray.
+3. **Modelo.** Órdenes cortas y fijas. Van en un perfil de texto, sin tocar el programa.
+
+Cada función avanzada aparece solo si el equipo dice que la tiene, o si una fuente abierta la documenta para ese número USB exacto. Una marca no se da por compatible entera: abajo está lo que cubre cada una.
+
+### Qué significa cada estado
+
+| Estado | Qué quiere decir |
+| --- | --- |
+| Probado | Alguien lo comprobó con el equipo real en Dubhub |
+| Documentado | Un proyecto abierto y maduro publica las órdenes para ese modelo exacto. Dubhub las usa, avisa en la ficha y falta comprobarlas |
+| Básico | Solo lo estándar |
+
+## Perfil de cada marca
+
+Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. HyperX, por ejemplo, es de HP y usa NGENUITY, no el programa de Logitech. Si dejas abierto el programa del fabricante, puede volver a cambiar lo que ajustes en Dubhub.
+
+### Logitech y ASTRO · G HUB, Options+
+
+- **Cómo habla:** HID++ 2.0, un protocolo en el que el propio equipo dice qué funciones tiene. Por eso un solo código sirve para muchos modelos.
+- **Ratones:** DPI, tasa de sondeo, batería, rueda libre o con pasos, y luces.
+- **Teclados:** brillo y luces de color, batería, y F1 a F12 como teclas especiales.
+- **Audífonos:** batería, escucharte a ti, apagado automático y luces.
+- **Receptores compartidos** (Unifying, Bolt y parecidos): muestra cada aparato emparejado.
+- **ASTRO A30:** protocolo aparte, con batería, ecualizador, mezcla de juego y chat, y puerta de ruido.
+- **Estado:** probado en el G Pro X Superlight 2; el resto, documentado. No cubre los modelos cuyas luces solo usan la función `0x8071` ni los anteriores a HID++ 2.0.
+
+### Razer · Synapse
+
+- **Cómo habla:** mensajes de 90 bytes con suma de control. Cada modelo usa un identificador distinto, así que Dubhub lleva una tabla de 195 modelos exactos, [`src/razer.txt`](../src/razer.txt), generada desde OpenRazer.
+- **Ratones:** DPI, tasa de sondeo, batería, brillo, efecto y color, según el modelo.
+- **Teclados:** brillo, efecto y color; tasa de sondeo y batería donde existe.
+- **Micrófonos, cámaras y audífonos:** lo básico.
+- **Estado:** documentado.
+
+### SteelSeries · GG
+
+- **Cómo habla:** órdenes cortas y fijas, distintas en cada generación. Van en perfiles.
+- **Audífonos Arctis** (1 Wireless, 7, 7+, Pro, Nova 3, 3P, 5, 7 y Pro Wireless): batería, escucharte a ti, volumen del micrófono, apagado automático y luces, según el modelo.
+- **Ratones** (Aerox, Rival 3, 5, 310 y 600, Sensei 310 y Prime): DPI, tasa de sondeo, batería y color, según el modelo.
+- **Teclados Apex:** lo básico.
+- **Límite:** casi nunca dicen cómo están. Dubhub no marca nada hasta que eliges y luego recuerda tu elección. Al cambiar los DPI queda un solo nivel guardado en el ratón.
+- **Estado:** documentado.
+
+### HyperX · NGENUITY
+
+- **Cómo habla:** cada producto usa órdenes distintas, y varían entre los fabricados por Kingston y por HP.
+- **Audífonos:** Cloud II Wireless (batería y apagado automático), Cloud Alpha Wireless (también escucharte a ti y avisos de voz), Cloud III con cable (escucharte a ti) y Cloud III S (batería).
+- **Micrófonos:** luces del QuadCast S y del DuoCast.
+- **Ratones y teclados:** lo básico.
+- **Estado:** documentado.
+
+### Corsair · iCUE
+
+- **Cómo habla:** los audífonos Void y HS70 responden a una orden corta. Los ratones, los teclados y los audífonos nuevos usan otros protocolos, que Dubhub todavía no habla.
+- **Audífonos:** batería en Void y HS70; luces en HS70.
+- **Ratones y teclados:** lo básico.
+- **Estado:** documentado.
+
+### ASUS ROG y TUF · Armoury Crate
+
+- **Ratones** (24 números USB de Gladius, Keris, Chakram, Strix, Pugio y parecidos): DPI y tasa de sondeo.
+- **Audífonos:** ROG Cetra SpeedNova completo.
+- **Placas base:** luces AURA y tiras ARGB.
+- **Teclados:** lo básico.
+- **Estado:** Cetra probado; ratones y luces de placas, documentados.
+
+### Wooting, Akko, Keychron y otros teclados
+
+- **Wooting:** activación, Rapid Trigger y luces, con su propio protocolo. Probado en el Two HE.
+- **Akko y MonsGeek** con receptor de 2.4 GHz: batería y luces.
+- **VIA** (Keychron y otros con firmware QMK y VIA 3): efecto, brillo y color. El teclado confirma que habla VIA antes de mostrar nada.
+- **Estado:** salvo Wooting, documentado.
+
+### Cámaras, monitores y luces de cualquier marca
+
+- **Cámaras:** UVC. Exposición, color, nitidez y lo que cada una ofrezca.
+- **Monitores:** DDC/CI. Brillo, contraste, color, entrada y volumen, si el monitor los admite y tiene DDC/CI activado en su menú.
+- **Luces:** los equipos con Dynamic Lighting de Windows usan HID LampArray, el mismo canal en todas las marcas.
+
+**El punto medio para colaborar:** si las órdenes son fijas, va en un perfil. Solo entra código al programa cuando una familia entera necesita algo que un perfil no puede hacer.
+
+### Botones con otra función
+
+La pestaña **Botones** cambia lo que hace un botón mientras Dubhub está abierto. No escribe nada en el aparato.
+
+| Aparato | Qué se puede cambiar |
+| --- | --- |
+| Ratones | Clic de la rueda, lateral atrás y lateral adelante |
+| Teclados | F1 a F24 (menos F12, reservada por Windows), teclado numérico, Pausa, Bloq Despl, Insert, Menú y teclas multimedia |
+| Audífonos | Reproducir, siguiente y anterior, si el equipo los envía a Windows |
+| Micrófonos | Nada por ahora: muchos botones de silencio actúan dentro del micrófono y Windows no se entera |
+
+- **Una pulsación, una acción.** Sin secuencias, repeticiones ni tiempos. Copiar, Pegar y Recortar pantalla envían un único atajo de Windows.
+- **En los juegos, todo vuelve a su función normal.** Si no se sabe qué app ocupa toda la pantalla, se trata como un juego.
+- **Privacidad:** las teclas usan los atajos registrados de Windows, así que Dubhub no ve lo que escribes. El filtro del ratón existe solo si asignaste un botón.
+- **Límite:** Windows no dice qué aparato envió la pulsación. El cambio vale para todos los ratones o teclados conectados.
 
 ### Silencio con el botón del equipo
 
@@ -77,9 +169,11 @@ rango = 0-10
 | --- | --- |
 | `nombre` | Como lo verá la gente. Si está en `src/catalogo.txt`, usa el mismo nombre |
 | `tipo` | `raton`, `teclado`, `auriculares` o `microfono` |
-| `canal` | Página y uso HID, en hexadecimal. Solo canales del fabricante |
+| `canal` | Página y uso HID, en hexadecimal. Solo canales del fabricante. `propio` busca el que admite esas órdenes |
+| `interfaz` | Número de interfaz USB, si el equipo tiene varias |
 | `fuente` | De dónde salen las órdenes. Obligatoria |
-| `probado` | `si` solo cuando alguien lo comprobó con el equipo real. Con `no`, el perfil solo lee |
+| `probado` | `si` cuando alguien lo comprobó con el equipo real · `fuente` si un proyecto abierto y maduro publica las órdenes para ese número USB exacto: puede escribir, con un aviso · `no`: solo lee |
+| `nota` | Una frase para la ficha, si la persona debe saber algo antes de cambiarlo |
 | `forma` | Imagen 3D, de la lista en `src/res.h` |
 | `metodo` | `informe` (normal) o `feature` |
 | `espera` | Milisegundos entre órdenes, de 0 a 200 |
@@ -90,17 +184,31 @@ rango = 0-10
 | Clave | Qué es |
 | --- | --- |
 | `leer` | Bytes que se envían para preguntar. El primero es el número de informe |
-| `responde` | Cómo empieza la respuesta. Si falta, igual que `leer` |
+| `responde` | Cómo empieza la respuesta. Si falta, igual que `leer`. `..` es un byte cualquiera |
 | `valor` | Byte de la respuesta, contando desde 0. `6-7` une dos bytes, primero el alto |
+| `mascara` | Bits que cuentan, en hexadecimal: `7f` |
+| `apagado` | `4 0`: si el byte 4 vale 0, el equipo está apagado o en reposo |
 | `valido` | Fuera de este rango se muestra «Sin leer» |
 | `convierte` | Cambia la escala: `0-4 0-100` |
 | `unidad` | Texto junto al número |
-| `escribir` | Orden para cambiarlo. `{v}` es el valor; `{alto}` y `{bajo}`, sus dos bytes |
+| `escribir` | Orden para cambiarlo. `{v}` es el valor; `{alto}` y `{bajo}`, sus dos bytes; `{r} {g} {b}`, el color. Se puede repetir |
 | `guardar` | Orden que se envía después. Se puede repetir |
-| `rango` · `opciones` · `interruptor` | El control: `0-10 1` · `0 Bajo, 1 Alto` · `si` |
+| `rango` · `opciones` · `interruptor` · `color` | El control: `0-10 1` · `0 Bajo, 1 Alto` · `si` · `si` |
 | `avanzado` | `si` lo pone en la pestaña Avanzado |
 
 Si dos modelos son iguales, el segundo archivo lleva una sola línea: `igual = 1038-2232`.
+
+## Términos de las marcas y de los juegos
+
+Dubhub es independiente: ninguna marca lo patrocina ni lo respalda. Al colaborar, sigue estas reglas:
+
+1. **No uses el programa del fabricante como fuente.** No lo descompiles ni copies su código, sus archivos, su firmware, sus logotipos ni sus imágenes. La [licencia de Logitech](https://www.logitech.com/en-us/tos/software-license-agreement), por ejemplo, prohíbe descompilar su software.
+2. **Usa estándares, documentación pública o proyectos abiertos**, con su fuente y una licencia compatible con GPL-3.0.
+3. **Nada de firmware, números de serie, bloqueos ni protecciones.**
+4. **Nada que dé ventaja en un juego:** macros, disparo repetido, control de retroceso o teclas opuestas automáticas. Counter-Strike 2 [expulsa de sus partidas oficiales](https://www.techspot.com/news/104359-valve-bans-keyboard-automation-counter-strike-2.html) por automatizar varias acciones con una pulsación.
+5. **Los nombres de marcas** solo indican compatibilidad.
+
+Esto no es asesoría legal. Cada juego tiene sus propias reglas: si compites, revísalas también para los ajustes que se guardan en el equipo.
 
 ## Seguridad
 
@@ -111,7 +219,7 @@ Si dos modelos son iguales, el segundo archivo lleva una sola línea: `igual = 1
 ## Antes del pull request
 
 1. Ejecuta `.\Dubhub.exe --perfiles resultado.txt`. GitHub hace la misma revisión.
-2. Di qué modelo probaste y qué funciones. Si no lo tienes, deja `probado = no`.
+2. Di qué modelo probaste y qué funciones. Si no lo tienes, usa `fuente` o `no`, nunca `si`.
 3. Comprueba que la licencia de tu fuente sea compatible con GPL-3.0.
 
 ---
@@ -125,7 +233,22 @@ Dubhub has a small engine and one text file per device. When you plug something 
 - In the app, **Ajustes → Tu equipo → Mis dispositivos** opens your folder and lists the USB numbers and HID channels of what you have connected.
 - **No coding:** press **Ajustes → Tu equipo → Crear informe** to create a device report. Review it and paste it in a [New device](https://github.com/Dubbxd/dubhub/issues/new?template=device.yml) issue, which is public. Dubhub never sends anything by itself.
 - Basic features use standards that work with any brand: USB Audio Class, DDC/CI (MCCS) for monitors, USB Video Class and HID. Advanced features usually travel over **vendor-defined HID**, which is what profiles describe.
-- Keys: `nombre` name · `tipo` type (`raton` mouse, `teclado` keyboard, `auriculares` headset, `microfono` microphone) · `canal` HID page:usage · `fuente` source · `probado` tested · `leer` read request · `responde` reply prefix · `valor` byte in the reply (from 0, including the report ID) · `valido` valid range · `convierte` scale · `unidad` unit · `escribir` write request, with `{v}` as the value · `guardar` save request · `rango` range · `opciones` choices · `interruptor` switch · `avanzado` advanced · `igual` same as another file.
+- **Three layers:** standards (any brand), families built into the program (Logitech HID++, Razer, ASUS mice, VIA keyboards, HID LampArray) and per-model text profiles. Brands do not share one protocol.
+
+| Brand (its own app) | How it talks | What Dubhub covers | Status |
+| --- | --- | --- | --- |
+| Logitech (G HUB, Options+) | HID++ 2.0: the device lists its features | Mice: DPI, polling rate, wheel, battery, lights. Keyboards: lights, Fn row, battery. Headsets: battery, sidetone, auto-off, lights | Tested on the G Pro X Superlight 2; others documented |
+| Razer (Synapse) | 90-byte messages, table of 195 exact models | DPI, polling rate, battery, lights on mice and keyboards | Documented |
+| SteelSeries (GG) | Short fixed commands, in profiles | Arctis headsets and Aerox, Rival, Sensei and Prime mice. Apex keyboards: basics | Documented |
+| HyperX (NGENUITY, by HP) | Different commands per product | Cloud II Wireless, Alpha Wireless, III and III S; QuadCast S and DuoCast lights. Mice and keyboards: basics | Documented |
+| Corsair (iCUE) | Short command on Void and HS70 | Battery; lights on HS70. Mice and keyboards: basics | Documented |
+| ASUS (Armoury Crate) | Own channel | DPI and polling rate on 24 mouse IDs; ROG Cetra SpeedNova; AURA boards | Cetra tested; others documented |
+| VIA keyboards | VIA 3 over raw HID | Light effect, brightness, color | Documented |
+
+- **Documented** means a mature open project publishes the commands for that exact model, but nobody has confirmed them in Dubhub on real hardware yet. The app says so.
+- Keys: `nombre` name · `tipo` type (`raton` mouse, `teclado` keyboard, `auriculares` headset, `microfono` microphone) · `canal` HID page:usage · `fuente` source · `probado` tested (`si` yes, `fuente` documented by a mature open project for that exact USB number, `no` read-only) · `nota` note shown on the device page · `interfaz` USB interface · `mascara` bit mask · `apagado` "byte value" that means off · `leer` read request · `responde` reply prefix · `valor` byte in the reply (from 0, including the report ID) · `valido` valid range · `convierte` scale · `unidad` unit · `escribir` write request, with `{v}` as the value or `{r} {g} {b}` as a color · `guardar` save request · `rango` range · `opciones` choices · `interruptor` switch · `color` color picker · `avanzado` advanced · `igual` same as another file.
+- **Buttons:** the Botones tab gives another function to mouse side buttons, function, numpad and media keys while Dubhub is open. One press does one action: no sequences, repeats or timing. Inside games every button goes back to normal. Keys use Windows registered hotkeys, so Dubhub never sees what you type.
+- **Vendor and game terms:** do not decompile vendor software or copy its code, files, firmware, logos or images. Use standards, public documentation or open projects with a compatible license. No firmware commands, and nothing that automates play. Dubhub is independent and not endorsed by any brand. This is not legal advice.
 - Profiles with `probado = no` are read-only until someone confirms them on real hardware.
 - Run `.\Dubhub.exe --perfiles result.txt` before opening a pull request. Never submit guessed or firmware-update commands.
 
@@ -133,4 +256,4 @@ Dubhub has a small engine and one text file per device. When you plug something 
 
 - [USB HID Usage Tables](https://www.usb.org/sites/default/files/documents/hut1_12v2.pdf)
 - [Windows USB Audio 2.0](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/usb-2-0-audio-drivers) · [Dynamic Lighting](https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/dynamic-lighting-devices)
-- [Logitech HID++ (Solaar)](https://github.com/pwr-Solaar/Solaar/blob/master/docs/features.md) · [HeadsetControl](https://github.com/Sapd/HeadsetControl) · [OpenRazer](https://github.com/openrazer/openrazer) · [libratbag](https://github.com/libratbag/libratbag)
+- [Logitech HID++ (Solaar)](https://github.com/pwr-Solaar/Solaar/blob/master/docs/features.md) · [HeadsetControl](https://github.com/Sapd/HeadsetControl) · [OpenRazer](https://github.com/openrazer/openrazer) · [libratbag](https://github.com/libratbag/libratbag) · [rivalcfg](https://github.com/flozz/rivalcfg) · [VIA](https://www.caniusevia.com/docs/specification) · [QMK](https://github.com/qmk/qmk_firmware)

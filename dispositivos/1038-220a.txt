@@ -1,0 +1,29 @@
+# SteelSeries Arctis Nova 7P
+nombre = SteelSeries Arctis Nova 7P
+tipo = auriculares
+forma = a_lado
+canal = ffc0:0001
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_nova_7p.hpp
+probado = fuente
+
+[Batería]
+leer = 00 b0
+valor = 3
+apagado = 4 0
+valido = 0-4
+convierte = 0-4 0-100
+unidad = %
+
+[Volumen del micrófono]
+escribir = 00 37 {v}
+opciones = 0 Mínimo, 2 Bajo, 4 Medio, 7 Máximo
+
+[Luz del botón de silencio]
+escribir = 00 ae {v}
+opciones = 0 No, 1 Baja, 2 Media, 3 Alta
+avanzado = si
+
+[Apagarse solos]
+escribir = 00 a3 {v}
+opciones = 0 Nunca, 5 5 min, 15 15 min, 30 30 min, 60 1 hora
+avanzado = si

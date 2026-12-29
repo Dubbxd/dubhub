@@ -1,0 +1,26 @@
+# SteelSeries Rival 3 Wireless
+nombre = SteelSeries Rival 3 Wireless
+tipo = raton
+canal = propio
+interfaz = 3
+espera = 50
+fuente = https://github.com/flozz/rivalcfg (WTFPL), rival3_wireless.py
+probado = fuente
+nota = Al elegir una sensibilidad, el ratón se queda con ese único nivel.
+
+[Sensibilidad]
+escribir = 00 20 01 01 {bajo} {alto}
+guardar = 00 09
+opciones = 4 400 DPI, 9 800 DPI, 13 1200 DPI, 18 1600 DPI, 27 2400 DPI, 38 3200 DPI, 76 6400 DPI, 143 12000 DPI
+
+[Tasa de sondeo]
+escribir = 00 17 {v}
+guardar = 00 09
+opciones = 0 1000 Hz, 1 500 Hz, 2 250 Hz, 3 125 Hz
+
+[Batería]
+leer = 00 aa 01
+valor = 1
+responde = 00
+valido = 0-100
+unidad = %

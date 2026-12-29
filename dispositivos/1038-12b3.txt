@@ -1,0 +1,25 @@
+# SteelSeries Arctis 1 Wireless
+nombre = SteelSeries Arctis 1 Wireless
+tipo = auriculares
+forma = a_lado
+canal = ff43:0202
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_1.hpp
+probado = fuente
+
+[Batería]
+leer = 06 12
+valor = 3
+apagado = 2 1
+valido = 0-100
+unidad = %
+
+[Escucharte a ti]
+escribir = 06 35 {alto} 00 {bajo}
+guardar = 06 09
+opciones = 0 No, 260 Bajo, 266 Medio, 274 Alto
+
+[Apagarse solos]
+escribir = 06 53 {v}
+guardar = 06 09
+opciones = 0 Nunca, 5 5 min, 15 15 min, 30 30 min, 60 1 hora
+avanzado = si

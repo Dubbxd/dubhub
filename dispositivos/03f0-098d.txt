@@ -1,0 +1,27 @@
+# HyperX Cloud Alpha Wireless
+nombre = HyperX Cloud Alpha Wireless
+tipo = auriculares
+forma = a_lado
+canal = propio
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), hyperx_cloud_alpha_wireless.hpp
+probado = fuente
+
+[Batería]
+leer = 21 bb 0b
+valor = 3
+valido = 0-100
+unidad = %
+
+[Escucharte a ti]
+escribir = 21 bb 10 {v}
+interruptor = si
+
+[Avisos de voz]
+escribir = 21 bb 13 {v}
+interruptor = si
+avanzado = si
+
+[Apagarse solos]
+escribir = 21 bb 12 {v}
+opciones = 0 Nunca, 10 10 min, 20 20 min, 30 30 min
+avanzado = si

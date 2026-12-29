@@ -63,7 +63,8 @@ ItemP wooting(HANDLE h, const wstring& name); void typing(const ItemP& it);
 struct Depth { std::atomic<int> now{0}, top{0}; void start(const wstring& path, std::function<void()> f); void stop(); private: struct Run; shared_ptr<Run> run; };   // recorrido de la tecla más hundida, de 0 a 255
 // ---------- Perfiles de dispositivos ----------
 vector<wstring> hidPaths(); wstring noSerial(const wstring& s, const wchar_t* in = L""); wstring hidName(const wstring& path); void profiles(const vector<wstring>& paths, vector<ItemP>& r); int checkProfiles(const wchar_t* out); int checkNames(const wchar_t* out); void brands(const vector<wstring>& paths, vector<ItemP>& r); int checkBrands(const wchar_t* out); void brandNote(); wstring boardModel(int id); wstring gpuMaker(const wstring& adapter, wstring* code = nullptr); wstring motherboard(); wstring modelsText(const vector<ItemP>& items); extern std::atomic<int> brandMem[9]; void newProfile(bool open = true);   // lo último que elegiste en los aparatos que no dicen cómo están
-#define APPVER L"1.0.0 beta 9"
+int hue(int v); int recall(const wstring& key); void recall(const wstring& key, int v, bool note); vector<std::pair<wstring, int>> recalled();   // lo último elegido en aparatos que no lo dicen
+#define APPVER L"1.0.0 beta 10"
 wstring report(const vector<ItemP>& items); wstring versions(); wstring withoutNames(wstring s, const vector<wstring>& names); bool saveText(const wstring& path, const wstring& s); wstring reportPath();   // informe voluntario de equipos
 // ---------- Catálogo ----------
 struct Model { wchar_t kind; wstring name, photo, usb, words, shape; };   // r ratón, t teclado, a auriculares, p pantalla, m micrófono, c cámara
@@ -88,6 +89,12 @@ void guardRefresh(); void guardHush();             // guardHush: deja de escucha
 extern std::atomic<bool> pttBlock;                 // silencio total: ni la tecla abre el micrófono
 void ptt(int key, vector<wstring> open, std::function<void(bool talking, vector<wstring> open)> f);   // key 0: apagar y dejar los micrófonos como estaban. open: los que hay que volver a abrir
 void pttRefresh();
+
+// ---------- Botones ----------
+enum BtnAct { B_Normal, B_Mute, B_Mode, B_Open, B_App, B_Play, B_Next, B_Prev, B_Up, B_Down, B_Copy, B_Paste, B_Shot, B_Key };
+struct Btn { int vk = 0, act = B_Normal, key = 0; wstring path; };
+extern std::atomic<bool> btnLearn; bool btnTrigger(int vk); bool btnTarget(int vk); bool btnGame(HWND w); vector<int> btnKeys(const Btn& b); int checkButtons(const wchar_t* out, bool live);
+void buttons(const vector<Btn>& l, std::function<void(int vk, bool learn)> f);   // lista vacía: apagado y sin hilo. f: acciones que hace la ventana
 
 // ---------- Voz ----------
 struct Profile { const wchar_t* name; const wchar_t* tip; float hp, gate, thr, ratio, atk, rel, makeup, limit, target; };

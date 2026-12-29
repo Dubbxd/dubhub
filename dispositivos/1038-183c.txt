@@ -1,0 +1,19 @@
+# SteelSeries Rival 5
+nombre = SteelSeries Rival 5
+tipo = raton
+canal = propio
+interfaz = 0
+espera = 50
+fuente = https://github.com/flozz/rivalcfg (WTFPL), rival5.py
+probado = fuente
+nota = Al elegir una sensibilidad, el ratón se queda con ese único nivel.
+
+[Sensibilidad]
+escribir = 00 2d 01 00 {v}
+guardar = 00 11 00
+opciones = 4 400 DPI, 9 800 DPI, 13 1200 DPI, 18 1600 DPI, 27 2400 DPI, 38 3200 DPI, 76 6400 DPI, 143 12000 DPI
+
+[Tasa de sondeo]
+escribir = 00 2b {v}
+guardar = 00 11 00
+opciones = 1 1000 Hz, 2 500 Hz, 3 250 Hz, 4 125 Hz

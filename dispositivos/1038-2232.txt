@@ -4,11 +4,12 @@ tipo = auriculares
 forma = a_lado
 canal = ffc0:0001
 fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_nova_5.hpp
-probado = no
+probado = fuente
 
 [Batería]
 leer = 00 b0
 valor = 4
+apagado = 2 2
 valido = 0-100
 unidad = %
 
@@ -29,3 +30,23 @@ escribir = 00 27 {v}
 guardar = 00 09
 guardar = 00 35 01
 interruptor = si
+
+[Volumen del micrófono]
+escribir = 00 37 {v}
+guardar = 00 09
+guardar = 00 35 01
+opciones = 0 Mínimo, 5 Bajo, 10 Medio, 15 Máximo
+
+[Luz del botón de silencio]
+escribir = 00 ae {v}
+guardar = 00 09
+guardar = 00 35 01
+opciones = 0 No, 1 Baja, 4 Media, 10 Alta
+avanzado = si
+
+[Apagarse solos]
+escribir = 00 a3 {v}
+guardar = 00 09
+guardar = 00 35 01
+opciones = 0 Nunca, 5 5 min, 15 15 min, 30 30 min, 60 1 hora
+avanzado = si

@@ -201,12 +201,12 @@ static void scanScreens(vector<ItemP>& r) {
 struct Link {
     HANDLE h, ev = CreateEventW(0, 1, 0, 0); BYTE idx = 1; explicit Link(HANDLE x) : h(x) {} ~Link() { CloseHandle(h); CloseHandle(ev); } typedef std::array<BYTE, 16> B;
     bool io(bool wr, BYTE* b, DWORD& n, DWORD ms) { OVERLAPPED o = {}; o.hEvent = ev; ResetEvent(ev); BOOL ok = wr ? WriteFile(h, b, 20, 0, &o) : ReadFile(h, b, 20, 0, &o); if (!ok && GetLastError() != ERROR_IO_PENDING) return false; if (WaitForSingleObject(ev, ms)) { CancelIoEx(h, &o); GetOverlappedResult(h, &o, &n, 1); return false; } return GetOverlappedResult(h, &o, &n, 0); }
-    bool ask(BYTE feat, BYTE fn, const vector<BYTE>& a, B& out) {
-        BYTE qy[20] = {0x11, idx, feat, (BYTE)(fn << 4 | 0xA)}, rb[20]; std::copy(a.begin(), a.end(), qy + 4); DWORD n; if (!io(true, qy, n, 500)) return false; ULONGLONG end = GetTickCount64() + 500;
-        for (ULONGLONG t; (t = GetTickCount64()) < end;) { if (!io(false, rb, n, end - t)) return false; if (n < 20 || rb[1] != idx) continue; if (rb[2] == 0xFF && rb[3] == qy[2] && rb[4] == qy[3]) throw Err{L"El ratón rechazó la orden"}; if (rb[2] == qy[2] && rb[3] == qy[3]) { std::copy(rb + 4, rb + 20, out.begin()); return true; } }
+    bool ask(BYTE feat, BYTE fn, const vector<BYTE>& a, B& out, DWORD ms = 500) {
+        BYTE qy[20] = {0x11, idx, feat, (BYTE)(fn << 4 | 0xA)}, rb[20]; std::copy(a.begin(), a.end(), qy + 4); DWORD n; if (!io(true, qy, n, 500)) return false; ULONGLONG end = GetTickCount64() + ms;
+        for (ULONGLONG t; (t = GetTickCount64()) < end;) { if (!io(false, rb, n, end - t)) return false; if (n < 20 || rb[1] != idx) continue; if (rb[2] == 0xFF && rb[3] == qy[2] && rb[4] == qy[3]) throw Err{L"El aparato rechazó la orden"}; if (rb[2] == qy[2] && rb[3] == qy[3]) { std::copy(rb + 4, rb + 20, out.begin()); return true; } }
         return false;
     }
-    B must(BYTE f, BYTE fn, const vector<BYTE>& a) { B o; if (!ask(f, fn, a, o)) throw Err{L"El ratón no respondió; puede estar en reposo"}; return o; }
+    B must(BYTE f, BYTE fn, const vector<BYTE>& a) { B o; if (!ask(f, fn, a, o)) throw Err{L"No respondió; puede estar en reposo o apagado"}; return o; }
     BYTE feat(int id) { B o; try { return ask(0, 0, {(BYTE)(id >> 8), (BYTE)id}, o) ? o[0] : 0; } catch (Err&) { return 0; } }
 };
 static int W(const Link::B& b, int i) { return b[i] << 8 | b[i + 1]; }
@@ -242,9 +242,36 @@ struct Rat {
 #ifdef PRUEBA
 static shared_ptr<Rat> testRat;
 #endif
-static ItemP mouse(shared_ptr<Link> k) {
+static int volts(int mv) {                         // batería a partir del voltaje; tabla de Solaar
+    static const int T[][2] = {{4186, 100}, {4067, 90}, {3989, 80}, {3922, 70}, {3859, 60}, {3811, 50}, {3778, 40}, {3751, 30}, {3717, 20}, {3671, 10}, {3646, 5}, {3579, 2}, {3500, 0}}; if (mv >= T[0][0]) return 100;
+    for (int i = 0; i < 12; i++) if (mv >= T[i + 1][0]) return T[i + 1][1] + ((T[i][1] - T[i + 1][1]) * (mv - T[i + 1][0]) + (T[i][0] - T[i + 1][0]) / 2) / (T[i][0] - T[i + 1][0]); return 0;
+}
+static vector<BYTE> zoneLight(BYTE zone, BYTE at, int id, int c) {   // orden de luz HID++ 0x8070: zona, lugar del efecto en esa zona y sus datos
+    vector<BYTE> a(12); a[0] = zone; a[1] = at; if (id == 1) a[2] = c >> 16, a[3] = c >> 8, a[4] = c; if (id == 3) a[7] = 5000 >> 8, a[8] = 5000 & 255, a[9] = 100; if (id == 10) a[2] = c >> 16, a[3] = c >> 8, a[4] = c, a[5] = 5000 >> 8, a[6] = 5000 & 255, a[8] = 100; return a;
+}
+static void lights(const ItemP& it, shared_ptr<Link> k, BYTE f, const wstring& usb) {   // luces de colores: el aparato dice qué zonas tiene y qué efectos admite cada una
+    struct Z { int fx[4] = {-1, -1, -1, -1}; }; auto zs = make_shared<vector<Z>>(); static const int ID[] = {0, 1, 10, 3}; int n = min<int>(8, k->must(f, 0, {})[0]); bool all[4] = {};
+    for (int z = 0; z < n; z++) { Z q; auto o = k->must(f, 1, {(BYTE)z, 0xFF, 0}); int m = min<int>(16, o[3]); for (int e = 0; e < m; e++) { auto w = k->must(f, 2, {(BYTE)z, (BYTE)e, 0}); for (int i = 0; i < 4; i++) if (W(w, 2) == ID[i]) q.fx[i] = e, all[i] = true; } zs->push_back(q); } if (!all[1]) return;
+    wstring key = usb + fmt(L".%d|", k->idx); auto col = [key] { int v = recall(key + L"color"); return v < 0 ? 210100 : v; };
+    auto go = [=](int i, int c) { k->must(f, 8, {1}); for (size_t z = 0; z < zs->size(); z++) if ((*zs)[z].fx[i] >= 0) k->must(f, 3, zoneLight(z, (*zs)[z].fx[i], ID[i], hue(c))); recall(key + L"color", c, false); recall(key + L"efecto", i, true); };
+    auto c = it->add(L"Efecto de las luces", Kind::Choice); static const wchar_t* N[] = {L"Apagadas", L"Fija", L"Respirar", L"Espectro"}; for (int i = 0; i < 4; i++) if (all[i]) c->opts.push_back(i), c->names.push_back(N[i]); c->read = [key] { return Val{recall(key + L"efecto"), L""}; }; c->write = [=](int v) { go(v, col()); };
+    c = it->add(L"Color de las luces", Kind::Choice); c->read = [=] { int e = recall(key + L"efecto"); return Val{e == 1 || e == 2 ? col() : -1, L""}; }; c->write = [=](int v) { go(recall(key + L"efecto") == 2 ? 2 : 1, v); };
+}
+static void extras(const ItemP& it, shared_ptr<Link> k, const wstring& usb) {   // cada función se añade solo si el aparato dice que la tiene
+    BYTE f; auto safe = [](std::function<void()> g) { try { g(); } catch (Err&) {} };
+    if (!it->get(L"Batería")) { if ((f = k->feat(0x1000))) it->info(L"Batería", L"")->read = [=] { auto o = k->must(f, 0, {}); return o[0] ? Val{o[0], fmt(L"%d %%%ls", o[0], o[2] >= 1 && o[2] <= 4 && o[2] != 3 ? L", cargando" : o[2] == 3 ? L", completa" : L"")} : Val{-1, L"Cargando"}; };
+        else if (BYTE v = k->feat(0x1001)) it->info(L"Batería", L"")->read = [=] { auto o = k->must(v, 0, {}); int p = volts(W(o, 0)); return Val{p, fmt(L"%d %%%ls", p, o[2] & 0x80 ? L", cargando" : L"")}; };
+        else if (BYTE a = k->feat(0x1F20)) it->info(L"Batería", L"")->read = [=] { auto o = k->must(a, 0, {}); if (!(o[2] & 1)) return Val{-1, L"Apagado o en reposo"}; int p = volts(W(o, 0)); return Val{p, fmt(L"%d %%%ls", p, o[2] & 2 ? L", cargando" : L"")}; }; }
+    if ((f = k->feat(0x8300))) { auto c = it->add(L"Escucharte a ti", Kind::Range); c->unit = L" %"; c->step = 5; c->read = [=] { return Val{k->must(f, 0, {})[0], L""}; }; c->write = [=](int v) { k->must(f, 1, {(BYTE)v}); }; }
+    if (it->group == G::Ear && (f = k->feat(0x1F20))) safe([&] { k->must(f, 1, {}); auto c = it->add(L"Apagarse solos", Kind::Choice); c->adv = true; c->opts = {0, 5, 15, 30, 60}; c->names = {L"Nunca", L"5 min", L"15 min", L"30 min", L"1 hora"}; c->read = [=] { return Val{k->must(f, 1, {})[0], L""}; }; c->write = [=](int v) { k->must(f, 2, {(BYTE)v}); }; });
+    if ((f = k->feat(0x2111)) || (f = k->feat(0x2110))) { bool two = k->feat(0x2111); auto c = it->add(L"Rueda", Kind::Choice); c->opts = {2, 1}; c->names = {L"Con pasos", L"Libre"}; c->read = [=] { return Val{k->must(f, two ? 1 : 0, {})[0], L""}; }; c->write = [=](int v) { k->must(f, two ? 2 : 1, {(BYTE)v, 0, 0}); }; }
+    if (it->group == G::Keyboard) { bool host = false; if ((f = k->feat(0x40A2)) || (f = k->feat(0x40A0)) || (host = (f = k->feat(0x40A3)))) { vector<BYTE> pre; if (host) pre.push_back(0xFF); auto c = it->add(L"F1 a F12 como teclas especiales", Kind::Toggle); c->read = [=] { return Val{k->must(f, 0, pre)[host ? 1 : 0] & 1, L""}; }; c->write = [=](int v) { auto a = pre; a.push_back(v); k->must(f, 1, a); }; } }
+    if ((f = k->feat(0x8040))) safe([&] { auto o = k->must(f, 0, {}); int mx = W(o, 0), mn = W(o, 4); if (mx <= mn || mx > 1000 || o[2] & 15) return; auto c = it->add(L"Brillo de las luces", Kind::Range); c->min = mn; c->max = mx; if (mx == 100) c->unit = L" %"; c->read = [=] { return Val{W(k->must(f, 1, {}), 0), L""}; }; c->write = [=](int v) { k->must(f, 2, {(BYTE)(v >> 8), (BYTE)v}); }; });
+    if ((f = k->feat(0x8070))) safe([&] { lights(it, k, f, usb); });
+}
+static ItemP mouse(shared_ptr<Link> k, const wstring& usb) {
     auto it = make_shared<Item>(); it->group = G::Mouse; it->name = L"Ratón Logitech"; BYTE f;
-    if ((f = k->feat(5))) { int len = k->must(f, 0, {})[0]; wstring s; while ((int)s.size() < len) { auto o = k->must(f, 1, {(BYTE)s.size()}); for (int i = 0; i < 16 && (int)s.size() < len; i++) s += (wchar_t)o[i]; } if (!s.empty()) it->name = has(s, L"pro x 2") && !has(s, L"dex") && !has(s, L"superstrike") ? L"G Pro X Superlight 2" : s.c_str(); if (k->must(f, 2, {})[0] == 0) it->group = G::Keyboard; }
+    if ((f = k->feat(5))) { int len = k->must(f, 0, {})[0]; wstring s; while ((int)s.size() < len) { auto o = k->must(f, 1, {(BYTE)s.size()}); for (int i = 0; i < 16 && (int)s.size() < len; i++) s += (wchar_t)o[i]; } if (!s.empty()) it->name = has(s, L"pro x 2") && !has(s, L"dex") && !has(s, L"superstrike") ? L"G Pro X Superlight 2" : s.c_str(); int type = k->must(f, 2, {})[0]; if (type == 0 || type == 2) it->group = G::Keyboard; if (type == 8 || model(L"a", s, usb)) it->group = G::Ear, it->kind = L'a'; if (s.empty() && it->group != G::Mouse) it->name = it->group == G::Ear ? L"Audífonos Logitech" : L"Teclado Logitech"; }
     if ((f = k->feat(0x1004))) it->info(L"Batería", L"")->read = [=] { auto o = k->must(f, 1, {}); return Val{o[0], fmt(L"%d %%%ls", o[0], o[2] == 1 || o[2] == 2 ? L", cargando" : o[2] == 3 ? L", completa" : L"")}; };
     auto m = make_shared<Rat>(); m->k = k; m->mem = k->feat(0x8100); m->ext = false; if ((m->dpi = k->feat(0x2201))) {
         auto o = k->must(m->dpi, 1, {0}); int mn = 0, mx = 0, st = 50; for (int i = 1; i < 14; i += 2) { int v = W(o, i); if (!v) break; if (v > 0xE000) st = v - 0xE000; else { if (!mn) mn = v; mx = max(mx, v); } }
@@ -257,7 +284,7 @@ static ItemP mouse(shared_ptr<Link> k) {
         auto c = it->add(L"Tasa de sondeo", Kind::Choice); c->unit = L" Hz"; auto o = k->must(m->rate, m->fast ? 1 : 0, {}); int bits = m->fast ? W(o, 0) : o[0]; if (m->fast) { for (int i = 0; i < 7; i++) if (bits >> i & 1) c->opts.push_back(125 << i); } else for (int i = 8; i; i--) if (bits >> (i - 1) & 1 && (i == 1 || i == 2 || i == 4 || i == 8)) c->opts.push_back(1000 / i);
         c->read = [m] { return Val{m->wantHz ? m->wantHz : m->nowHz(), L""}; }; c->write = [m](int v) { m->setHz(v); };
     }
-    if (m->dpi || m->rate) it->save = [m] { m->flush(); };
+    if (m->dpi || m->rate) it->save = [m] { m->flush(); }; extras(it, k, usb);
 #ifdef PRUEBA
     testRat = m;
 #endif
@@ -354,9 +381,13 @@ static void scanHid(vector<ItemP>& r) {
         if (p.find(L"vid_046d") == wstring::npos) continue; HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h == INVALID_HANDLE_VALUE) continue;
         PHIDP_PREPARSED_DATA pp; HIDP_CAPS c = {}; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &c); HidD_FreePreparsedData(pp); } if (c.UsagePage < 0xFF00 || c.InputReportByteLength != 20 || c.OutputReportByteLength != 20) { CloseHandle(h); continue; }
         auto k = make_shared<Link>(h); bool any = false; for (BYTE ix : {1, 0xFF}) { k->idx = ix; Link::B o; try { if (k->ask(0, 1, {0, 0, 0x5A}, o) && o[0] >= 2) { any = true; break; } } catch (Err&) {} }
-        ItemP it; if (any) try { it = mouse(k); } catch (Err&) {}
+        ItemP it; wstring usb = usbId(p); if (any) try { it = mouse(k, usb); } catch (Err&) {}
+        vector<ItemP> more; for (auto id : {L"046d:c52b", L"046d:c532", L"046d:c548", L"046d:c534", L"046d:c545", L"046d:c547"}) if (usb == id) for (BYTE ix = 2; ix <= 6; ix++) {   // receptores que comparten varios aparatos: uno por lugar
+            HANDLE h2 = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h2 == INVALID_HANDLE_VALUE) break; auto q = make_shared<Link>(h2); q->idx = ix; Link::B o; try { if (q->ask(0, 1, {0, 0, 0x5A}, o, 200) && o[0] >= 2) { auto e = mouse(q, usb); e->id = usb + fmt(L".%d", ix); more.push_back(e); } } catch (Err&) {} }
+        if (!it && !more.empty()) { for (auto& e : more) e->hid = usb, r.push_back(e); done.push_back(usb); continue; }
+        auto hs = model(L"a", hidName(p), usb); if (!it && hs) { it = make_shared<Item>(); it->group = G::Ear; it->kind = L'a'; it->name = hs->name; it->note = L"No responden. Enciéndelos y pulsa Buscar aparatos en Ajustes."; it->info(L"Receptor", L"Conectado"); }
         if (!it) { it = make_shared<Item>(); it->group = G::Mouse; it->name = p.find(L"pid_c54d") != wstring::npos ? L"G Pro X Superlight 2" : L"Ratón Logitech"; it->note = L"No responde. Enciéndelo o muévelo y aquí aparecerán su batería y sus ajustes."; it->info(L"Receptor", L"Conectado")->read = [k] { for (BYTE ix : {1, 0xFF}) { k->idx = ix; Link::B o; try { if (k->ask(0, 1, {0, 0, 0x5A}, o) && o[0] >= 2) return Val{1, L""}; } catch (Err&) {} } return Val{0, L""}; }; }
-        done.push_back(it->hid = usbId(p)); r.push_back(it);
+        done.push_back(it->hid = usb); r.push_back(it); for (auto& e : more) e->hid = usb, r.push_back(e);
     }
     plainHid(ps, done, r); micLights(ps, r); brands(ps, r); profiles(ps, r); for (auto& i : r) { if (i->group == G::Mouse) pointer(i); if (i->group == G::Keyboard) typing(i); }
 }
@@ -428,6 +459,7 @@ int checkNames(const wchar_t* out) {               // nombres reales de los info
     FILE* f = _wfopen(out, L"wb"); int bad = 0; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
     t("Akko conserva su nombre", !nameless(L"Akko 2.4G Wireless Keyboard")); t("receptor Logitech", nameless(L"USB Receiver")); t("receptor 2.4G", nameless(L"2.4G Wireless")); t("sin nombre", nameless(L"")); t("G HUB fuera", ghost(L"046d:c232") && ghost(L"046d:c231") && !ghost(L"046d:c547"));
     auto a = model(L"a", L"ASTRO A30", L"9886:0050"); t("A30 por numero", a && a->name == L"Astro A30"); auto b = model(L"a", L"", L"9886:0050"); t("A30 sin nombre", b); auto q = model(L"mac", L"", L"03f0:068c"); t("QuadCast S por numero", q && q->name == L"HyperX QuadCast S"); auto g = model(L"r", L"G705 Mouse", L"046d:c547"); auto L = micPackets(0x112233, 0x445566); auto hex = [](const vector<BYTE>& v) { std::string s; char c[4]; for (int i = 0; i < 10; i++) { sprintf(c, "%02x", v[i]); s += c; } return s; }; const char* W[] = {"00045300000000000100", "00811122338144556600", "00040200000000000000", "00042300000000000100", "00080000000000000000", "00040200000000000000", "00811122338144556600", "0004f200000000000001"}; bool same = L.size() == 8; for (int i = 0; same && i < 8; i++) same = L[i].size() == 65 && hex(L[i]) == W[i]; t("paquetes de luz", same && L[4][60] == 0x28 && L[4][61] == 1 && L[4][62] == 0 && L[4][63] == 0xAA && L[4][64] == 0x55);
+    { auto z = zoneLight(1, 2, 1, 0x102030); t("Logitech luz fija", z.size() == 12 && z[0] == 1 && z[1] == 2 && z[2] == 0x10 && z[4] == 0x30 && !z[5]); z = zoneLight(0, 3, 3, 0); t("Logitech espectro", (z[7] << 8 | z[8]) == 5000 && z[9] == 100); t("Logitech bateria por voltaje", volts(4200) == 100 && volts(3811) == 50 && volts(3400) == 0 && volts(3830) > 50 && volts(3830) < 60); auto h = model(L"a", L"", L"046d:0ab5"); t("G733 son audifonos", h && h->name == L"Logitech G733"); }
     t("G705", g && g->name == L"Logitech G705"); fclose(f); return bad;
 }
 #endif

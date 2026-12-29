@@ -1,0 +1,32 @@
+# SteelSeries Rival 3
+nombre = SteelSeries Rival 3
+tipo = raton
+canal = propio
+interfaz = 3
+espera = 50
+fuente = https://github.com/flozz/rivalcfg (WTFPL), rival3.py
+probado = fuente
+nota = Al elegir una sensibilidad, el ratón se queda con ese único nivel.
+
+[Sensibilidad]
+escribir = 00 0b 00 01 01 {v}
+guardar = 00 09 00
+opciones = 8 400 DPI, 18 800 DPI, 27 1200 DPI, 36 1600 DPI, 55 2400 DPI, 73 3200 DPI, 148 6400 DPI
+
+[Tasa de sondeo]
+escribir = 00 04 00 {v}
+guardar = 00 09 00
+opciones = 1 1000 Hz, 2 500 Hz, 3 250 Hz, 4 125 Hz
+
+[Color de las luces]
+escribir = 00 05 00 01 {r} {g} {b} 64
+escribir = 00 05 00 02 {r} {g} {b} 64
+escribir = 00 05 00 03 {r} {g} {b} 64
+escribir = 00 05 00 04 {r} {g} {b} 64
+guardar = 00 09 00
+color = si
+
+[Efecto de las luces]
+escribir = 00 06 00 {v}
+guardar = 00 09 00
+opciones = 4 Fija, 2 Respirar, 0 Arcoíris, 6 Disco

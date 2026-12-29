@@ -1,0 +1,16 @@
+# Corsair Void
+nombre = Corsair Void
+tipo = auriculares
+forma = a_lado
+canal = ffc5:0001
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), corsair_void_rich.hpp
+probado = fuente
+
+[Batería]
+leer = c9 64
+valor = 2
+responde = 64
+apagado = 4 0
+mascara = 7f
+valido = 0-100
+unidad = %

@@ -4,7 +4,7 @@ tipo = auriculares
 forma = a_lado
 canal = 01c0:0001
 fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), hyperx_cloud_3s_wireless.hpp
-probado = no
+probado = fuente
 
 [Batería]
 leer = 0c 02 03 01 00 06

@@ -52,8 +52,9 @@
 85 RCDATA "res/b_placa.png"
 40 RCDATA "catalogo.txt"
 41 RCDATA "teclados.txt"
-1 VERSIONINFO FILEVERSION 1,0,0,9 PRODUCTVERSION 1,0,0,9
+42 RCDATA "razer.txt"
+1 VERSIONINFO FILEVERSION 1,0,0,10 PRODUCTVERSION 1,0,0,10
 BEGIN
- BLOCK "StringFileInfo" BEGIN BLOCK "0C0A04B0" BEGIN VALUE "FileDescription", "Dubhub" VALUE "ProductName", "Dubhub" VALUE "FileVersion", "1.0.0 beta 9" VALUE "OriginalFilename", "Dubhub.exe" END END
+ BLOCK "StringFileInfo" BEGIN BLOCK "0C0A04B0" BEGIN VALUE "FileDescription", "Dubhub" VALUE "ProductName", "Dubhub" VALUE "FileVersion", "1.0.0 beta 10" VALUE "OriginalFilename", "Dubhub.exe" END END
  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x0C0A, 1200 END
 END

@@ -1,0 +1,23 @@
+# HyperX Cloud II Wireless
+nombre = HyperX Cloud II Wireless
+tipo = auriculares
+forma = a_lado
+canal = propio
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), hyperx_cloud_2_wireless_kingston.hpp
+probado = fuente
+
+[Batería]
+leer = 06 00 02 00 9a 00 00 68 4a 8e 0a 00 00 00 bb 02
+valor = 7
+responde = 0b .. bb 02
+valido = 0-100
+unidad = %
+
+[Escucharte a ti]
+escribir = 06 00 02 00 9a 00 00 68 4a 8e 0a 00 00 00 bb 19 {v}
+interruptor = si
+
+[Apagarse solos]
+escribir = 06 00 02 00 9a 00 00 68 4a 8e 0a 00 00 00 bb 18 {v}
+opciones = 0 Nunca, 10 10 min, 20 20 min, 30 30 min
+avanzado = si

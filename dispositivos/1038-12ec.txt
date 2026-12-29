@@ -1,0 +1,24 @@
+# SteelSeries Arctis Nova 3
+nombre = SteelSeries Arctis Nova 3
+tipo = auriculares
+forma = a_lado
+canal = ffc0:0001
+metodo = feature
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_nova_3.hpp
+probado = fuente
+
+[Escucharte a ti]
+escribir = 06 39 {v}
+guardar = 06 09
+opciones = 0 No, 1 Bajo, 2 Medio, 3 Alto
+
+[Volumen del micrófono]
+escribir = 06 37 {v}
+guardar = 06 09
+opciones = 0 Mínimo, 3 Bajo, 6 Medio, 10 Máximo
+
+[Luz del botón de silencio]
+escribir = 06 ae {v}
+guardar = 06 09
+opciones = 0 No, 1 Baja, 2 Media, 3 Alta
+avanzado = si

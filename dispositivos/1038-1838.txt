@@ -1,0 +1,34 @@
+# SteelSeries Aerox 3
+nombre = SteelSeries Aerox 3
+tipo = raton
+canal = propio
+interfaz = 3
+espera = 50
+fuente = https://github.com/flozz/rivalcfg (WTFPL), aerox3_wireless_wireless.py
+probado = fuente
+nota = Al elegir una sensibilidad, el ratón se queda con ese único nivel.
+
+[Sensibilidad]
+escribir = 00 6d 01 00 {v}
+guardar = 00 51 00
+opciones = 4 400 DPI, 9 800 DPI, 13 1200 DPI, 18 1600 DPI, 27 2400 DPI, 38 3200 DPI, 76 6400 DPI, 143 12000 DPI
+
+[Tasa de sondeo]
+escribir = 00 6b {v}
+guardar = 00 51 00
+opciones = 0 1000 Hz, 1 500 Hz, 2 250 Hz, 3 125 Hz
+
+[Batería]
+leer = 00 d2
+valor = 2
+mascara = 7f
+valido = 1-21
+convierte = 1-21 0-100
+unidad = %
+
+[Color de las luces]
+escribir = 00 61 01 00 {r} {g} {b}
+escribir = 00 61 01 01 {r} {g} {b}
+escribir = 00 61 01 02 {r} {g} {b}
+guardar = 00 51 00
+color = si

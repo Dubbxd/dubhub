@@ -1,0 +1,19 @@
+# SteelSeries Prime
+nombre = SteelSeries Prime
+tipo = raton
+canal = propio
+interfaz = 0
+espera = 50
+fuente = https://github.com/flozz/rivalcfg (WTFPL), prime.py
+probado = fuente
+nota = Al elegir una sensibilidad, el ratón se queda con ese único nivel.
+
+[Sensibilidad]
+escribir = 00 61 01 00 {bajo} {alto}
+guardar = 00 59
+opciones = 8 400 DPI, 16 800 DPI, 24 1200 DPI, 32 1600 DPI, 48 2400 DPI, 64 3200 DPI, 128 6400 DPI, 240 12000 DPI
+
+[Tasa de sondeo]
+escribir = 00 5d {v}
+guardar = 00 59
+opciones = 1 1000 Hz, 2 500 Hz, 3 250 Hz, 4 125 Hz
