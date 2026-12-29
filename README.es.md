@@ -32,6 +32,7 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 | Cámara Game Factor WG400 | Imagen y vista en vivo | Probado |
 | Monitores ZOWIE XL y Lenovo T2424p | Controles DDC/CI | Probado, menos el cambio de entrada |
 | ROG Cetra SpeedNova | Batería, modos y luces | Probado |
+| AirPods 4 | Calidad del sonido, balance, batería de cada pieza y pausa al quitártelos | Sonido y balance probados; batería y pausa, sin probar |
 | Wooting Two HE | Accionamiento, gatillo rápido y luces | Probado |
 | Logitech G Pro X Superlight 2 | DPI y tasa de sondeo | Probado |
 | Otros mouse Logitech con HID++, como el G705 | DPI y tasa de sondeo | Sin probar |
