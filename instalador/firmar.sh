@@ -1,5 +1,5 @@
 #!/bin/sh
-# Escribe version.txt firmado para Dubhub-Instalar.exe. Uso: sh instalador/firmar.sh 1.0.0.2 v1.0.0-beta.2 "1.0.0 beta 2"
+# Escribe version.txt firmado para Dubhub-Instalar.exe. Uso: sh instalador/firmar.sh 1.14.0.0 v1.14.0 "1.14.0 beta"
 # La clave privada vive fuera del repositorio. Sin ella nadie puede enviar una actualización a quienes usan Dubhub
 set -e
 clave="${CLAVE:-$HOME/.dubhub/firma.pem}"; exe="${EXE:-Dubhub-Instalar.exe}"; sale="${SALE:-version.txt}"

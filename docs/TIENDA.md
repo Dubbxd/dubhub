@@ -40,7 +40,7 @@ Para publicarlo, usa los tres datos de **Identidad del producto** en Partner Cen
 5. Indica la política de datos: [PRIVACIDAD.md](../PRIVACIDAD.md).
 6. En la descripción, di que las funciones dependen del modelo y que Dubhub no está afiliado a ninguna marca. No uses marcas como palabras clave.
 
-La Store reserva el cuarto número de la versión: la beta 10 (1.0.0.10) se sube como 1.0.10.0, y cada envío debe llevar un número mayor que el anterior.
+La Store reserva el cuarto número de la versión: la 1.14.2 se sube como 1.14.2000.0, y cada envío debe llevar un número mayor que el anterior.
 
 ## Microsoft Store edition
 

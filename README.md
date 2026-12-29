@@ -55,7 +55,7 @@ It also recognizes the names of more than 250 popular models. Being recognized d
 
 ## Install it
 
-Download `Dubhub-Instalar.exe` (about 8 MB) from [Releases](https://github.com/Dubbxd/dubhub/releases). It is a beta: it has only been tested on one PC so far.
+Download `Dubhub-Instalar.exe` (about 8 MB) from [Releases](https://github.com/Dubbxd/dubhub/releases). It is a beta ([version numbers](docs/VERSIONES.md#english)): it has only been tested on one PC so far.
 
 - It needs 64-bit Windows 10 or 11. It installs for your user only and does not ask for administrator permission.
 - It is not signed yet, so Windows may show "Windows protected your PC". Download it only from this repository; then choose **More info → Run anyway**. If Smart App Control is on, Windows may block it.

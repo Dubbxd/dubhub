@@ -3,7 +3,7 @@
 # Antes descarga el instalador publicado y comprueba que sea el firmado
 set -e
 dato() { sed -n "s/^$1=//p" version.txt | tr -d '\r'; }
-v=$(dato version); tag=$(dato etiqueta); sha=$(dato sha256); esquema=1.28.0
+v=$(dato version | sed "s/^\([0-9]*\.[0-9]*\.[0-9]*\)\.0$/\1/"); tag=$(dato etiqueta); sha=$(dato sha256); esquema=1.28.0
 web=https://github.com/Dubbxd/dubhub; url="$web/releases/download/$tag/Dubhub-Instalar.exe"; d="winget/manifests/d/Dubbxd/Dubhub/$v"
 [ -n "$v" ] && [ -n "$tag" ] && [ ${#sha} -eq 64 ] || { echo "version.txt está incompleto"; exit 1; }
 t=$(mktemp); trap 'rm -f "$t"' EXIT; curl -fsSL -o "$t" "$url"

@@ -26,7 +26,7 @@ public static class Paquete {
 '@
 $t = Join-Path ([IO.Path]::GetTempPath()) ('dubhub-' + [guid]::NewGuid()); New-Item -ItemType Directory "$t\logos" | Out-Null
 try {
-    # La Store reserva el cuarto número, así que 1.0.0.10 pasa a ser 1.0.10.0
+    # La Store reserva el cuarto número, así que 1.14.2 pasa a ser 1.14.2000.0
     $v = (Get-Item $Exe).VersionInfo; $version = '{0}.{1}.{2}.0' -f $v.FileMajorPart, $v.FileMinorPart, ($v.FileBuildPart * 1000 + $v.FilePrivatePart)
     $x = [IO.File]::ReadAllText("$PSScriptRoot\tienda.xml"); foreach ($c in @(('NOMBRE', $Nombre), ('EDITOR', $Editor), ('AUTOR', $Autor), ('VERSION', $version))) { $x = $x.Replace('{' + $c[0] + '}', [Security.SecurityElement]::Escape($c[1])) }
     [IO.File]::WriteAllText("$t\AppxManifest.xml", $x, (New-Object Text.UTF8Encoding $false))

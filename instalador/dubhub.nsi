@@ -9,7 +9,7 @@ Unicode true
 !include FileFunc.nsh
 
 !getdllversion "..\Dubhub.exe" V
-!define VERSION "${V1}.${V2}.${V3}.${V4}"
+!define VERSION "${V1}.${V2}.${V3}"
 !ifndef NOMBRE
 !define NOMBRE "Dubhub"                        ; las pruebas usan otro para no tocar una instalacion real
 !endif
