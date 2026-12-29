@@ -120,8 +120,9 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 ### Audífonos Bluetooth, AirPods y Beats
 
 - **Cómo habla:** Windows dice el modelo exacto y, si los audífonos se la dan, la batería.
-- **Ajustes:** volumen, balance y silencio. La cancelación de ruido de los AirPods se cambia en los propios audífonos: Windows no ofrece un canal para eso.
-- **Estado:** modelos según CAPod; falta comprobar la batería con unos reales.
+- **Ajustes:** volumen, balance y silencio.
+- **AirPods:** carga de cada uno y del estuche, de 10 en 10, y pausa al quitártelos. Dubhub solo escucha la señal que emiten por Bluetooth; no les manda nada. La cancelación de ruido se cambia en los propios audífonos: va por un canal que Windows reserva a los controladores.
+- **Estado:** modelos y señal según CAPod; falta comprobar la carga y la pausa con unos reales.
 
 ### Cámaras, monitores y luces de cualquier marca
 

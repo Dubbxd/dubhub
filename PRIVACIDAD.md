@@ -8,7 +8,7 @@
 
 - Lo que escribes.
 - Tu versión de Dubhub y de Windows.
-- Si no lo desmarcas, el informe de tus equipos: nombres y modelos (también los de la placa base o la laptop, la tarjeta gráfica y las pantallas, sin números de serie), la carga y el desgaste de la batería si es una laptop, identificadores de modelo USB o Bluetooth, canales técnicos, funciones que Dubhub puede ajustar y, si una falla, el motivo. Con **Ver informe** lo lees completo antes de enviarlo.
+- Si no lo desmarcas, el informe de tus equipos: nombres y modelos (también los de la placa base o la laptop, la tarjeta gráfica y las pantallas, sin números de serie), la carga y el desgaste de la batería si es una laptop, identificadores de modelo USB o Bluetooth, canales técnicos, funciones que Dubhub puede ajustar y, si una falla, el motivo. Con **Ver informe** lo lees completo antes de enviarlo. Si usas AirPods, también su última señal: modelo, carga y si están puestos, sin su dirección Bluetooth.
 
 ## Qué no recibimos
 
@@ -40,7 +40,7 @@ Effective December 28, 2026
 
 **In short:** Dubhub never sends anything about you. Your device data only reaches us if you press **Enviar** (Send) in a report, and we only use it to fix problems and support more devices. The only things it requests on its own are its updates and the picture of each model, and you can turn both off.
 
-- **What we receive:** what you write; your Dubhub and Windows versions; and, unless you untick it, your device report: names and models (including motherboard, graphics card and displays, without serial numbers), USB or Bluetooth model identifiers, technical channels, the features Dubhub can adjust and, if one fails, the reason. **Ver informe** (View report) shows all of it before you send it.
+- **What we receive:** what you write; your Dubhub and Windows versions; and, unless you untick it, your device report: names and models (including motherboard, graphics card and displays, without serial numbers), USB or Bluetooth model identifiers, technical channels, the features Dubhub can adjust and, if one fails, the reason. **Ver informe** (View report) shows all of it before you send it. If you use AirPods, also their last signal: model, charge and whether they are being worn, without their Bluetooth address.
 - **What we do not receive:** your voice, image, keystrokes, files or settings; device serial numbers; your name, email or account. Dubhub tries to remove people's names, and the serial numbers some devices give as their name, but it can miss some, so please check the report. Your IP address is not stored with the report. The server sees it, as any website does, and keeps it in memory for about a day to stop abuse.
 - **What we use it for:** only to fix problems, add compatibility and learn which devices are missing. We do not sell or share reports, show ads or profile people. We may publish on GitHub a summary of the problem or the technical data of a model, without saying whose it is.
 - **How long:** closed reports are deleted after 180 days, and every report after one year. You get a number when you send one: to have it deleted sooner, [ask on GitHub](https://github.com/Dubbxd/dubhub/issues/new) with that number and no personal data.

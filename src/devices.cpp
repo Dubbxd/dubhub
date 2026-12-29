@@ -444,7 +444,7 @@ wstring yetiProblem() {                            // Windows ve el USB del Yeti
     SetupDiDestroyDeviceInfoList(s); return r;
 }
 vector<ItemP> scan(bool audioOnly) {
-    vector<ItemP> r; void (*f[])(vector<ItemP>&) = {scanAudio, bluetooth, scanCam, scanScreens, scanHid, scanPc, laptop}; for (int i = 0; i < (audioOnly ? 2 : 7); i++) try { f[i](r); } catch (...) {}
+    vector<ItemP> r; void (*f[])(vector<ItemP>&) = {scanAudio, bluetooth, airpods, scanCam, scanScreens, scanHid, scanPc, laptop}; for (int i = 0; i < (audioOnly ? 3 : 8); i++) try { f[i](r); } catch (...) {}
     for (auto& i : r) for (auto& c : i->ctls) if (c->read) try { Val v = c->read(); c->val = v.v; if (!v.text.empty()) c->text = v.text; } catch (Err& e) { c->err = e.msg; }
     return r;
 }
