@@ -1,0 +1,280 @@
+# tipo|nombre|foto|USB (marca:modelo)|palabras del nombre|forma. En las palabras: ; separa alternativas, & exige todas y ! excluye. Gana la primera que encaja.
+# forma: el modelo 3D que se le parece (src/res/<forma>.png, lista en res.h). Vacía: el normal de su tipo
+# tipos: r ratón, t teclado, a auriculares, p pantalla, m micrófono, c cámara
+r|Logitech G Pro X Superlight 2c|gpx2c||superlight 2c|
+r|Logitech G Pro X Superlight 2 Dex|dex||superlight 2 dex|r_diestro
+r|Logitech G309|g309||g309|
+r|Logitech G Pro X2 Superstrike|superstrike||superstrike|
+r|Logitech G Pro X Superlight|gpx1|046d:4093,046d:c094|superlight!2;pro x wireless|
+r|Logitech G Pro Wireless||046d:4079,046d:c088|g pro wireless|
+r|Logitech G Pro||046d:c085,046d:c08c|g pro gaming mouse|r_cable
+r|Logitech G305|g305|046d:4074|g305;g304|
+r|Logitech G502 X|g502x|046d:4099,046d:c095,046d:c098,046d:409f,046d:c099|g502 x|r_botones
+r|Logitech G502 Hero|g502|046d:c08b,046d:407f,046d:c08d,046d:c07d,046d:c332|g502|r_botones
+r|Logitech G203|g203|046d:c084,046d:c092,046d:c09d|g203;g102|r_cable
+r|Logitech G703|g703|046d:4086,046d:c090,046d:c087,046d:4070|g703|r_diestro
+r|Logitech G903||046d:c091,046d:4087,046d:c086,046d:4067|g903|r_botones
+r|Logitech G403|g403|046d:c08f,046d:405d,046d:c082,046d:c083|g403|r_cable
+r|Logitech G402||046d:c07e|g402|r_botones
+r|Logitech G303 Shroud||046d:c097|g303|r_cable
+r|Logitech MX Master 4|mxmaster4|046d:b042|mx master 4|r_ergo
+r|Logitech MX Master 3S|mxmaster3s|046d:b034,046d:b035|mx master 3s|r_ergo
+r|Logitech MX Master 3|mxmaster3s|046d:b023,046d:4082|mx master 3|r_ergo
+r|Logitech MX Master 2S||046d:b019,046d:4069|mx master|r_ergo
+r|Logitech MX Anywhere|mxany|046d:b025,046d:4090,046d:b037,046d:b01a,046d:406a|mx anywhere|r_oficina
+r|Logitech MX Vertical|mxvert|046d:b020,046d:407b,046d:c08a|mx vertical|r_vertical
+r|Logitech M720 Triathlon|m720|046d:405e,046d:b015|m720|r_oficina
+r|Logitech M185|m185||m185;m170|r_oficina
+r|Razer Viper V4 Pro|vv4|1532:00e5,1532:00e6|viper v4 pro|
+r|Razer Viper V3 Pro|viperv3|1532:00c0,1532:00c1,1532:00de,1532:00df|viper v3 pro|
+r|Razer Viper V3 HyperSpeed|vv3hs|1532:00b8|viper v3 hyperspeed|
+r|Razer Viper V2 Pro||1532:00a5,1532:00a6|viper v2 pro|
+r|Razer Viper Ultimate||1532:007a,1532:007b|viper ultimate|
+r|Razer Viper Mini||1532:008a,1532:009e,1532:009f|viper mini|r_cable
+r|Razer Viper||1532:0078|razer viper|r_cable
+r|Razer DeathAdder V4 Pro|dav4|1532:00be,1532:00bf|deathadder v4|r_diestro
+r|Razer DeathAdder V3 Pro|dav3|1532:00b6,1532:00b7,1532:00c2,1532:00c3|deathadder v3 pro|r_diestro
+r|Razer DeathAdder V3|da3w|1532:00b2,1532:00c4,1532:00c5|deathadder v3|r_cable
+r|Razer DeathAdder V2||1532:0084,1532:007c,1532:007d,1532:009c,1532:008c|deathadder v2|r_cable
+r|Razer DeathAdder Essential|daess|1532:006e,1532:0071|deathadder essential|r_cable
+r|Razer DeathAdder Elite||1532:005c|deathadder|r_cable
+r|Razer Basilisk V3 Pro|basv3p|1532:00aa,1532:00ab,1532:00cc,1532:00cd|basilisk v3 pro|r_botones
+r|Razer Basilisk V3|basv3|1532:0099,1532:00cb,1532:00b9|basilisk v3|r_botones
+r|Razer Basilisk||1532:0064,1532:0085,1532:0083,1532:0086,1532:0088|basilisk|r_botones
+r|Razer Naga|naga|1532:008f,1532:0090,1532:0096,1532:00a7,1532:00a8,1532:00b4|naga|r_botones
+r|Razer Cobra|cobra|1532:00a3,1532:00af,1532:00b0,1532:00da,1532:00db|cobra|r_cable
+r|Razer Orochi V2|orochi|1532:0094,1532:0095|orochi v2|
+r|SteelSeries Aerox 3||1038:1836,1038:183a,1038:1838|aerox 3|r_panal
+r|SteelSeries Aerox 5|aerox5|1038:1850,1038:1854,1038:1852|aerox 5|r_panal
+r|SteelSeries Aerox 9|aerox9|1038:185a,1038:1858|aerox 9|r_panal
+r|SteelSeries Rival 3||1038:1824,1038:184c,1038:1870,1038:1830,1038:1872|rival 3|r_cable
+r|SteelSeries Rival 5||1038:183c|rival 5|r_botones
+r|SteelSeries Rival 600||1038:1724|rival 600|r_botones
+r|SteelSeries Rival||1038:1384,1038:1710,1038:1720,1038:1702,1038:1729|steelseries&rival|r_cable
+r|SteelSeries Prime||1038:182e,1038:1842,1038:1840,1038:182c|steelseries&prime|r_cable
+r|Corsair M65|m65|1b1c:1b12,1b1c:1b2e,1b1c:1b5a|corsair&m65|r_botones
+r|Corsair Dark Core|darkcore|1b1c:1b80,1b1c:1b81,1b1c:1b7e,1b1c:1b7f|dark core|r_botones
+r|Corsair Scimitar|scimitar|1b1c:1b1e,1b1c:1b3e,1b1c:1b8b,1b1c:1be3|scimitar|r_botones
+r|Corsair Ironclaw|ironclaw|1b1c:1b5d,1b1c:1b4c,1b1c:1b66|ironclaw|r_botones
+r|Corsair Harpoon|harpoon|1b1c:1b3c,1b1c:1b75,1b1c:1b5e,1b1c:1b65|harpoon|
+r|Corsair Katar Pro|katar|1b1c:1b93,1b1c:1bac|katar|r_cable
+r|ASUS ROG Harpe Ace|harpe|0b05:1a92|harpe|r_blanco
+r|ASUS ROG Keris|keris|0b05:1a66,0b05:1a68,0b05:195e,0b05:1960,0b05:195c|keris|r_diestro
+r|ASUS ROG Gladius|gladius|0b05:1845,0b05:1877|gladius|r_diestro
+r|ASUS ROG Chakram|chakram|0b05:1958,0b05:1a18,0b05:1a1a,0b05:18e3,0b05:18e5|chakram|r_botones
+r|ASUS TUF Gaming M4||0b05:1a03|tuf gaming m4|r_cable
+r|HyperX Pulsefire Haste|haste||pulsefire haste|r_cable
+r|HyperX Pulsefire|pfcore||pulsefire|r_cable
+r|Glorious Model O||258a:0036,3794:a000|model o|r_panal
+r|Glorious Model D||258a:0033|model d|r_panal
+r|Lamzu Maya X|||maya x|
+r|Lamzu Atlantis|atlantis||atlantis|r_blanco
+r|Pulsar X2|px2||pulsar&x2|
+r|ZOWIE EC2-CW|ec2||zowie&ec|r_diestro
+r|ZOWIE|||zowie&mouse;zowie gear|r_diestro
+r|Finalmouse UltralightX|||ulx;ultralightx|r_panal
+r|Microsoft IntelliMouse||045e:0040,045e:00cb|intellimouse|r_cable
+t|Wooting 60HE|w60||wooting 60he|t_60
+t|Wooting 80HE|w80||wooting 80he|t_tkl
+t|Razer Huntsman V3 Pro TKL|hunv3|1532:02a7,1532:02cf|huntsman v3 pro tkl;huntsman v3 pro tenkeyless|t_tkl
+t|Razer Huntsman V3 Pro Mini|hunv3m|1532:02b0|huntsman v3 pro mini|t_60
+t|Razer Huntsman V3 Pro|hunv3p|1532:02a6|huntsman v3 pro|t_reposo
+t|Razer Huntsman Mini|hunmini|1532:0257,1532:0282,1532:0269|huntsman mini|t_60
+t|Razer Huntsman V2||1532:026b,1532:026c,1532:0266|huntsman v2|t_reposo
+t|Razer Huntsman||1532:0227,1532:0226,1532:0243|huntsman|
+t|Razer BlackWidow V4|bwv4|1532:0287,1532:028d,1532:0293,1532:02a5|blackwidow v4|t_reposo
+t|Razer BlackWidow V3|bwv3|1532:024e,1532:025a,1532:025c,1532:0258,1532:0271,1532:0a24|blackwidow v3|t_reposo
+t|Razer BlackWidow||1532:0221,1532:0203|blackwidow|t_reposo
+t|Razer DeathStalker V2||1532:0295,1532:0290,1532:0292,1532:0296,1532:0298|deathstalker|t_oficina
+t|Razer Ornata|ornata|1532:021e,1532:021f,1532:025d,1532:02a1,1532:02a3,1532:0294|ornata|t_reposo
+t|Razer Cynosa||1532:025e|cynosa|t_oficina
+t|Logitech G915|g915|046d:c343,046d:b35f,046d:c33e|g915|t_oficina
+t|Logitech G Pro X TKL|gprokb||pro x tkl;pro x 60|t_tkl
+t|Logitech G Pro Keyboard|gprok|046d:c339|g pro&keyboard|t_tkl
+t|Logitech G815|g815|046d:c33f|g815|t_oficina
+t|Logitech G513||046d:c33c|g513|
+t|Logitech G413|g413|046d:c33a|g413|
+t|Logitech G213|g213|046d:c336|g213|t_reposo
+t|Logitech MX Keys|mxkeys|046d:b35b,046d:b378|mx keys|t_oficina
+t|Logitech MX Mechanical|mxmech||mx mechanical|t_oficina
+t|Logitech K380|||k380|t_oficina
+t|Logitech K120|k120|046d:c31c|k120|t_oficina
+t|SteelSeries Apex Pro TKL|apexpro|1038:1614,1038:1628|apex pro tkl|t_tkl
+t|SteelSeries Apex Pro||1038:1610|apex pro|t_reposo
+t|SteelSeries Apex 7|apex7|1038:1612,1038:1618|apex 7|t_tkl
+t|SteelSeries Apex 5||1038:161c|apex 5|
+t|SteelSeries Apex 3||1038:161a,1038:1622|apex 3|
+t|Corsair K70 RGB TKL||1b1c:1b73,1b1c:1bb9|k70&tkl|t_tkl
+t|Corsair K70 RGB|k70|1b1c:1b13,1b1c:1b33,1b1c:1b38,1b1c:1b49,1b1c:1b6b,1b1c:1bb3,1b1c:1bd4,1b1c:2b0a|corsair&k70|t_reposo
+t|Corsair K100|k100|1b1c:1b7c,1b1c:1b7d,1b1c:1bc5|corsair&k100|t_reposo
+t|Corsair K95||1b1c:1b11,1b1c:1b2d,1b1c:1b89|corsair&k95|t_reposo
+t|Corsair K65|k65|1b1c:1b17,1b1c:1b37,1b1c:1baf|corsair&k65|t_60
+t|Corsair K60||1b1c:1ba0,1b1c:1bad,1b1c:1b8d,1b1c:1b83|corsair&k60|
+t|Corsair K55|k55|1b1c:1b3d,1b1c:1ba4,1b1c:1ba1|corsair&k55|t_reposo
+t|Corsair Strafe||1b1c:1b20,1b1c:1b15,1b1c:1b48|strafe|t_reposo
+t|HyperX Alloy Origins|alloyo||alloy origins|
+t|HyperX Alloy FPS||0951:16d2|alloy|
+t|Keychron Q1|kq1||keychron q1|t_75
+t|Keychron K2|kk2||keychron k2|t_75
+t|Keychron|||keychron|t_75
+t|Ducky One 3|||ducky one 3;ducky one3|t_blanco
+t|Ducky One 2 Mini|||ducky|t_60
+t|NuPhy Air75|||nuphy|t_75
+t|Royal Kludge RK61|rk61||rk61|t_60
+t|Royal Kludge|||royal kludge;rk bluetooth keyboard|
+t|ASUS ROG Azoth|azoth||azoth|t_75
+t|ASUS ROG Falchion|falchion||falchion|t_60
+t|ASUS ROG Strix Scope|scope||strix scope|
+a|Logitech G Pro X 2|gprox2hs|046d:0af7|pro x 2 lightspeed;pro x 2|a_lado
+a|Logitech G Pro X||046d:0aaa,046d:0aba|pro x gaming headset;pro x wireless|a_lado
+a|Logitech G733||046d:0ab5,046d:0afe|g733|
+a|Logitech G435|g435||g435|a_frente
+a|Logitech G535||046d:0ac4|g535|
+a|Logitech G432||046d:0a9c,046d:0a9b,046d:0a6d|g432;g431;g433|
+a|Logitech G935||046d:0a87,046d:0a5b|g935;g933|
+a|Logitech H390|h390|046d:0a44,046d:0a8f|h390|
+a|Astro A50|a50|046d:0b1c,9886:002c|astro a50|
+a|Astro A40|||astro a40;astro mixamp|
+a|Astro A20|a20||astro a20|a_lado
+a|Astro A10|||astro a10|
+a|Razer BlackShark V2 Pro|bsv2||blackshark v2 pro|a_lado
+a|Razer BlackShark V3|bsv3||blackshark v3|a_lado
+a|Razer BlackShark V2|bsv2x||blackshark v2|a_lado
+a|Razer Barracuda X|barracuda||barracuda|a_lado
+a|Razer Kraken V4|krv4||kraken v4|a_lado
+a|Razer Kraken V3|krv3x||kraken v3|a_lado
+a|Razer Kraken||1532:0504,1532:0510,1532:0520,1532:0527|kraken|a_lado
+a|HyperX Cloud II|cloud2||cloud ii!cloud iii;hyperx virtual surround|
+a|HyperX Cloud III|cloud3||cloud iii|
+a|HyperX Cloud Alpha|calpha||cloud alpha|
+a|HyperX Cloud Flight|cflight||cloud flight|
+a|HyperX Cloud Stinger|cstinger||cloud stinger|
+a|SteelSeries Arctis Nova Pro|novapro||arctis nova pro|
+a|SteelSeries Arctis Nova 7|nova7||arctis nova 7|
+a|SteelSeries Arctis Nova 5|nova5||arctis nova 5|
+a|SteelSeries Arctis Nova 3|nova3||arctis nova 3|
+a|SteelSeries Arctis Nova 1|nova1||arctis nova 1|
+a|SteelSeries Arctis 7|||arctis 7|
+a|SteelSeries Arctis Pro|||arctis pro|
+a|SteelSeries Arctis|||arctis|
+a|Corsair Void|voidv2||corsair void;void elite;void rgb|a_lado
+a|Corsair HS80|hs80||hs80|
+a|Corsair HS70|||hs70|
+a|Corsair HS65|hs65||hs65|
+a|Corsair Virtuoso|virtuoso||virtuoso|a_lado
+a|Audeze Maxwell|maxwell||maxwell|
+a|Sony INZONE H9|||inzone h9|
+a|Sony INZONE|||inzone|
+a|Sony WH-1000XM5|||wh-1000xm5|a_frente
+a|Sony WH-1000XM4|||wh-1000xm4|a_frente
+a|AirPods Pro|||airpods pro|a_boton
+a|AirPods Max|||airpods max|a_frente
+a|AirPods|||airpods|a_boton
+a|EPOS H3PRO|||h3pro|
+a|Sennheiser GSP 370|||gsp 370|
+a|Sennheiser Game One|||game one|
+a|ROCCAT Elo|||roccat elo;elo 7.1|
+a|Turtle Beach Stealth|||stealth 700;stealth 600|
+a|JBL Quantum|||jbl quantum|
+a|Jabra Evolve2|||evolve2|a_lado
+p|ZOWIE XL2586X|xl2586||xl2586|p_alas
+p|ZOWIE XL2566K|xl2566||xl2566|p_alas
+p|ZOWIE XL2546K|xl2546||xl2546|p_alas
+p|ZOWIE XL2540K|xl2540||xl2540|p_alas
+p|ZOWIE XL2411K|xl2411||xl2411|p_alas
+p|ASUS TUF VG259|vg259||vg259|
+p|ASUS TUF VG27A|||vg27a;vg27aq;vg27aql;vg27aqm|
+p|ASUS TUF VG249|||vg249;vg248|
+p|ASUS ROG Swift OLED|oled||pg27aq;pg27uc;pg27aqdm;pg27aqdp;pg27ucdm;pg32ucdm;pg32ucdp;pg34wcdm|p_v
+p|ASUS ROG Swift|||rog pg;rog swift;pg27;pg25;pg34|p_v
+p|ASUS ROG Strix|strixm||rog xg;xg27;xg25|p_v
+p|Samsung Odyssey G9|||odyssey g9;lc49g9;ls49ag95;ls49cg95|p_ancha
+p|Samsung Odyssey G7|||odyssey g7;lc27g7;lc32g7;ls28ag70;ls28bg70|p_v
+p|Samsung Odyssey G5|||odyssey g5;lc27g5;lc32g5;lc34g5;ls27ag50;ls27cg5|p_v
+p|Samsung Odyssey G4|||odyssey g4;ls25bg40;ls27bg40|p_v
+p|Samsung Odyssey G3|||odyssey g3;ls24ag3;ls27ag3;ls24ag30;ls27ag30|p_v
+p|LG UltraGear 27GP850|||27gp850;27gp83;27gl850|p_v
+p|LG UltraGear OLED|||27gr95;27gs95;27gx79|p_v
+p|LG UltraGear|||lg ultragear|p_v
+p|LG UltraWide|||lg ultrawide|p_ancha
+p|Alienware AW3423DW|||aw3423|p_ancha
+p|Alienware AW2725|||aw2725|p_v
+p|Alienware AW2518|||aw2518|p_v
+p|Alienware|||aw2523;aw2524;aw3225|p_v
+p|Dell UltraSharp|||dell u2;dell u3|
+p|Dell S2721DGF|||s2721dgf|
+p|AOC 24G2|||24g2|p_v
+p|AOC 27G2|||27g2|p_v
+p|AOC Q27G3|||q27g3|p_v
+p|MSI Optix|||optix|p_v
+p|MSI MAG|||mag27;mag 27;mag25;mag 25|p_v
+p|Gigabyte M27Q|||m27q|
+p|Gigabyte G27Q|||g27q|
+p|Acer Predator|||predator|p_v
+p|Acer Nitro|||vg240;vg271;xv272|p_v
+p|BenQ MOBIUZ|||mobiuz;benq ex|p_v
+p|HP OMEN|||omen|p_v
+m|Blue Yeti Nano|yetinano||yeti nano|
+m|Blue Yeti X|||yeti x|
+m|Logitech Yeti GX|yetigx||yeti gx|m_brazo
+m|Logitech Yeti Orb|yetiorb|046d:0ad5|yeti orb|m_orbe
+m|Blue Snowball||0d8c:0005|snowball|m_orbe
+m|HyperX QuadCast 2|qc2||quadcast 2|m_arana
+m|HyperX QuadCast S|qcs||quadcast s|m_arana
+m|HyperX QuadCast|qc|0951:16df|quadcast|m_arana
+m|HyperX SoloCast|solo||solocast|m_estudio
+m|HyperX DuoCast|||duocast|m_estudio
+m|Elgato Wave:3|wave3||wave:3;wave 3|m_placa
+m|Elgato Wave:1|||wave:1|m_placa
+m|Elgato Wave XLR|||wave xlr|m_caja
+m|Shure MV7+|mv7||mv7+|m_radio
+m|Shure MV7|mv7||mv7|m_radio
+m|Shure MV5|||mv5|m_orbe
+m|Rode NT-USB Mini|rode||nt-usb mini|m_placa
+m|Rode NT-USB|ntusb||nt-usb|m_placa
+m|Rode PodMic USB|||podmic|m_radio
+m|Rode NT1|nt1||nt1|m_estudio
+m|Audio-Technica AT2020USB|at2020|0909:001c|at2020|m_estudio
+m|Razer Seiren V3 Mini|seirenm||seiren v3 mini|m_estudio
+m|Razer Seiren V3 Pro|seirenp||seiren v3 pro|m_brazo
+m|Razer Seiren V3|seiren||seiren v3|m_estudio
+m|Razer Seiren|||seiren|m_estudio
+m|FIFINE AM8|am8||fifine&am8|m_radio
+m|FIFINE K669|k669||k669|m_estudio
+m|FIFINE|||fifine|
+m|MAONO|||maono|
+m|Samson Q2U|q2u||q2u|m_mano
+m|Samson Meteor|meteor||meteor mic|m_retro
+m|TONOR|||tonor|
+m|JBL Quantum Stream|||quantum stream|
+m|GoXLR|||goxlr|m_caja
+m|Focusrite Scarlett|||scarlett;focusrite|m_caja
+m|Behringer UMC|||umc|m_caja
+c|Logitech C920|c920|046d:082d,046d:0892,046d:08e5|c920|
+c|Logitech C922|c922|046d:085c|c922|
+c|Logitech C930e|c930|046d:0843|c930|
+c|Logitech C270|c270|046d:0825|c270|c_capsula
+c|Logitech C310||046d:081b|c310|c_capsula
+c|Logitech C615|c615|046d:082c|c615|c_capsula
+c|Logitech C505|c505|046d:08e4|c505|c_capsula
+c|Logitech MX Brio|mxbrio||mx brio|
+c|Logitech Brio 500|brio500||brio 500|
+c|Logitech Brio 300|brio300||brio 30|c_redonda
+c|Logitech Brio 100|brio100||brio 10|c_capsula
+c|Logitech Brio 4K|brio4k|046d:085e,046d:086b|brio|
+c|Logitech StreamCam|streamcam|046d:0893|streamcam|c_cuadro
+c|Razer Kiyo V2|kiyo2||kiyo v2|c_redonda
+c|Razer Kiyo Pro|||kiyo pro|c_redonda
+c|Razer Kiyo|||kiyo|c_redonda
+c|Elgato Facecam Pro|||facecam pro|c_cuadro
+c|Elgato Facecam|||facecam|c_cuadro
+c|OBSBOT Tiny 2|tiny2||obsbot tiny 2;tiny 2|c_ptz
+c|OBSBOT Tiny|||obsbot|c_ptz
+c|Insta360 Link|link||insta360|c_ptz
+c|AnkerWork C310|||ankerwork|c_capsula
+c|Anker PowerConf C200|||powerconf c|c_cuadro
+c|NexiGo N60|||nexigo|
+c|Microsoft LifeCam|||lifecam|
+c|Dell UltraSharp Webcam|||wb7022|
+c|AVerMedia PW|||pw313;pw315;pw513|c_cuadro
+c|Microsoft Modern Webcam|||modern webcam|

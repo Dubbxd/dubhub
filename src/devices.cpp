@@ -1,0 +1,339 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "core.h"
+#include <mmdeviceapi.h>
+#include <audioclient.h>
+#include <audiopolicy.h>
+#include <endpointvolume.h>
+#include <dshow.h>
+#include <physicalmonitorenumerationapi.h>
+#include <lowlevelmonitorconfigurationapi.h>
+#include <setupapi.h>
+#include <cfgmgr32.h>
+#include <hidsdi.h>
+#include <winioctl.h>
+#include <winsock2.h>
+#include <ws2ipdef.h>
+#include <iphlpapi.h>
+#include <netioapi.h>
+#include <condition_variable>
+#include <deque>
+#include <set>
+#include <map>
+#include <strings.h>
+#include <array>
+#include <cstdarg>
+using std::make_shared; using std::max; using std::min;
+
+wstring fmt(const wchar_t* f, ...) { wchar_t b[1024]; va_list a; va_start(a, f); int n = _vsnwprintf(b, 1023, f, a); va_end(a); b[n < 0 ? 1023 : n] = 0; return b; }
+static wstring low(wstring s) { CharLowerBuffW(&s[0], s.size()); return s; }
+bool has(const wstring& a, const wchar_t* b) { return low(a).find(low(b)) != wstring::npos; }
+
+// ---------- Hilo de aparatos ----------
+static std::mutex qm; static std::condition_variable qc; static std::deque<std::function<void()>> q;
+void post(std::function<void()> f) {
+    static std::once_flag once; std::call_once(once, [] { std::thread([] {
+        CoInitializeEx(0, COINIT_MULTITHREADED);
+        for (;;) { std::function<void()> x; { std::unique_lock<std::mutex> l(qm); qc.wait(l, [] { return !q.empty(); }); x = std::move(q.front()); q.pop_front(); } try { x(); } catch (...) {} }
+    }).detach(); });
+    { std::lock_guard<std::mutex> l(qm); q.push_back(std::move(f)); } qc.notify_one();
+}
+void readItem(const ItemP& i) {
+    for (auto& c : i->ctls) if (c->read && !c->pend) {
+        Val v; wstring e; try { v = c->read(); } catch (Err& x) { e = x.msg; }
+        ui([=] { if (c->pend || GetTickCount64() - c->at < 1500) return; c->err = e; if (e.empty()) { c->val = v.v; if (!v.text.empty()) c->text = v.text; } });
+    }
+}
+
+// ---------- Audio ----------
+static const PROPERTYKEY FriendlyName = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
+struct DECLSPEC_UUID("f8679f50-850a-41cf-9c72-430f290290c8") IPolicyConfig : IUnknown {   // cambia el aparato principal de Windows
+    virtual HRESULT WINAPI a0() = 0; virtual HRESULT WINAPI a1() = 0; virtual HRESULT WINAPI a2() = 0; virtual HRESULT WINAPI a3() = 0; virtual HRESULT WINAPI a4() = 0;
+    virtual HRESULT WINAPI a5() = 0; virtual HRESULT WINAPI a6() = 0; virtual HRESULT WINAPI a7() = 0; virtual HRESULT WINAPI a8() = 0; virtual HRESULT WINAPI a9() = 0;
+    virtual HRESULT WINAPI SetDefaultEndpoint(LPCWSTR id, ERole r) = 0;
+};
+static const GUID IID_Policy = {0xf8679f50, 0x850a, 0x41cf, {0x9c, 0x72, 0x43, 0x0f, 0x29, 0x02, 0x90, 0xc8}}, CLSID_Policy = {0x870af99c, 0x171d, 0x4f9e, {0xaf, 0x0d, 0xe6, 0x3d, 0xf4, 0x0c, 0x2b, 0xc9}};
+static Com<IMMDeviceEnumerator> devEnum() { Com<IMMDeviceEnumerator> e; check(CoCreateInstance(__uuidof(MMDeviceEnumerator), 0, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void**)&e)); return e; }
+static wstring idOf(IMMDevice* d) { LPWSTR s = 0; if (FAILED(d->GetId(&s))) return L""; wstring r = s; CoTaskMemFree(s); return r; }
+static wstring defOf(EDataFlow f, ERole r) { Com<IMMDevice> d; return SUCCEEDED(devEnum()->GetDefaultAudioEndpoint(f, r, &d)) ? idOf(d.p) : L""; }
+wstring defaultOut() { try { return defOf(eRender, eConsole); } catch (Err&) { return L""; } }
+static bool worn(IPropertyStore* st, const wstring& name) {   // auriculares o cascos, según Windows o según el catálogo
+    static const PROPERTYKEY Form = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0}; PROPVARIANT p; PropVariantInit(&p); bool r = st && SUCCEEDED(st->GetValue(Form, &p)) && p.vt == VT_UI4 && (p.ulVal == 3 || p.ulVal == 5); PropVariantClear(&p); return r || model(L"a", name, L"");
+}
+static void scanAudio(vector<ItemP>& r) {
+    auto en = devEnum();
+    for (EDataFlow fl : {eCapture, eRender}) {
+        Com<IMMDeviceCollection> col; UINT n = 0; if (FAILED(en->EnumAudioEndpoints(fl, DEVICE_STATE_ACTIVE, &col))) continue; col->GetCount(&n);
+        for (UINT i = 0; i < n; i++) {
+            Com<IMMDevice> d; Com<IPropertyStore> st; Com<IAudioEndpointVolume> v; if (FAILED(col->Item(i, &d)) || FAILED(d->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, 0, (void**)&v))) continue;
+            auto it = make_shared<Item>(); it->group = fl == eCapture ? G::Mic : G::Out; it->id = idOf(d.p); wstring id = it->id;
+            if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &st))) { PROPVARIANT p; PropVariantInit(&p); if (SUCCEEDED(st->GetValue(FriendlyName, &p)) && p.vt == VT_LPWSTR) it->name = p.pwszVal; PropVariantClear(&p); }
+            auto c = it->add(L"Volumen", Kind::Range); c->unit = L" %"; c->read = [v] { float f; check(v->GetMasterVolumeLevelScalar(&f)); return Val{(int)lroundf(f * 100), L""}; }; c->write = [v](int x) { check(v->SetMasterVolumeLevelScalar(x / 100.f, 0)); };
+            UINT ch = 0; if (fl == eRender && SUCCEEDED(v->GetChannelCount(&ch)) && ch == 2 && worn(st.p, it->name)) {   // solo en lo que se lleva puesto: baja el lado contrario
+                c = it->add(L"Balance", Kind::Range); c->min = -100; auto last = make_shared<int>(0);
+                c->read = [v, last] { float a, b; check(v->GetChannelVolumeLevelScalar(0, &a)); check(v->GetChannelVolumeLevelScalar(1, &b)); float m = max(a, b); if (m > .005f) *last = (int)lroundf((b - a) / m * 100); return Val{*last, L""}; };
+                c->write = [v, last](int x) { float m; check(v->GetMasterVolumeLevelScalar(&m)); *last = x; check(v->SetChannelVolumeLevelScalar(0, m * min(1.f, 1 - x / 100.f), 0)); check(v->SetChannelVolumeLevelScalar(1, m * min(1.f, 1 + x / 100.f), 0)); };
+            }
+            c = it->add(L"Silenciado", Kind::Toggle); c->read = [v] { BOOL m; check(v->GetMute(&m)); return Val{m ? 1 : 0, L""}; }; c->write = [v](int x) { check(v->SetMute(x, 0)); };
+            c = it->add(L"Principal", Kind::Toggle); c->read = [=] { return Val{defOf(fl, eConsole) == id && defOf(fl, eCommunications) == id, L""}; };
+            c->write = [id](int x) { if (!x) return; Com<IPolicyConfig> p; check(CoCreateInstance(CLSID_Policy, 0, CLSCTX_ALL, IID_Policy, (void**)&p)); for (int k = 0; k < 3; k++) check(p->SetDefaultEndpoint(id.c_str(), (ERole)k)); };
+            Com<IAudioClient> a; WAVEFORMATEX* f; if (SUCCEEDED(d->Activate(__uuidof(IAudioClient), CLSCTX_ALL, 0, (void**)&a)) && SUCCEEDED(a->GetMixFormat(&f))) { it->info(L"Formato", fmt(L"%g kHz, %d %ls", f->nSamplesPerSec / 1000.0, f->nChannels, f->nChannels == 1 ? L"canal" : L"canales")); CoTaskMemFree(f); }
+            r.push_back(it);
+        }
+    }
+}
+struct Watch final : IAudioEndpointVolumeCallback {
+    std::function<void()> f; LONG n = 1;
+    ULONG WINAPI AddRef() override { return InterlockedIncrement(&n); } ULONG WINAPI Release() override { LONG k = InterlockedDecrement(&n); if (!k) delete this; return k; }
+    HRESULT WINAPI QueryInterface(REFIID i, void** o) override { if (i == __uuidof(IUnknown) || i == __uuidof(IAudioEndpointVolumeCallback)) { *o = this; AddRef(); return S_OK; } *o = 0; return E_NOINTERFACE; }
+    HRESULT WINAPI OnNotify(PAUDIO_VOLUME_NOTIFICATION_DATA) override { f(); return S_OK; }
+};
+void watchVolume(const wstring& id, std::function<void()> f) {
+    static Com<IAudioEndpointVolume> v; static Watch* w = 0; if (w) { if (v) v->UnregisterControlChangeNotify(w); w->Release(); w = 0; } v = Com<IAudioEndpointVolume>();
+    if (id.empty()) return; Com<IMMDevice> d; if (FAILED(devEnum()->GetDevice(id.c_str(), &d)) || FAILED(d->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, 0, (void**)&v))) return; w = new Watch; w->f = f; v->RegisterControlChangeNotify(w);
+}
+
+// ---------- Volumen por app ----------
+struct AppVol { wstring name, path, sig; bool on = false; vector<Com<ISimpleAudioVolume>> v; };
+vector<ItemP> scanApps() {
+    vector<AppVol> l; Com<IMMDeviceCollection> col; UINT n = 0; try { check(devEnum()->EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE, &col)); } catch (Err&) { return {}; } col->GetCount(&n);
+    for (UINT i = 0; i < n; i++) {                 // una app puede sonar por varias salidas o con varios procesos: se juntan en un solo control
+        Com<IMMDevice> d; Com<IAudioSessionManager2> m; Com<IAudioSessionEnumerator> e; int k = 0; if (FAILED(col->Item(i, &d)) || FAILED(d->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, 0, (void**)&m)) || FAILED(m->GetSessionEnumerator(&e))) continue; e->GetCount(&k);
+        for (int j = 0; j < k; j++) {
+            Com<IAudioSessionControl> c; Com<IAudioSessionControl2> c2; Com<ISimpleAudioVolume> v; AudioSessionState st; DWORD pid = 0; if (FAILED(e->GetSession(j, &c)) || FAILED(c->GetState(&st)) || st == AudioSessionStateExpired || FAILED(c->QueryInterface(__uuidof(IAudioSessionControl2), (void**)&c2)) || FAILED(c->QueryInterface(__uuidof(ISimpleAudioVolume), (void**)&v))) continue;
+            bool sys = c2->IsSystemSoundsSession() == S_OK; c2->GetProcessId(&pid); if (!sys && (!pid || pid == GetCurrentProcessId())) continue; wstring p = sys ? L"" : pathOf(pid), name = sys ? L"Sonidos de Windows" : p.empty() ? L"" : appName(p);
+            if (name.empty()) { LPWSTR s = 0; if (SUCCEEDED(c->GetDisplayName(&s)) && s) { name = s; CoTaskMemFree(s); } if (name.empty()) continue; } if (p.empty()) p = name;
+            AppVol* a = 0; for (auto& x : l) if (x.path == p) a = &x; if (!a) { l.push_back({name, p}); a = &l.back(); } a->on |= st == AudioSessionStateActive; a->v.push_back(v); LPWSTR s = 0; if (SUCCEEDED(c2->GetSessionInstanceIdentifier(&s)) && s) { a->sig += s; CoTaskMemFree(s); }
+        }
+    }
+    vector<ItemP> r; static const wchar_t* E = L"La app dejó de usar el sonido";
+    for (auto& a : l) {
+        auto it = make_shared<Item>(); it->group = G::App; it->name = a.name; it->id = a.path; it->note = a.sig; auto vs = a.v; auto c = it->add(a.name.c_str(), Kind::Range); c->unit = L" %"; c->text = a.on ? L"Sonando" : L"En pausa";
+        c->read = [vs] { float m = 0, f; for (auto& v : vs) { check(v->GetMasterVolume(&f), E); m = max(m, f); } return Val{(int)lroundf(m * 100), L""}; }; c->write = [vs](int x) { for (auto& v : vs) check(v->SetMasterVolume(x / 100.f, 0), E); };
+        c = it->add(L"Silenciado", Kind::Toggle); c->read = [vs] { BOOL b, all = 1; for (auto& v : vs) { check(v->GetMute(&b), E); all &= b; } return Val{all ? 1 : 0, L""}; }; c->write = [vs](int x) { for (auto& v : vs) check(v->SetMute(x, 0), E); };
+        try { for (auto& k : it->ctls) k->val = k->read().v; } catch (Err&) { continue; } r.push_back(it);
+    }
+    std::sort(r.begin(), r.end(), [](const ItemP& a, const ItemP& b) { bool x = a->id == a->name, y = b->id == b->name; return x != y ? y : low(a->name) < low(b->name); }); return r;
+}
+
+// ---------- Cámara ----------
+template <class T> static void addCam(Item& it, Com<T> x, const vector<const wchar_t*>& names) {
+    for (long i = 0; i < (long)names.size(); i++) {
+        long a, b, s, d, caps, v, f; if (!names[i] || FAILED(x->GetRange(i, &a, &b, &s, &d, &caps)) || b <= a || FAILED(x->Get(i, &v, &f))) continue; wstring n = names[i]; static const wchar_t* E = L"La cámara no aceptó el cambio";
+        if ((caps & 3) == 3) {
+            bool fem = n.size() > 3 && (n.substr(n.size() - 3) == L"ión" || n.substr(n.size() - 2) == L"ez" || n == L"Ganancia"); auto t = it.add((n + (fem ? L" automática" : L" automático")).c_str(), Kind::Toggle); t->def = 1; t->adv = n != L"Exposición";
+            t->read = [=] { long p, q; check(x->Get(i, &p, &q), E); return Val{(int)(q & 1), L""}; }; t->write = [=](int on) { long p, q; check(x->Get(i, &p, &q), E); check(x->Set(i, p, on ? 1 : 2), E); };
+        }
+        auto c = it.add(n.c_str(), Kind::Range); c->min = a; c->max = b; c->step = max(1L, s); c->def = d; c->adv = n != L"Brillo" && n != L"Contraste" && n != L"Saturación";
+        c->read = [=] { long p, q; check(x->Get(i, &p, &q), E); return Val{(int)p, L""}; }; c->write = [=](int k) { check(x->Set(i, k, 2), E); };
+    }
+}
+static void scanCam(vector<ItemP>& r) {
+    Com<ICreateDevEnum> de; Com<IEnumMoniker> e; if (FAILED(CoCreateInstance(CLSID_SystemDeviceEnum, 0, CLSCTX_ALL, IID_ICreateDevEnum, (void**)&de)) || de->CreateClassEnumerator(CLSID_VideoInputDeviceCategory, &e, 0) != S_OK) return;
+    for (;;) {
+        Com<IMoniker> m; if (e->Next(1, &m, 0) != S_OK) break; Com<IPropertyBag> bag; Com<IBaseFilter> flt; auto it = make_shared<Item>(); it->group = G::Cam;
+        if (SUCCEEDED(m->BindToStorage(0, 0, IID_IPropertyBag, (void**)&bag))) { VARIANT v; VariantInit(&v); if (SUCCEEDED(bag->Read(L"FriendlyName", &v, 0)) && v.vt == VT_BSTR) it->name = v.bstrVal; VariantClear(&v); VariantInit(&v); if (SUCCEEDED(bag->Read(L"DevicePath", &v, 0)) && v.vt == VT_BSTR) it->id = v.bstrVal; VariantClear(&v); }
+        if (FAILED(m->BindToObject(0, 0, IID_IBaseFilter, (void**)&flt))) continue; Com<IAMVideoProcAmp> a; Com<IAMCameraControl> c;
+        if (SUCCEEDED(flt->QueryInterface(IID_IAMVideoProcAmp, (void**)&a))) addCam(*it, a, {L"Brillo", L"Contraste", L"Tono", L"Saturación", L"Nitidez", L"Gamma", nullptr, L"Balance de blancos", L"Contraluz", L"Ganancia"});
+        if (SUCCEEDED(flt->QueryInterface(IID_IAMCameraControl, (void**)&c))) addCam(*it, c, {L"Giro horizontal", L"Inclinación", L"Rotación", L"Zoom", L"Exposición", L"Iris", L"Enfoque"});
+        r.push_back(it);
+    }
+}
+
+// ---------- Pantallas ----------
+static wstring screenName(const wchar_t* gdi) {
+    UINT32 np = 0, nm = 0; GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &np, &nm); vector<DISPLAYCONFIG_PATH_INFO> p(np); vector<DISPLAYCONFIG_MODE_INFO> m(nm); if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &np, p.data(), &nm, m.data(), 0)) return L"";
+    for (UINT32 i = 0; i < np; i++) {
+        DISPLAYCONFIG_SOURCE_DEVICE_NAME s = {}; s.header = {DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, sizeof s, p[i].sourceInfo.adapterId, p[i].sourceInfo.id}; if (DisplayConfigGetDeviceInfo(&s.header) || wcscmp(s.viewGdiDeviceName, gdi)) continue;
+        DISPLAYCONFIG_TARGET_DEVICE_NAME t = {}; t.header = {DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, sizeof t, p[i].targetInfo.adapterId, p[i].targetInfo.id}; if (!DisplayConfigGetDeviceInfo(&t.header)) return t.monitorFriendlyDeviceName;
+    }
+    return L"";
+}
+static DEVMODEW mode(const wstring& dev) { DEVMODEW z = {}; z.dmSize = sizeof z; EnumDisplaySettingsW(dev.c_str(), ENUM_CURRENT_SETTINGS, &z); return z; }
+static void setHz(const wstring& dev, int hz, DWORD flags) {
+    DEVMODEW z = mode(dev); z.dmDisplayFrequency = hz; z.dmFields = DM_PELSWIDTH | DM_PELSHEIGHT | DM_BITSPERPEL | DM_DISPLAYFREQUENCY;
+    if (ChangeDisplaySettingsExW(dev.c_str(), &z, 0, CDS_TEST, 0)) throw Err{fmt(L"La pantalla no admite %d Hz", hz)};
+    if (ChangeDisplaySettingsExW(dev.c_str(), &z, 0, flags, 0)) throw Err{L"Windows no aplicó el cambio"};
+}
+static bool vcp(HANDLE h, BYTE c, DWORD& v, DWORD& m) { for (int i = 0; i < 3; i++) { if (GetVCPFeatureAndVCPFeatureReply(h, c, 0, &v, &m)) return true; Sleep(50); } return false; }
+// Lo que el propio monitor dice admitir. Tarda más de un segundo, así que se pregunta una vez por monitor.
+static std::mutex km; static std::map<wstring, std::string> known; void knowScreen(const wstring& n, const std::string& c) { std::lock_guard<std::mutex> l(km); known[n] = c; } std::string screenCaps(const wstring& n) { std::lock_guard<std::mutex> l(km); auto k = known.find(n); return k == known.end() ? "" : k->second; }
+static std::string caps(HANDLE h, const wstring& key) { std::string old = screenCaps(key); if (!old.empty()) return old; DWORD n = 0; for (int i = 0; i < 3 && !n; i++) { GetCapabilitiesStringLength(h, &n); if (!n) Sleep(60); } std::string s(n, 0); if (!n || !CapabilitiesRequestAndCapabilitiesReply(h, &s[0], n)) return ""; s = s.c_str(); if (std::count(s.begin(), s.end(), '(') != std::count(s.begin(), s.end(), ')')) return ""; knowScreen(key, s); return s; }   // una respuesta cortada no se guarda
+static vector<int> allowed(const std::string& s, BYTE code) {   // valores que admite un código: «14(04 05 08 0B)»
+    vector<int> r; char c[4]; sprintf(c, "%02X", code); size_t a = s.find("vcp("); if (a == std::string::npos) return r; a += 4;
+    for (int deep = 0; a < s.size(); a++) { if (s[a] == '(') deep++; else if (s[a] == ')') { if (!deep--) break; } else if (!deep && isxdigit((BYTE)s[a]) && a + 1 < s.size()) { if (!strncasecmp(&s[a], c, 2)) { r.push_back(-1); if (a + 2 < s.size() && s[a + 2] == '(') { r.clear(); for (size_t k = a + 3; k < s.size() && s[k] != ')';) { if (s[k] == ' ') { k++; continue; } r.push_back(strtol(s.substr(k, 2).c_str(), 0, 16)); k += 2; } } return r; } a++; } } return r;
+}
+static void scanScreens(vector<ItemP>& r) {
+    vector<HMONITOR> ms; EnumDisplayMonitors(0, 0, [](HMONITOR m, HDC, LPRECT, LPARAM l) -> BOOL { ((vector<HMONITOR>*)l)->push_back(m); return 1; }, (LPARAM)&ms);
+    for (HMONITOR m : ms) {
+        MONITORINFOEXW mi; mi.cbSize = sizeof mi; if (!GetMonitorInfoW(m, &mi)) continue; wstring dev = mi.szDevice; auto it = make_shared<Item>(); it->group = G::Screen; it->name = screenName(mi.szDevice); if (it->name.empty()) it->name = L"Pantalla";
+        DEVMODEW now = mode(dev), t = {}; t.dmSize = sizeof t; it->info(L"Resolución", fmt(L"%lu × %lu", now.dmPelsWidth, now.dmPelsHeight)); std::set<int> hz{(int)now.dmDisplayFrequency};
+        for (int i = 0; EnumDisplaySettingsW(dev.c_str(), i, &t); i++) { int f = t.dmDisplayFrequency; if (t.dmPelsWidth == now.dmPelsWidth && t.dmPelsHeight == now.dmPelsHeight && t.dmBitsPerPel == now.dmBitsPerPel && f != 59 && f != 119 && f != 143) hz.insert(f); }
+        while (hz.size() > 5) hz.erase(*hz.begin() == (int)now.dmDisplayFrequency ? std::next(hz.begin()) : hz.begin());
+        auto c = it->add(L"Frecuencia", Kind::Choice); c->unit = L" Hz"; c->confirm = true; c->opts.assign(hz.begin(), hz.end()); c->read = [dev] { return Val{(int)mode(dev).dmDisplayFrequency, L""}; }; c->write = [dev](int v) { setHz(dev, v, 0); }; c->keep = [dev] { setHz(dev, mode(dev).dmDisplayFrequency, CDS_UPDATEREGISTRY); };
+        DWORD n = 0; if (GetNumberOfPhysicalMonitorsFromHMONITOR(m, &n) && n) {
+            vector<PHYSICAL_MONITOR> ps(n); if (GetPhysicalMonitorsFromHMONITOR(m, n, ps.data())) {
+                for (DWORD i = 1; i < n; i++) DestroyPhysicalMonitor(ps[i].hPhysicalMonitor); shared_ptr<void> h(ps[0].hPhysicalMonitor, [](void* x) { DestroyPhysicalMonitor(x); }); DWORD v, mx;
+                static const struct { BYTE code; const wchar_t* n; bool adv; } T[] = {{0x10, L"Brillo", 0}, {0x12, L"Contraste", 0}, {0x8A, L"Intensidad de color", 0}, {0x90, L"Tono", 0}, {0x62, L"Volumen del monitor", 1}, {0x87, L"Nitidez", 1}, {0x16, L"Rojo", 0}, {0x18, L"Verde", 0}, {0x1A, L"Azul", 0}};
+                bool ok = vcp(h.get(), 0x10, v, mx); for (int k = 0; k < 4 && !ok; k++) { Sleep(600); ok = vcp(h.get(), 0x10, v, mx); }   // tras cambiar de frecuencia tarda un par de segundos
+                if (!ok) it->note = L"Este monitor no permite ajustes desde el PC. Revisa que DDC/CI esté activado en su menú.";
+                else {
+                bool asked = screenCaps(it->name).empty(); std::string cp = caps(h.get(), it->name); if (asked) for (int k = 0; k < 8 && !(Sleep(150), vcp(h.get(), 0x10, v, mx)); k++) {} bool zowie = cp.find("model(XL2411") != std::string::npos; size_t md = cp.find("model("); if (md != std::string::npos) { std::string s = cp.substr(md + 6, cp.find(')', md) - md - 6); if (!s.empty() && !has(it->name, wstring(s.begin(), s.end()).c_str())) it->info(L"Modelo", wstring(s.begin(), s.end())); }
+                auto pick = [&](const wchar_t* name, BYTE code, const vector<std::pair<int, wstring>>& names) {   // un ajuste con opciones cerradas; cambiarlo mueve otros, por eso se vuelve a leer todo
+                    auto ok = allowed(cp, code); auto c = make_shared<Ctl>(); c->name = name; c->kind = Kind::Choice; for (auto& n : names) if (std::find(ok.begin(), ok.end(), n.first) != ok.end()) c->opts.push_back(n.first), c->names.push_back(n.second); DWORD a, b; if (c->opts.size() < 2 || (!vcp(h.get(), code, a, b) && !(Sleep(300), vcp(h.get(), code, a, b)))) return; std::weak_ptr<Item> w = it;
+                    c->read = [=] { DWORD a, b; if (!vcp(h.get(), code, a, b)) throw Err{L"El monitor no respondió"}; return Val{(int)(a & 0xFF), L""}; }; c->write = [=](int x) { if (!SetVCPFeature(h.get(), code, x)) throw Err{L"El monitor no aceptó el cambio"}; bool done = false; for (int k = 0; k < 25 && !done; k++) { Sleep(k ? 180 : 60); DWORD a, t; done = GetVCPFeatureAndVCPFeatureReply(h.get(), code, 0, &a, &t) && (int)(a & 0xFF) == x; } if (!done) throw Err{L"El monitor no aceptó el cambio"}; if (auto i = w.lock()) post([i] { readItem(i); }); };   it->ctls.push_back(c);   // al cambiar de modo deja de responder un par de segundos
+                };
+                if (zowie) pick(L"Modo de imagen", 0xDC, {{0x15, L"FPS 1"}, {0x16, L"FPS 2"}, {0x17, L"RTS"}, {0x00, L"Estándar"}, {0x0C, L"sRGB"}, {0x03, L"Película"}, {0x0B, L"Foto"}, {0x0E, L"Eco"}, {0x18, L"Gamer 1"}, {0x19, L"Gamer 2"}, {0x1A, L"Gamer 3"}});   // códigos de ddccontrol-db para este modelo
+                pick(L"Temperatura", 0x14, {{4, L"Cálida"}, {5, L"Normal"}, {6, L"7500 K"}, {7, L"8200 K"}, {8, L"Fría"}, {11, L"A medida"}}); pick(L"Gamma", 0x72, {{0x50, L"1,8"}, {0x64, L"2,0"}, {0x78, L"2,2"}, {0x8C, L"2,4"}, {0xA0, L"2,6"}});
+                for (auto& k : T) {
+                    if (!cp.empty() && allowed(cp, k.code).empty()) continue;
+                    if (!vcp(h.get(), k.code, v, mx) || !mx || mx > 1000) continue; BYTE code = k.code; auto c = it->add(k.n, Kind::Range); c->max = mx; c->adv = k.adv; if (zowie && code == 0x87) c->min = 1; if (code == 0x10) c->unit = L" %";
+                    c->read = [=] { DWORD a, b; if (!vcp(h.get(), code, a, b)) throw Err{L"El monitor no respondió"}; return Val{(int)a, L""}; }; c->write = [=](int x) { if (!SetVCPFeature(h.get(), code, x)) throw Err{L"El monitor no aceptó el cambio"}; Sleep(60); };
+                } }
+            }
+        }
+        r.push_back(it);
+    }
+}
+
+// ---------- Ratones Logitech inalámbricos (protocolo HID++ 2.0) y teclado Wooting ----------
+struct Link {
+    HANDLE h, ev = CreateEventW(0, 1, 0, 0); BYTE idx = 1; explicit Link(HANDLE x) : h(x) {} ~Link() { CloseHandle(h); CloseHandle(ev); } typedef std::array<BYTE, 16> B;
+    bool io(bool wr, BYTE* b, DWORD& n, DWORD ms) { OVERLAPPED o = {}; o.hEvent = ev; ResetEvent(ev); BOOL ok = wr ? WriteFile(h, b, 20, 0, &o) : ReadFile(h, b, 20, 0, &o); if (!ok && GetLastError() != ERROR_IO_PENDING) return false; if (WaitForSingleObject(ev, ms)) { CancelIoEx(h, &o); GetOverlappedResult(h, &o, &n, 1); return false; } return GetOverlappedResult(h, &o, &n, 0); }
+    bool ask(BYTE feat, BYTE fn, std::initializer_list<BYTE> a, B& out) {
+        BYTE qy[20] = {0x11, idx, feat, (BYTE)(fn << 4 | 0xA)}, rb[20]; std::copy(a.begin(), a.end(), qy + 4); DWORD n; if (!io(true, qy, n, 500)) return false; ULONGLONG end = GetTickCount64() + 500;
+        for (ULONGLONG t; (t = GetTickCount64()) < end;) { if (!io(false, rb, n, end - t)) return false; if (n < 20 || rb[1] != idx) continue; if (rb[2] == 0xFF && rb[3] == qy[2] && rb[4] == qy[3]) throw Err{L"El ratón rechazó la orden"}; if (rb[2] == qy[2] && rb[3] == qy[3]) { std::copy(rb + 4, rb + 20, out.begin()); return true; } }
+        return false;
+    }
+    B must(BYTE f, BYTE fn, std::initializer_list<BYTE> a) { B o; if (!ask(f, fn, a, o)) throw Err{L"El ratón no respondió; puede estar en reposo"}; return o; }
+    BYTE feat(int id) { B o; try { return ask(0, 0, {(BYTE)(id >> 8), (BYTE)id}, o) ? o[0] : 0; } catch (Err&) { return 0; } }
+};
+static int W(const Link::B& b, int i) { return b[i] << 8 | b[i + 1]; }
+static ItemP mouse(shared_ptr<Link> k) {
+    auto it = make_shared<Item>(); it->group = G::Mouse; it->name = L"Ratón Logitech"; BYTE f;
+    if ((f = k->feat(5))) { int len = k->must(f, 0, {})[0]; wstring s; while ((int)s.size() < len) { auto o = k->must(f, 1, {(BYTE)s.size()}); for (int i = 0; i < 16 && (int)s.size() < len; i++) s += (wchar_t)o[i]; } if (!s.empty()) it->name = has(s, L"pro x 2") && !has(s, L"dex") && !has(s, L"superstrike") ? L"G Pro X Superlight 2" : s.c_str(); if (k->must(f, 2, {})[0] == 0) it->group = G::Keyboard; }
+    if ((f = k->feat(0x1004))) it->info(L"Batería", L"")->read = [=] { auto o = k->must(f, 1, {}); return Val{o[0], fmt(L"%d %%%ls", o[0], o[2] == 1 || o[2] == 2 ? L", cargando" : o[2] == 3 ? L", completa" : L"")}; };
+    if ((f = k->feat(0x2201))) {
+        auto o = k->must(f, 1, {0}); int mn = 0, mx = 0, st = 50; for (int i = 1; i < 14; i += 2) { int v = W(o, i); if (!v) break; if (v > 0xE000) st = v - 0xE000; else { if (!mn) mn = v; mx = max(mx, v); } }
+        auto c = it->add(L"Sensibilidad", Kind::Range); c->unit = L" DPI"; c->min = mn; c->max = mx; c->step = max(50, st); c->def = W(k->must(f, 2, {0}), 3); c->read = [=] { return Val{W(k->must(f, 2, {0}), 1), L""}; }; c->write = [=](int v) { k->must(f, 3, {0, (BYTE)(v >> 8), (BYTE)v}); };
+    } else if ((f = k->feat(0x2202))) it->info(L"Sensibilidad", L"")->read = [=] { int v = W(k->must(f, 5, {0}), 1); return Val{v, fmt(L"%d DPI", v)}; };
+    if ((f = k->feat(0x8061))) it->info(L"Tasa de sondeo", L"")->read = [=] { int v = k->must(f, 2, {})[0]; return Val{v, v < 7 ? fmt(L"%d Hz", 125 << v) : L"?"}; };
+    else if ((f = k->feat(0x8060))) it->info(L"Tasa de sondeo", L"")->read = [=] { int v = max(1, (int)k->must(f, 1, {})[0]); return Val{v, fmt(L"%d Hz", 1000 / v)}; };
+    return it;
+}
+// ---------- ROG Cetra True Wireless SpeedNova ----------
+// Órdenes documentadas por PavelLizunov/omarchy-rog-cetra-control (licencia MIT). Solo se usan las que sus autores comprobaron con el aparato.
+struct Ear {
+    HANDLE h, ev = CreateEventW(0, 1, 0, 0); int here = 0, light = -1; explicit Ear(HANDLE x) : h(x) {} ~Ear() { CloseHandle(h); CloseHandle(ev); }
+    bool io(bool wr, BYTE* b, DWORD ms) { OVERLAPPED o = {}; o.hEvent = ev; DWORD n; ResetEvent(ev); BOOL ok = wr ? WriteFile(h, b, 64, 0, &o) : ReadFile(h, b, 64, 0, &o); if (!ok && GetLastError() != ERROR_IO_PENDING) return false; if (WaitForSingleObject(ev, ms)) { CancelIoEx(h, &o); GetOverlappedResult(h, &o, &n, 1); return false; } return GetOverlappedResult(h, &o, &n, 0); }
+    vector<BYTE> ask(BYTE what) { vector<BYTE> r(64); for (int k = 0; k < 2; k++) { BYTE q[64] = {0xCC, 0x12, what}; HidD_FlushQueue(h); if (!io(true, q, 300)) continue; ULONGLONG end = GetTickCount64() + 250; for (ULONGLONG t; (t = GetTickCount64()) < end;) { if (!io(false, r.data(), end - t)) break; if (r[0] == 0xCC && r[1] == 0x12 && r[2] == what) return r; } } throw Err{L"Los audífonos no respondieron"}; }
+    void out(std::initializer_list<BYTE> a) { BYTE b[64] = {}; std::copy(a.begin(), a.end(), b); if (!HidD_SetOutputReport(h, b, 64)) throw Err{L"Los audífonos no aceptaron el cambio"}; }
+    void need() { here = ask(1)[5]; if (!here) throw Err{L"Saca los audífonos del estuche"}; }
+};
+static ItemP ear(HANDLE h) {
+    auto k = make_shared<Ear>(h); auto it = make_shared<Item>(); it->group = G::Ear; it->name = L"ROG Cetra SpeedNova";
+    it->info(L"Estado", L"")->read = [k] { k->here = k->ask(1)[5]; return Val{k->here, k->here ? L"Puestos en marcha" : L"Guardados o apagados"}; };   // va primero: los demás dependen de él
+    it->info(L"Batería", L"")->read = [k] { if (!k->here) return Val{-1, L"Sin leer"}; auto r = k->ask(7); int a = r[6] <= 100 ? r[6] : -1, b = r[7] <= 100 ? r[7] : -1; if (a < 0 && b < 0) return Val{-1, L"Sin leer"}; return Val{a < 0 ? b : b < 0 ? a : min(a, b), a < 0 ? fmt(L"Derecho %d %%", b) : b < 0 ? fmt(L"Izquierdo %d %%", a) : a == b ? fmt(L"Batería %d %%", a) : fmt(L"Izquierdo %d %%, derecho %d %%", a, b)}; };
+    it->info(L"Estuche", L"")->read = [k] { if (!k->here) return Val{-1, L"Sin leer"}; int c = k->ask(7)[8]; return c > 100 ? Val{-1, L"Sin leer"} : Val{c, fmt(L"Estuche %d %%", c)}; };
+    auto add = [&](const wchar_t* n, BYTE rd, BYTE wr, vector<wstring> names, int first, bool adv) { auto c = it->add(n, names.empty() ? Kind::Toggle : Kind::Choice); c->names = names; c->adv = adv; for (int i = 0; i < (int)names.size(); i++) c->opts.push_back(first + i); c->read = [k, rd] { return k->here ? Val{k->ask(rd)[5], L""} : Val{0, L""}; }; c->write = [k, wr](int v) { k->need(); k->out({0xCC, 0x41, wr, 0, 0, (BYTE)v}); }; };
+    add(L"Ruido exterior", 0x25, 0x08, {L"Normal", L"Cancelar", L"Ambiente"}, 0, false); add(L"Cancelación adaptable", 0x2C, 0x0D, {}, 0, false); add(L"Fuerza", 0x2B, 0x0C, {L"Baja", L"Media", L"Alta"}, 1, false);
+    add(L"Avisos", 0x28, 0x0A, {L"Pitidos", L"Inglés", L"Chino"}, 0, true); add(L"Detectar si los llevas puestos", 0x26, 0x09, {}, 0, true);
+    auto c = it->add(L"Luz", Kind::Choice); c->read = [k] { return Val{k->light, L""}; };   // el aparato no dice qué luz tiene: se recuerda la última que elegiste
+    c->write = [k](int v) { k->need(); BYTE fx = v >> 24 & 7, r = v >> 16, g = v >> 8, b = v; if (!fx) fx = 1, r = g = b = 0; for (BYTE z : {1, 0}) k->out({0xCC, 0x51, 0x28, 0, 0, z, fx, r, g, b}); k->out({0xCC, 0x50, 0x55}); k->out({0xCC, 0x50, 0x55}); k->light = v; };
+    return it;
+}
+wstring hidName(const wstring& p) { HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return L""; wchar_t n[127] = L""; HidD_GetProductString(h, n, sizeof n - 2); CloseHandle(h); wstring s = n; while (!s.empty() && s.back() <= L' ') s.pop_back(); return s; }
+static void plainHid(const vector<wstring>& ps, const vector<wstring>& done, vector<ItemP>& r) {   // ratones y teclados de cualquier marca: solo se leen su nombre y su tipo
+    struct F { wstring id, path; int mouse = 99, key = 99; bool bt; }; vector<F> l;
+    for (auto& p : ps) {
+        wstring id = usbId(p); if (id.empty() || id.find(L"31e3") == 0 || std::find(done.begin(), done.end(), id) != done.end()) continue; HANDLE h = CreateFileW(p.c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) continue;
+        PHIDP_PREPARSED_DATA pp; HIDP_CAPS c = {}; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &c); HidD_FreePreparsedData(pp); } CloseHandle(h); if (c.UsagePage != 1 || (c.Usage != 2 && c.Usage != 6)) continue;
+        F* f = 0; for (auto& x : l) if (x.id == id) f = &x; if (!f) { l.push_back({id, p}); f = &l.back(); f->bt = p.find(L"vid&") != wstring::npos; } size_t m = p.find(L"mi_"); int mi = m == wstring::npos ? 0 : wcstol(p.c_str() + m + 3, 0, 16); int& q = c.Usage == 2 ? f->mouse : f->key; q = min(q, mi);
+    }
+    for (auto& f : l) {
+        wstring n = hidName(f.path); auto m = model(L"rt", n, f.id); if (has(n, L"virtual") || (!m && (model(L"amc", n, f.id) || has(n, L"headset") || has(n, L"headphone") || has(n, L"microphone") || has(n, L"audio") || has(n, L"camera")))) continue;   // la rueda de volumen de unos auriculares también dice ser un teclado
+        bool rat = m ? m->kind == L'r' : has(n, L"mouse") ? true : has(n, L"keyboard") || has(n, L"teclado") ? false : f.mouse <= f.key; auto it = make_shared<Item>(); it->group = rat ? G::Mouse : G::Keyboard; it->usb = f.id; bool rx = has(n, L"receiver") || has(n, L"dongle") || has(n, L"2.4g");
+        it->name = n.empty() || rx ? rat ? L"Ratón" : L"Teclado" : n; it->info(L"Conexión", f.bt ? L"Bluetooth" : rx || has(n, L"wireless") || has(n, L"lightspeed") ? L"Inalámbrica" : L"USB"); r.push_back(it);
+    }
+}
+// Puntero: ajustes de Windows, iguales para cualquier ratón
+static void pointer(const ItemP& it) {
+    auto sp = [](UINT a, UINT b, void* p) { if (!SystemParametersInfoW(a, b, p, SPIF_UPDATEINIFILE | SPIF_SENDCHANGE)) throw Err{L"Windows no aceptó el cambio"}; };
+    auto c = it->add(L"Velocidad del puntero", Kind::Range); c->min = 1; c->max = 20; c->def = 10; c->read = [] { int v = 10; SystemParametersInfoW(SPI_GETMOUSESPEED, 0, &v, 0); return Val{v, L""}; }; c->write = [sp](int v) { sp(SPI_SETMOUSESPEED, 0, (void*)(INT_PTR)v); };
+    c = it->add(L"Aceleración", Kind::Toggle); c->read = [] { int m[3] = {}; SystemParametersInfoW(SPI_GETMOUSE, 0, m, 0); return Val{m[2] ? 1 : 0, L""}; }; c->write = [sp](int v) { int m[3] = {v ? 6 : 0, v ? 10 : 0, v}; sp(SPI_SETMOUSE, 0, m); };
+    c = it->add(L"Líneas por giro de rueda", Kind::Range); c->min = 1; c->max = 15; c->def = 3; c->read = [] { UINT v = 3; SystemParametersInfoW(SPI_GETWHEELSCROLLLINES, 0, &v, 0); return Val{(int)min(v, 15u), L""}; }; c->write = [sp](int v) { sp(SPI_SETWHEELSCROLLLINES, v, 0); };
+    c = it->add(L"Tiempo de doble clic", Kind::Range); c->min = 200; c->max = 900; c->step = 50; c->def = 500; c->unit = L" ms"; c->read = [] { return Val{(int)GetDoubleClickTime(), L""}; }; c->write = [sp](int v) { sp(SPI_SETDOUBLECLICKTIME, v, 0); };
+    c = it->add(L"Botones para zurdos", Kind::Toggle); c->def = 0; c->read = [] { return Val{GetSystemMetrics(SM_SWAPBUTTON) ? 1 : 0, L""}; }; c->write = [sp](int v) { sp(SPI_SETMOUSEBUTTONSWAP, v, 0); };
+}
+vector<wstring> hidPaths() {
+    GUID g; HidD_GetHidGuid(&g); HDEVINFO s = SetupDiGetClassDevsW(&g, 0, 0, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE); SP_DEVICE_INTERFACE_DATA d; d.cbSize = sizeof d; vector<wstring> ps;
+    for (DWORD i = 0; SetupDiEnumDeviceInterfaces(s, 0, &g, i, &d); i++) { DWORD n = 0; SetupDiGetDeviceInterfaceDetailW(s, &d, 0, 0, &n, 0); vector<BYTE> b(n); auto x = (SP_DEVICE_INTERFACE_DETAIL_DATA_W*)b.data(); x->cbSize = sizeof *x; if (SetupDiGetDeviceInterfaceDetailW(s, &d, x, n, 0, 0)) ps.push_back(low(x->DevicePath)); }
+    SetupDiDestroyDeviceInfoList(s); return ps;
+}
+static void scanHid(vector<ItemP>& r) {
+    auto ps = hidPaths(); bool woot = false; vector<wstring> done;
+    for (auto& p : ps) {
+        if (p.find(L"vid_31e3") != wstring::npos && !woot) { woot = true; auto it = make_shared<Item>(); it->group = G::Keyboard; it->name = p.find(L"pid_1232") != wstring::npos ? L"Wooting Two HE" : hidName(p); if (it->name.empty()) it->name = L"Teclado Wooting"; it->note = L"Este modelo se ajusta en Wootility, la app de Wooting."; it->info(L"Conexión", L"USB"); wstring live, name = it->name;
+            for (auto& q : ps) if (q.find(L"vid_31e3") != wstring::npos) {   // un canal para ajustes y otro para el recorrido
+                HANDLE h = CreateFileW(q.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h == INVALID_HANDLE_VALUE) h = CreateFileW(q.c_str(), GENERIC_READ, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h == INVALID_HANDLE_VALUE) continue;
+                PHIDP_PREPARSED_DATA pp; HIDP_CAPS c = {}; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &c); HidD_FreePreparsedData(pp); }
+                if (c.UsagePage == 0xFF55 && c.InputReportByteLength == 2047) { try { it = wooting(h, name); auto at = q.find(L"pid_"); int pid = wcstol(q.substr(at + 4, 4).c_str(), 0, 16) >> 8; it->cells->wide = pid == 0x12 ? 22.5f : pid == 0x11 || pid == 0x14 ? 18.25f : 15; } catch (...) { it->note = L"El teclado no respondió. Cierra Wootility si está abierta y pulsa Buscar aparatos en Ajustes."; } } else { if (c.UsagePage == 0xFF54 && c.InputReportByteLength == 49) live = q; CloseHandle(h); }
+            } it->id = live; it->hid = usbId(p); r.push_back(it); }
+        if (p.find(L"vid_0b05&pid_1ad3") != wstring::npos && p.find(L"col04") != wstring::npos) { HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h != INVALID_HANDLE_VALUE) r.push_back(ear(h)), r.back()->hid = usbId(p); continue; }
+        if (p.find(L"vid_046d") == wstring::npos) continue; HANDLE h = CreateFileW(p.c_str(), GENERIC_READ | GENERIC_WRITE, 3, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0); if (h == INVALID_HANDLE_VALUE) continue;
+        PHIDP_PREPARSED_DATA pp; HIDP_CAPS c = {}; if (HidD_GetPreparsedData(h, &pp)) { HidP_GetCaps(pp, &c); HidD_FreePreparsedData(pp); } if (c.UsagePage < 0xFF00 || c.InputReportByteLength != 20 || c.OutputReportByteLength != 20) { CloseHandle(h); continue; }
+        auto k = make_shared<Link>(h); bool any = false; for (BYTE ix : {1, 0xFF}) { k->idx = ix; Link::B o; try { if (k->ask(0, 1, {0, 0, 0x5A}, o) && o[0] >= 2) { any = true; break; } } catch (Err&) {} }
+        ItemP it; if (any) try { it = mouse(k); } catch (Err&) {}
+        if (!it) { it = make_shared<Item>(); it->group = G::Mouse; it->name = p.find(L"pid_c54d") != wstring::npos ? L"G Pro X Superlight 2" : L"Ratón Logitech"; it->note = L"No responde. Enciéndelo o muévelo y aquí aparecerán su batería y sus ajustes."; it->info(L"Receptor", L"Conectado")->read = [k] { for (BYTE ix : {1, 0xFF}) { k->idx = ix; Link::B o; try { if (k->ask(0, 1, {0, 0, 0x5A}, o) && o[0] >= 2) return Val{1, L""}; } catch (Err&) {} } return Val{0, L""}; }; }
+        done.push_back(it->hid = usbId(p)); r.push_back(it);
+    }
+    plainHid(ps, done, r); profiles(ps, r); for (auto& i : r) { if (i->group == G::Mouse) pointer(i); if (i->group == G::Keyboard) typing(i); }
+}
+
+// ---------- Equipo ----------
+// Gráfica: se pregunta al núcleo de Windows, como el Administrador de tareas. La biblioteca de NVIDIA ocupaba 20 MB.
+struct KAdapter { UINT h; LUID luid; ULONG sources; BOOL precise; }; struct KEnum { ULONG n; KAdapter* a; }; struct KQuery { UINT h; int type; void* data; UINT size; };
+struct KPerf { ULONG index; ULONGLONG memHz, maxMemHz, maxMemOc, memBand, pcieBand; ULONG rpm, power, temp; UCHAR over; };   // potencia y temperatura en décimas
+struct KNames { wchar_t adapter[MAX_PATH], bios[MAX_PATH], dac[MAX_PATH], chip[MAX_PATH]; }; struct KSeg { ULONGLONG video, system, shared; }; struct KLuid { LUID luid; UINT h; }; struct KClose { UINT h; };
+template <class F> static F gdi(const char* n) { return (F)(void*)GetProcAddress(GetModuleHandleW(L"gdi32.dll"), n); }
+static bool ask(UINT h, int type, void* d, UINT size) { static auto f = gdi<LONG(WINAPI*)(KQuery*)>("D3DKMTQueryAdapterInfo"); KQuery k = {h, type, d, size}; return f && f(&k) >= 0; }
+static KPerf perf(LUID id) {
+    static auto o = gdi<LONG(WINAPI*)(KLuid*)>("D3DKMTOpenAdapterFromLuid"); static auto c = gdi<LONG(WINAPI*)(KClose*)>("D3DKMTCloseAdapter"); KLuid k = {id, 0}; KPerf p = {}; bool ok = false;
+    if (o && c && o(&k) >= 0) { ok = ask(k.h, 62, &p, sizeof p); KClose z = {k.h}; c(&z); } if (!ok || !p.temp) throw Err{L"La gráfica no respondió"}; return p;
+}
+static void scanPc(vector<ItemP>& r) {
+    KAdapter ad[16]; KEnum en = {16, ad}; auto list = gdi<LONG(WINAPI*)(KEnum*)>("D3DKMTEnumAdapters2"); auto shut = gdi<LONG(WINAPI*)(KClose*)>("D3DKMTCloseAdapter");
+    if (list && shut && list(&en) >= 0) for (ULONG i = 0; i < en.n; i++) {
+        static KNames n; KSeg sg = {}; LUID id = ad[i].luid; memset(&n, 0, sizeof n); bool ok = ask(ad[i].h, 8, &n, sizeof n); ask(ad[i].h, 3, &sg, sizeof sg); KClose z = {ad[i].h}; shut(&z); if (!ok || !n.adapter[0] || has(n.adapter, L"Microsoft") || sg.video < (128 << 20)) continue;
+        auto it = make_shared<Item>(); it->group = G::Gpu; it->name = n.adapter; if (it->name.find(L"NVIDIA GeForce ") == 0) it->name = it->name.substr(15);
+        try { perf(id); it->info(L"Temperatura", L"")->read = [id] { int v = perf(id).temp / 10; return Val{v, fmt(L"%d °C", v)}; }; it->info(L"Ventilador", L"")->read = [id] { int v = perf(id).rpm; return Val{v, v ? fmt(L"%d rpm", v) : L"Parado"}; };
+            it->info(L"Consumo", L"")->read = [id] { int v = perf(id).power / 10; return Val{v, fmt(L"%d %% de su máximo", v)}; }; } catch (Err&) {}
+        it->info(L"Memoria", fmt(L"%.0f GB", sg.video / 1073741824.0)); wchar_t dv[64] = L""; HDEVINFO s = SetupDiGetClassDevsW(0, L"PCI", 0, DIGCF_ALLCLASSES | DIGCF_PRESENT); SP_DEVINFO_DATA d; d.cbSize = sizeof d;
+        for (DWORD k = 0; SetupDiEnumDeviceInfo(s, k, &d); k++) { wchar_t t[256] = L""; SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_DEVICEDESC, 0, (BYTE*)t, sizeof t, 0); if (wcscmp(t, n.adapter)) continue; HKEY r = SetupDiOpenDevRegKey(s, &d, DICS_FLAG_GLOBAL, 0, DIREG_DRV, KEY_READ); DWORD z = sizeof dv; if (r != INVALID_HANDLE_VALUE) { RegQueryValueExW(r, L"DriverVersion", 0, 0, (BYTE*)dv, &z); RegCloseKey(r); } }
+        SetupDiDestroyDeviceInfoList(s); wstring v = dv; if (has(n.adapter, L"NVIDIA") && v.size() > 6) { wstring q; for (wchar_t x : v) if (x != L'.') q += x; q = q.substr(q.size() - 5); v = q.substr(0, 3) + L"." + q.substr(3); } if (!v.empty()) it->info(L"Driver", v); r.push_back(it);
+    }
+    auto it = make_shared<Item>(); it->group = G::Disk; it->name = L"Discos";
+    for (int i = 0; i < 16; i++) {
+        HANDLE h = CreateFileW(fmt(L"\\\\.\\PhysicalDrive%d", i).c_str(), 0, 3, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) continue; STORAGE_PROPERTY_QUERY pq = {}; pq.PropertyId = StorageDeviceProperty; BYTE b[4096] = {}; DWORD n; wstring name = L"Disco", t;
+        if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, &pq, sizeof pq, b, sizeof b, &n, 0)) { auto x = (STORAGE_DEVICE_DESCRIPTOR*)b; if (x->ProductIdOffset) { const char* c = (char*)b + x->ProductIdOffset; name.assign(c, c + strlen(c)); while (!name.empty() && name.back() == ' ') name.pop_back(); } }
+        BYTE gb[256]; if (DeviceIoControl(h, IOCTL_DISK_GET_DRIVE_GEOMETRY_EX, 0, 0, gb, sizeof gb, &n, 0)) t = fmt(L"%lld GB", ((DISK_GEOMETRY_EX*)gb)->DiskSize.QuadPart / 1000000000);
+        // Salud NVMe: el propio disco dice cuánto se ha gastado y si tiene avisos
+        memset(b, 0, sizeof b); auto pqs = (STORAGE_PROPERTY_QUERY*)b; pqs->PropertyId = (STORAGE_PROPERTY_ID)50; auto ps = (STORAGE_PROTOCOL_SPECIFIC_DATA*)pqs->AdditionalParameters; ps->ProtocolType = ProtocolTypeNvme; ps->DataType = NVMeDataTypeLogPage; ps->ProtocolDataRequestValue = 2; ps->ProtocolDataOffset = sizeof *ps; ps->ProtocolDataLength = 512;
+        if (DeviceIoControl(h, IOCTL_STORAGE_QUERY_PROPERTY, b, sizeof b, b, sizeof b, &n, 0)) { auto pd = &((STORAGE_PROTOCOL_DATA_DESCRIPTOR*)b)->ProtocolSpecificData; BYTE* l = (BYTE*)pd + pd->ProtocolDataOffset; if (pd->ProtocolDataLength >= 512) t += l[0] ? wstring(L", revisar") : fmt(L", %d %% de vida", max(0, 100 - l[5])); }
+        CloseHandle(h); it->info(name, t);
+    }
+    if (!it->ctls.empty()) r.push_back(it);
+    it = make_shared<Item>(); it->group = G::Net; it->name = L"Red"; MIB_IF_TABLE2* tb; if (!GetIfTable2(&tb)) { for (ULONG i = 0; i < tb->NumEntries; i++) { auto& e = tb->Table[i]; if (e.InterfaceAndOperStatusFlags.ConnectorPresent && e.InterfaceAndOperStatusFlags.HardwareInterface && !e.InterfaceAndOperStatusFlags.FilterInterface && e.OperStatus == IfOperStatusUp) it->info(e.Description, fmt(L"%llu Mbps", e.TransmitLinkSpeed / 1000000)); } FreeMibTable(tb); } if (!it->ctls.empty()) r.push_back(it);
+    it = make_shared<Item>(); it->group = G::Warn; it->name = L"Avisos"; HDEVINFO s = SetupDiGetClassDevsW(0, 0, 0, DIGCF_ALLCLASSES | DIGCF_PRESENT); SP_DEVINFO_DATA d; d.cbSize = sizeof d;
+    for (DWORD i = 0; SetupDiEnumDeviceInfo(s, i, &d); i++) { ULONG st = 0, pr = 0; if (CM_Get_DevNode_Status(&st, &pr, d.DevInst, 0) || !pr) continue; wchar_t n[256] = L"Aparato sin nombre"; if (!SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_FRIENDLYNAME, 0, (BYTE*)n, sizeof n, 0)) SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_DEVICEDESC, 0, (BYTE*)n, sizeof n, 0); it->info(n, fmt(L"Sin driver o con fallo (código %lu)", pr)); }
+    SetupDiDestroyDeviceInfoList(s); if (!it->ctls.empty()) r.push_back(it);
+}
+wstring yetiProblem() {                            // Windows ve el USB del Yeti pero su driver falló
+    wstring r; HDEVINFO s = SetupDiGetClassDevsW(0, L"USB", 0, DIGCF_ALLCLASSES | DIGCF_PRESENT); SP_DEVINFO_DATA d; d.cbSize = sizeof d; wchar_t id[300];
+    for (DWORD i = 0; SetupDiEnumDeviceInfo(s, i, &d); i++) if (SetupDiGetDeviceInstanceIdW(s, &d, id, 300, 0) && has(id, L"vid_b58e")) { ULONG st = 0, pr = 0; if (!CM_Get_DevNode_Status(&st, &pr, d.DevInst, 0) && pr) r = fmt(L"%lu", pr); }
+    SetupDiDestroyDeviceInfoList(s); return r;
+}
+vector<ItemP> scan(bool audioOnly) {
+    vector<ItemP> r; void (*f[])(vector<ItemP>&) = {scanAudio, scanCam, scanScreens, scanHid, scanPc}; for (int i = 0; i < (audioOnly ? 1 : 5); i++) try { f[i](r); } catch (...) {}
+    for (auto& i : r) for (auto& c : i->ctls) if (c->read) try { Val v = c->read(); c->val = v.v; if (!v.text.empty()) c->text = v.text; } catch (Err& e) { c->err = e.msg; }
+    return r;
+}

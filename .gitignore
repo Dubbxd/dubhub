@@ -1,0 +1,12 @@
+Dubhub.exe
+Prueba.exe
+filtro/
+*.o
+
+# Ajustes personales y fotos de cada quien
+config.txt
+teclado-original.*
+catalogo/
+mis-dispositivos/
+
+__pycache__/

@@ -1,0 +1,72 @@
+<p align="center"><img src="docs/banner-en.jpg" alt="dubhub. Your whole setup. One hub." width="100%"></p>
+
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a></p>
+
+**Dubhub** is a small, native Windows app that detects your microphone, headset, camera, monitor, mouse and keyboard, and lets you adjust them from one place. It lives in the system tray. No account and no browser engine.
+
+> **Early version.** The interface is in Spanish only for now; [an English translation is welcome](CONTRIBUTING.md). Read [Safety](#safety) before turning on the voice filter.
+
+<p align="center"><img src="docs/captura.png" alt="Dubhub home screen" width="820"></p>
+
+<p align="center"><img src="docs/microfono.png" alt="Microphone screen" width="405"> <img src="docs/teclado.png" alt="Keyboard screen" width="405"></p>
+
+## What it does
+
+- **Microphone:** level, mute, voice profiles, equalizer and AI noise reduction ([RNNoise](https://github.com/xiph/rnnoise)), all processed on your PC.
+- **Sound:** volume per device and per app, a "you are muted" warning and push to talk.
+- **Camera:** brightness, contrast and other controls your camera offers, with a live preview.
+- **Monitor:** brightness, contrast, input and refresh rate through DDC/CI, plus a day/night schedule.
+- **Mouse and keyboard:** settings for some Logitech and Wooting models; Windows typing speed for any keyboard.
+- **Automatic modes:** switches profile when you open a game, Discord or OBS.
+
+## Supported devices
+
+Anything that uses standard Windows audio, camera or DDC/CI controls works to some degree. These have extra support:
+
+| Device | What is supported | Status |
+|---|---|---|
+| Blue Yeti | Level, mute, voice filter | Tested |
+| Game Factor WG400 camera | Image controls and preview | Tested |
+| ZOWIE XL monitor | DDC/CI controls | Tested |
+| ROG Cetra SpeedNova | Battery, modes and lighting | Needs more testing |
+| Wooting Two HE | Actuation, rapid trigger and lighting | Needs more testing |
+| Logitech G Pro X Superlight 2 | DPI and polling rate | Needs more testing |
+| SteelSeries Arctis Nova 5, HyperX Cloud III S | Battery (read-only) | Untested |
+
+**Add your own device:** its features are one small text file, with no code to compile. Dubhub opens only the file of what you have connected. [How to write one](docs/DISPOSITIVOS.md#english).
+
+It also recognizes the names of more than 250 popular models. Being recognized does not mean having extra controls.
+
+## Build it
+
+You need Windows 10 or 11 (64-bit) and [MinGW-w64](https://winlibs.com/) (g++) in your `PATH`.
+
+```powershell
+.\compilar.cmd
+.\probar.cmd
+```
+
+The first command creates `Dubhub.exe` and `filtro\DubhuvFiltro.dll`. The second runs the voice engine and filter tests. Keep the `filtro` folder next to the program.
+
+## Safety
+
+- **The voice filter is optional and off by default.** To let Discord or OBS hear your processed voice, it installs an audio component inside Windows. It asks for administrator permission.
+- **The filter is not signed.** For Windows to load it, Dubhub turns off protected audio (`DisableProtectedAudioDG`) for the whole PC. This lets other unsigned audio components load too, and some protected content may not play.
+- Turning the filter off restores the previous values. Everything else in the app works without it.
+- Device settings are written to your hardware. Before changing a Wooting keyboard, Dubhub saves a copy of its settings in `teclado-original.txt`.
+
+## Privacy
+
+Dubhub does not contain telemetry or make internet connections. While its window is open it listens to the microphone to show your level; it only keeps audio, in memory, when you press "Probar mi voz" (Test my voice). Your settings are stored in `config.txt`, next to the program.
+
+## Contribute
+
+Bug reports, new devices and translations are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Copyright © 2026 Dubbxd and Dubhub contributors.
+
+[GPL-3.0](LICENSE), version 3 only. You can use, change and share Dubhub; if you distribute a modified version, you must share its source code under the same license. It comes with no warranty. Third-party parts keep their own licenses: see [THIRD-PARTY.md](THIRD-PARTY.md).
+
+Product names and trademarks belong to their owners. Dubhub is not affiliated with or endorsed by any of them.

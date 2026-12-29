@@ -1,0 +1,4 @@
+* text=auto
+*.cmd text eol=crlf
+*.f32 binary
+src/rnnoise/** linguist-vendored

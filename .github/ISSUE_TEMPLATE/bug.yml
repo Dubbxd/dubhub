@@ -1,0 +1,23 @@
+name: Bug · Fallo
+description: Something does not work · Algo no funciona
+labels: [bug]
+body:
+  - type: textarea
+    id: que
+    attributes: {label: "What happened? · ¿Qué pasó?", description: "And what you expected · Y qué esperabas"}
+    validations: {required: true}
+  - type: textarea
+    id: pasos
+    attributes: {label: "Steps to reproduce · Pasos para repetirlo"}
+    validations: {required: true}
+  - type: input
+    id: aparato
+    attributes: {label: "Device · Aparato", placeholder: "Blue Yeti"}
+  - type: input
+    id: windows
+    attributes: {label: "Windows and Dubhub version · Versión de Windows y de Dubhub"}
+    validations: {required: true}
+  - type: dropdown
+    id: filtro
+    attributes: {label: "Is the voice filter on? · ¿Está activo el filtro de voz?", options: ["No", "Yes · Sí"]}
+    validations: {required: true}

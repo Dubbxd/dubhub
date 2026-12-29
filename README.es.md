@@ -1,0 +1,72 @@
+<p align="center"><img src="docs/banner-es.jpg" alt="dubhub. Todo tu setup. Un solo hub." width="100%"></p>
+
+<p align="center"><a href="README.md">English</a> · <b>Español</b></p>
+
+**Dubhub** es una app pequeña y nativa para Windows que detecta tu micrófono, audífonos, cámara, monitor, mouse y teclado, y te deja ajustarlos desde un solo lugar. Vive junto al reloj. Sin cuenta y sin navegador integrado.
+
+> **Versión temprana.** Lee [Seguridad](#seguridad) antes de activar el filtro de voz.
+
+<p align="center"><img src="docs/captura.png" alt="Portada de Dubhub" width="820"></p>
+
+<p align="center"><img src="docs/microfono.png" alt="Pantalla del micrófono" width="405"> <img src="docs/teclado.png" alt="Pantalla del teclado" width="405"></p>
+
+## Qué hace
+
+- **Micrófono:** nivel, silencio, perfiles de voz, ecualizador y reducción de ruido con IA ([RNNoise](https://github.com/xiph/rnnoise)), todo procesado en tu PC.
+- **Sonido:** volumen por aparato y por app, aviso de «estás en silencio» y pulsar para hablar.
+- **Cámara:** brillo, contraste y los demás controles que ofrezca tu cámara, con vista en vivo.
+- **Monitor:** brillo, contraste, entrada y frecuencia por DDC/CI, y horario de día y noche.
+- **Mouse y teclado:** ajustes de algunos modelos Logitech y Wooting; velocidad de escritura de Windows para cualquier teclado.
+- **Modos automáticos:** cambia de perfil al abrir un juego, Discord u OBS.
+
+## Equipos compatibles
+
+Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funciona en alguna medida. Estos tienen soporte adicional:
+
+| Equipo | Qué se puede ajustar | Estado |
+|---|---|---|
+| Blue Yeti | Nivel, silencio y filtro de voz | Probado |
+| Cámara Game Factor WG400 | Imagen y vista en vivo | Probado |
+| Monitor ZOWIE XL | Controles DDC/CI | Probado |
+| ROG Cetra SpeedNova | Batería, modos y luces | Faltan pruebas |
+| Wooting Two HE | Accionamiento, gatillo rápido y luces | Faltan pruebas |
+| Logitech G Pro X Superlight 2 | DPI y frecuencia | Faltan pruebas |
+| SteelSeries Arctis Nova 5, HyperX Cloud III S | Batería (solo lectura) | Sin probar |
+
+**Añade tu equipo:** sus funciones son un pequeño archivo de texto, sin compilar código. Dubhub abre solo el archivo de lo que tienes conectado. [Cómo escribirlo](docs/DISPOSITIVOS.md).
+
+También reconoce por su nombre más de 250 modelos populares. Reconocerlos no significa que tengan controles adicionales.
+
+## Cómo compilarlo
+
+Necesitas Windows 10 u 11 de 64 bits y [MinGW-w64](https://winlibs.com/) (g++) en el `PATH`.
+
+```powershell
+.\compilar.cmd
+.\probar.cmd
+```
+
+El primero crea `Dubhub.exe` y `filtro\DubhuvFiltro.dll`. El segundo pasa las pruebas del motor de voz y del filtro. Deja la carpeta `filtro` junto al programa.
+
+## Seguridad
+
+- **El filtro de voz es opcional y viene apagado.** Para que Discord u OBS reciban tu voz procesada, instala un componente de audio dentro de Windows. Pide permiso de administrador.
+- **El filtro no está firmado.** Para que Windows lo cargue, Dubhub desactiva la protección de audio (`DisableProtectedAudioDG`) en todo el PC. Eso permite cargar también otros componentes de audio sin firma, y algún contenido protegido podría no reproducirse.
+- Al apagar el filtro se restauran los valores anteriores. El resto de la app funciona sin él.
+- Los ajustes de los aparatos se escriben en ellos. Antes de cambiar un teclado Wooting, Dubhub guarda una copia de sus ajustes en `teclado-original.txt`.
+
+## Privacidad
+
+Dubhub no lleva telemetría ni se conecta a internet. Con su ventana abierta escucha el micrófono para mostrar tu nivel; solo guarda sonido, en memoria, cuando pulsas «Probar mi voz». Tus ajustes se guardan en `config.txt`, junto al programa.
+
+## Colabora
+
+Se agradecen avisos de fallos, equipos nuevos y traducciones. Empieza por [CONTRIBUTING.md](CONTRIBUTING.md), que está en inglés y español.
+
+## Licencia
+
+Copyright © 2026 Dubbxd y quienes colaboran en Dubhub.
+
+[GPL-3.0](LICENSE), solo versión 3. Puedes usar, cambiar y compartir Dubhub; si distribuyes una versión modificada, debes compartir su código con la misma licencia. Se ofrece sin ninguna garantía. Las partes de terceros conservan la suya: mira [THIRD-PARTY.md](THIRD-PARTY.md).
+
+Los nombres de productos y marcas son de sus dueños. Dubhub no está afiliado a ellos ni cuenta con su respaldo.

@@ -1,0 +1,17 @@
+# HyperX Cloud III S Wireless
+nombre = HyperX Cloud III S
+tipo = auriculares
+forma = a_lado
+canal = 01c0:0001
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), hyperx_cloud_3s_wireless.hpp
+probado = no
+
+[Batería]
+leer = 0c 02 03 01 00 06
+valor = 6
+valido = 0-100
+unidad = %
+
+[Escucharte a ti]
+escribir = 0c 02 03 00 00 0d {v}
+interruptor = si

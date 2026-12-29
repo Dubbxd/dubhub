@@ -1,0 +1,39 @@
+# Third-party parts · Partes de terceros
+
+## Included · Incluidas
+
+| Part | Where | License |
+|---|---|---|
+| [RNNoise 0.2](https://github.com/xiph/rnnoise) | `src/rnnoise/` | BSD-3-Clause, [text](src/rnnoise/COPYING) |
+| [Figtree](https://github.com/erikdkennedy/figtree) | `src/res/f400.ttf`, `f600.ttf`, `f700.ttf` | SIL OFL 1.1, [text](src/res/OFL.txt) |
+
+## Protocol and method references · Referencias de protocolos y métodos
+
+| Project | Used for | License |
+|---|---|---|
+| [wooting-rgb-sdk](https://github.com/WootingKb/wooting-rgb-sdk) | Wooting lighting protocol | MPL-2.0 |
+| [omni](https://github.com/FujiwaraChoki/omni) | Wooting settings protocol | MIT, © 2026 Sami Hindi |
+| [Hubless](https://github.com/Ynnad242/hubless) | Wooting settings and trigger model | MIT, © 2026 The Hubless contributors |
+| [omarchy-rog-cetra-control](https://github.com/PavelLizunov/omarchy-rog-cetra-control) | ROG Cetra commands | MIT, © 2026 Pavel L |
+| [HeadsetControl](https://github.com/Sapd/HeadsetControl) | SteelSeries and HyperX commands in `dispositivos/` | GPL-3.0 |
+
+## MIT License text (omni, Hubless, omarchy-rog-cetra-control)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+

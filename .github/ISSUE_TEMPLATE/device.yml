@@ -1,0 +1,18 @@
+name: New device · Equipo nuevo
+description: Ask for support or offer to test · Pide soporte u ofrece probar
+labels: [device]
+body:
+  - type: input
+    id: modelo
+    attributes: {label: "Exact model · Modelo exacto"}
+    validations: {required: true}
+  - type: input
+    id: usb
+    attributes: {label: "USB ID (VID:PID)", description: "Device Manager → Details → Hardware Ids. Do not paste the serial number · No pegues el número de serie", placeholder: "046d:c08b"}
+  - type: textarea
+    id: controles
+    attributes: {label: "What would you like to adjust? · ¿Qué quieres ajustar?"}
+    validations: {required: true}
+  - type: checkboxes
+    id: probar
+    attributes: {label: "Testing · Pruebas", options: [{label: "I can test it on my device · Puedo probarlo en mi equipo"}]}

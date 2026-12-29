@@ -1,0 +1,48 @@
+name: Compilar y probar
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc
+      - name: Sin archivos personales ni material de otras empresas
+        run: |
+          malos=$(find . -path ./.git -prune -o -type f \( -iname '*.sys' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.msi' -o -iname 'config.txt' -o -iname 'teclado-original*' -o -path './catalogo/*' \) -print)
+          if [ -n "$malos" ]; then echo "No deben estar en el repositorio:"; echo "$malos"; exit 1; fi
+      - name: Compilar
+        run: cmd //c '.\compilar.cmd'
+      - name: Probar la voz y el filtro
+        run: cmd //c '.\probar.cmd'
+      - name: Revisar los perfiles de dispositivos
+        run: r=0; ./Dubhub.exe --perfiles perfiles.txt || r=$?; cat perfiles.txt; exit $r
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Dubhub
+          path: |
+            Dubhub.exe
+            filtro/
+            dispositivos/
+            LICENSE
+            THIRD-PARTY.md
+            src/rnnoise/COPYING
+            src/res/OFL.txt
+          retention-days: 7
