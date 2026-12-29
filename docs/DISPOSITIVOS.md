@@ -64,7 +64,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Receptores compartidos** (Unifying, Bolt y parecidos): muestra cada aparato emparejado.
 - **Audífonos nuevos** (G Pro X 2, G Pro X 3, G522, G325 y ASTRO A20 X): hablan Centurion, el sucesor de HID++, donde el receptor hace de puente. Batería en todos y, según el modelo, escucharte a ti, apagado automático, ecualizador, avisos y luces.
 - **ASTRO A30:** protocolo aparte, con batería, ecualizador, mezcla de juego y chat, y puerta de ruido.
-- **Estado:** probado en el G Pro X Superlight 2; el resto, documentado. No cubre los modelos cuyas luces solo usan la función `0x8071` ni los anteriores a HID++ 2.0.
+- **Estado:** probado en el G Pro X Superlight 2; el resto, documentado. Las luces se manejan con las funciones `0x8070` y `0x8071`; esta última, que se espera en el G705 y otros modelos recientes, solo se ha probado con un ratón simulado. Tras cambiar la luz, Dubhub le devuelve al aparato el apagado en reposo. No cubre los modelos anteriores a HID++ 2.0.
 
 ### Razer · Synapse
 

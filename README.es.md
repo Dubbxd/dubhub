@@ -35,7 +35,7 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 | AirPods 4 | Calidad del sonido, volumen, balance, batería de cada pieza y pausa al quitártelos | Probado |
 | Wooting Two HE | Accionamiento, gatillo rápido y luces | Probado |
 | Logitech G Pro X Superlight 2 | DPI y tasa de sondeo | Probado |
-| Otros mouse Logitech con HID++, como el G705 | DPI y tasa de sondeo | Sin probar |
+| Otros mouse Logitech con HID++, como el G705 | DPI, tasa de sondeo y luces | Sin probar |
 | Placas ASUS con AURA (0b05:19af, 0b05:1939) | Efecto y color de las luces, también en conectores ARGB | Detección probada en 19af; luces sin probar |
 | Razer Viper V2 Pro | DPI, tasa de sondeo y batería | Sin probar |
 | Razer BlackShark V3, V3 Pro y V2 HyperSpeed | Batería, sonido, escucharte y apagado automático; cancelación de ruido y mezcla juego/chat en el Pro | Sin probar |
