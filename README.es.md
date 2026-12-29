@@ -39,7 +39,7 @@ También reconoce por su nombre más de 250 modelos populares. Reconocerlos no s
 
 ## Cómo instalarlo
 
-Todavía no hay una descarga pública. El instalador (`Dubhub-Instalar.exe`, unos 7.5 MB) estará en **Releases**.
+Descarga `Dubhub-Instalar.exe` (unos 7.5 MB) desde [Releases](https://github.com/Dubbxd/dubhub/releases). Es una beta: por ahora solo se ha probado en un PC.
 
 - Necesita Windows 10 u 11 de 64 bits. Se instala solo para tu usuario y no pide permiso de administrador.
 - Aún no está firmado, así que Windows puede mostrar «Windows protegió su PC». Descárgalo solo de este repositorio; luego elige **Más información → Ejecutar de todas formas**. Si tienes Smart App Control activado, Windows puede bloquearlo.
