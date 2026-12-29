@@ -1,6 +1,8 @@
 Dubhub.exe
 Prueba.exe
 Dubhub-Instalar.exe
+*.msix
+winget/
 filtro/
 *.o
 

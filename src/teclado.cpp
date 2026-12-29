@@ -19,7 +19,7 @@ static void set(Msg& m, F n) { for (auto& x : m) if (x.f == n.f) { x = n; return
 static void drop(Msg& m, int f) { m.erase(std::remove_if(m.begin(), m.end(), [f](const F& x) { return x.f == f; }), m.end()); }
 static F un(int f, unsigned v) { return {f, false, v, {}}; } static F bl(int f, const B& b) { return {f, true, 0, b}; }
 
-static wstring here(const wchar_t* n) { wchar_t f[MAX_PATH]; GetModuleFileNameW(0, f, MAX_PATH); wstring s = f; return s.substr(0, s.rfind(L'\\') + 1) + n; }
+static wstring here(const wchar_t* n) { return dataDir() + n; }
 static const wchar_t* COPY = L"teclado-original.txt";
 struct Woot {
     enum { VERSION = 1, SAVELIGHT = 8, NOW = 11, ANALOG = 20, ACTIVATE = 23, ROWS1 = 35, ROWS2 = 36, RELOAD = 38, BASE = 39, PERKEY = 49, CORE = 50, GLOBAL = 51, NAME = 55, RT = 61 };

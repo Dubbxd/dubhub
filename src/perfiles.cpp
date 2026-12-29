@@ -95,7 +95,7 @@ void profiles(const vector<wstring>& paths, vector<ItemP>& r) {
 #endif
     for (auto& id : ids) for (bool mine : {true, false}) {   // el tuyo gana al de la comunidad
         wstring t; try {
-            if (!slurp(d + (mine ? L"mis-dispositivos\\" : L"dispositivos\\") + fileOf(id), t)) continue; if (trim(t).find(L"igual") == 0) { auto w = cut(cut(t, L'\n')[0], L'='); if (w.size() != 2 || w[1].size() != 9 || !slurp(d + (mine ? L"mis-dispositivos\\" : L"dispositivos\\") + w[1] + L".txt", t)) throw Err{L"«igual» apunta a un archivo que no existe"}; }
+            if (!slurp((mine ? dataDir() + L"mis-dispositivos\\" : d + L"dispositivos\\") + fileOf(id), t)) continue; if (trim(t).find(L"igual") == 0) { auto w = cut(cut(t, L'\n')[0], L'='); if (w.size() != 2 || w[1].size() != 9 || !slurp((mine ? dataDir() + L"mis-dispositivos\\" : d + L"dispositivos\\") + w[1] + L".txt", t)) throw Err{L"«igual» apunta a un archivo que no existe"}; }
             Profile_ p = parse(t); p.mine = mine; ItemP base; for (auto& i : r) if (i->usb == id || i->hid == id) base = i; HIDP_CAPS c = {}; HANDLE h; shared_ptr<Wire> w;
             for (auto& q : paths) if (usbId(q) == id && (p.port < 0 || q.find(fmt(L"mi_%02x", p.port)) != wstring::npos) && caps(q, c, h, false) && (p.own ? speaks(q, c, p) : c.UsagePage == p.page && c.Usage == p.usage) && caps(q, c, h, true)) { w = std::make_shared<Wire>(h, c, p); w->id = id; break; }
 #ifdef PRUEBA
@@ -110,9 +110,9 @@ void profiles(const vector<wstring>& paths, vector<ItemP>& r) {
 }
 int checkProfiles(const wchar_t* out) {            // revisa todos los archivos sin tocar ningún aparato. Lo usan los pull requests
     FILE* f = _wfopen(out, L"wb"); if (!f) return 2; int bad = 0, n = 0; auto put = [&](const wstring& s) { char b[2048]; int k = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), -1, b, sizeof b, 0, 0); if (k > 1) fwrite(b, 1, k - 1, f); };
-    for (auto s : {L"dispositivos\\", L"mis-dispositivos\\"}) { WIN32_FIND_DATAW q; HANDLE h = FindFirstFileW((dir() + s + L"*.txt").c_str(), &q); if (h == INVALID_HANDLE_VALUE) continue; do {
-        wstring k = q.cFileName, t; if (k == L"LEEME.txt") continue; n++; try { if (k.size() != 13 || k[4] != L'-') throw Err{L"el nombre debe ser marca-modelo en hexadecimal, como 1038-2232.txt"}; num(k.substr(0, 4), 16, 0, 0xFFFF); num(k.substr(5, 4), 16, 0, 0xFFFF); for (wchar_t c : k) if (iswupper(c)) throw Err{L"el nombre va en minúsculas"}; if (!slurp(dir() + s + k, t)) throw Err{L"no se puede leer"};
-            if (trim(t).find(L"igual") == 0) { auto w = cut(cut(t, L'\n')[0], L'='); wstring u; if (w.size() != 2 || w[1].size() != 9 || !slurp(dir() + s + w[1] + L".txt", u) || trim(u).find(L"igual") == 0) throw Err{L"«igual» apunta a un archivo que no existe"}; put(L"bien  " + k + L" = " + w[1] + L"\n"); continue; }
+    for (wstring s : {dir() + L"dispositivos\\", dataDir() + L"mis-dispositivos\\"}) { WIN32_FIND_DATAW q; HANDLE h = FindFirstFileW((s + L"*.txt").c_str(), &q); if (h == INVALID_HANDLE_VALUE) continue; do {
+        wstring k = q.cFileName, t; if (k == L"LEEME.txt") continue; n++; try { if (k.size() != 13 || k[4] != L'-') throw Err{L"el nombre debe ser marca-modelo en hexadecimal, como 1038-2232.txt"}; num(k.substr(0, 4), 16, 0, 0xFFFF); num(k.substr(5, 4), 16, 0, 0xFFFF); for (wchar_t c : k) if (iswupper(c)) throw Err{L"el nombre va en minúsculas"}; if (!slurp(s + k, t)) throw Err{L"no se puede leer"};
+            if (trim(t).find(L"igual") == 0) { auto w = cut(cut(t, L'\n')[0], L'='); wstring u; if (w.size() != 2 || w[1].size() != 9 || !slurp(s + w[1] + L".txt", u) || trim(u).find(L"igual") == 0) throw Err{L"«igual» apunta a un archivo que no existe"}; put(L"bien  " + k + L" = " + w[1] + L"\n"); continue; }
             auto p = parse(t); put(L"bien  " + k + L" " + p.name + fmt(L", %d funciones", (int)p.fns.size()) + (p.tested ? L", probado\n" : p.source_ ? L", documentado\n" : L", sin probar\n")); } catch (Err& e) { bad++; put(L"FALLO " + k + L": " + e.msg + L"\n"); } } while (FindNextFileW(h, &q)); FindClose(h); }
     put(fmt(L"%d perfiles, %d con fallos\n", n, bad)); fclose(f); return bad ? 1 : 0;
 }
@@ -124,7 +124,7 @@ void checkWire(std::function<void(const char*, bool)> t) {   // los bytes que sa
 }
 #endif
 void newProfile(bool open) {                              // carpeta propia con una guía y los canales de lo que tienes conectado
-    wstring d = dir() + L"mis-dispositivos\\"; CreateDirectoryW(d.c_str(), 0); wstring s = L"# Tus dispositivos\n# 1. Copia el ejemplo a un archivo nuevo de esta carpeta, con el nombre que ves abajo para tu aparato.\n# 2. Cambia las órdenes por las de tu aparato. Úsalas solo si vienen de una fuente fiable: aquí SÍ se escriben en él.\n# 3. En Dubhub: Ajustes, General, Buscar aparatos.\n# Formato completo: docs/DISPOSITIVOS.md en el proyecto.\n\n# --- Lo que tienes conectado ---\n";
+    wstring d = dataDir() + L"mis-dispositivos\\"; CreateDirectoryW(d.c_str(), 0); wstring s = L"# Tus dispositivos\n# 1. Copia el ejemplo a un archivo nuevo de esta carpeta, con el nombre que ves abajo para tu aparato.\n# 2. Cambia las órdenes por las de tu aparato. Úsalas solo si vienen de una fuente fiable: aquí SÍ se escriben en él.\n# 3. En Dubhub: Ajustes, General, Buscar aparatos.\n# Formato completo: docs/DISPOSITIVOS.md en el proyecto.\n\n# --- Lo que tienes conectado ---\n";
     vector<wstring> seen; for (auto& p : hidPaths()) { HIDP_CAPS c = {}; HANDLE h; wstring id = usbId(p); if (id.empty() || !caps(p, c, h, false) || c.UsagePage < 0x100 || c.UsagePage == 0xF1D0) continue; wstring l = fmt(L"#   archivo %ls   canal = %04x:%04x   envía %d, recibe %d, feature %d   ", fileOf(id).c_str(), c.UsagePage, c.Usage, c.OutputReportByteLength, c.InputReportByteLength, c.FeatureReportByteLength) + hidName(p) + L"\n"; if (std::find(seen.begin(), seen.end(), l) == seen.end()) { seen.push_back(l); s += l; } }
     s += L"\n# --- Ejemplo ---\nnombre = Mis audífonos\ntipo = auriculares\ncanal = ff00:0001\nfuente = https://\n\n[Batería]\nleer = 00 b0\nvalor = 4\nvalido = 0-100\nunidad = %\n"; int k = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), 0, 0, 0, 0); std::string b(k, 0); WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), &b[0], k, 0, 0);
     if (FILE* f = _wfopen((d + L"LEEME.txt").c_str(), L"wb")) { fwrite(b.data(), 1, b.size(), f); fclose(f); } wstring q = d; if (open) ui([q] { ShellExecuteW(0, L"open", q.c_str(), 0, 0, SW_SHOWNORMAL); });
@@ -160,4 +160,4 @@ wstring report(const vector<ItemP>& items) {
     } s += L"\n== Modelos ==\n"; for (auto& x : cut(modelsText(items), L'\n')) if (!x.empty()) s += withoutNames(x, who) + L"\n"; return s;   // al final: el servidor lee los apartados por su orden
 }
 bool saveText(const wstring& path, const wstring& s) { int k = WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), 0, 0, 0, 0); std::string b(k, 0); WideCharToMultiByte(CP_UTF8, 0, s.c_str(), s.size(), &b[0], k, 0, 0); FILE* f = _wfopen(path.c_str(), L"wb"); if (!f) return false; fwrite("\xEF\xBB\xBF", 1, 3, f); fwrite(b.data(), 1, b.size(), f); fclose(f); return true; }
-wstring reportPath() { return dir() + L"informe-de-equipo.txt"; }
+wstring reportPath() { return dataDir() + L"informe-de-equipo.txt"; }

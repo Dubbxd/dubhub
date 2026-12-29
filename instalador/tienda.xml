@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10" xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap uap10 desktop rescap">
+  <Identity Name="{NOMBRE}" Publisher="{EDITOR}" Version="{VERSION}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Dubhub</DisplayName>
+    <PublisherDisplayName>{AUTOR}</PublisherDisplayName>
+    <Description>Todo tu setup. Un solo hub.</Description>
+    <Logo>logos\Tienda.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="es" />
+  </Resources>
+  <Applications>
+    <Application Id="Dubhub" Executable="Dubhub.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Dubhub" Description="Todo tu setup. Un solo hub." BackgroundColor="transparent" Square150x150Logo="logos\Mediano.png" Square44x44Logo="logos\Chico.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="Dubhub.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--tray">
+          <desktop:StartupTask TaskId="DubhubInicio" Enabled="false" DisplayName="Dubhub" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="microphone" />
+    <DeviceCapability Name="webcam" />
+  </Capabilities>
+</Package>

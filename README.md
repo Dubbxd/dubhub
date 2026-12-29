@@ -18,6 +18,8 @@
 - **Monitor:** brightness, contrast, input and refresh rate through DDC/CI, plus a day/night schedule.
 - **Mouse and keyboard:** settings for some Logitech and Wooting models; Windows typing speed for any keyboard.
 - **Colors:** soft palettes or your own two or three colors, also matched to the lights on your gear, in light and dark.
+- **Laptop:** battery and its wear, screen brightness and speakers on a single page.
+- **Home screen:** choose which devices appear, in what order and which one is shown large.
 - **Automatic modes:** switches profile when you open a game, Discord or OBS.
 
 ## Supported devices

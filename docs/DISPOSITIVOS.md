@@ -85,7 +85,8 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Cómo habla:** cada producto usa órdenes distintas, y varían entre los fabricados por Kingston y por HP.
 - **Audífonos:** Cloud II Wireless (batería y apagado automático), Cloud Alpha Wireless (también escucharte a ti y avisos de voz), Cloud III con cable (escucharte a ti) y Cloud III S (batería).
 - **Micrófonos:** luces del QuadCast S y del DuoCast.
-- **Ratones y teclados:** lo básico.
+- **Ratones:** color del Pulsefire Haste con cable. El ratón no lo guarda, así que se ve mientras Dubhub está abierto. En los demás, lo básico.
+- **Teclados:** lo básico.
 - **Estado:** documentado.
 
 ### Corsair · iCUE
@@ -109,6 +110,18 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Akko y MonsGeek** con receptor de 2.4 GHz: batería y luces.
 - **VIA** (Keychron y otros con firmware QMK y VIA 3): efecto, brillo y color. El teclado confirma que habla VIA antes de mostrar nada.
 - **Estado:** salvo Wooting, documentado.
+
+### Laptops
+
+- **Cómo habla:** solo funciones públicas de Windows, iguales en todas las marcas.
+- **Una sola ficha:** batería, tiempo restante, desgaste, brillo y frecuencia de su pantalla, altavoces y velocidad de escritura. El micrófono y la cámara tienen la suya.
+- **Estado:** falta comprobarlo en una laptop real. Las luces de su teclado y los ventiladores no se tocan: cada marca usa órdenes propias.
+
+### Audífonos Bluetooth, AirPods y Beats
+
+- **Cómo habla:** Windows dice el modelo exacto y, si los audífonos se la dan, la batería.
+- **Ajustes:** volumen, balance y silencio. La cancelación de ruido de los AirPods se cambia en los propios audífonos: Windows no ofrece un canal para eso.
+- **Estado:** modelos según CAPod; falta comprobar la batería con unos reales.
 
 ### Cámaras, monitores y luces de cualquier marca
 

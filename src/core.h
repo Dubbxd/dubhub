@@ -37,10 +37,10 @@ struct Ctl {
     std::atomic<int> want{0}; std::atomic<bool> pend{false}; ULONGLONG at = 0;
 };
 typedef shared_ptr<Ctl> CtlP;
-enum class G { Mic, Out, Cam, Screen, Mouse, Keyboard, Ear, Gpu, Disk, Net, Warn, App };
+enum class G { Mic, Out, Cam, Screen, Mouse, Keyboard, Ear, Gpu, Pc, Disk, Net, Warn, App };
 struct Cells { std::mutex m; int px[126] = {}; float wide = 22.5f; };   // color de cada tecla, 6 filas de 21; wide: ancho del teclado en teclas
 struct Item {
-    G group; wstring name, id, note, usb, hid, shape; wchar_t kind = 0; bool ears = false; vector<CtlP> ctls; std::function<void()> save, restore; shared_ptr<Cells> cells;   // ears: Windows dice que se lleva en los oídos. save: grabar en la memoria del aparato lo que ya se nota
+    G group; wstring name, id, note, usb, hid, shape, box; wchar_t kind = 0; bool ears = false, built = false; vector<CtlP> ctls; std::function<void()> save, restore; shared_ptr<Cells> cells;   // box: el contenedor de Windows, igual en todas las piezas de un aparato. built: va dentro de la laptop. ears: Windows dice que se lleva en los oídos. save: grabar en la memoria del aparato lo que ya se nota
     CtlP add(const wchar_t* n, Kind k) { auto c = std::make_shared<Ctl>(); c->name = n; c->kind = k; ctls.push_back(c); return c; }
     CtlP info(const wstring& n, const wstring& t) { auto c = add(n.c_str(), Kind::Info); c->text = t; return c; }
     CtlP get(const wchar_t* n) const { for (auto& c : ctls) if (c->name == n) return c; return nullptr; }
@@ -62,13 +62,16 @@ wstring yetiProblem(); void knowScreen(const wstring& name, const std::string& c
 ItemP wooting(HANDLE h, const wstring& name); void typing(const ItemP& it);
 struct Depth { std::atomic<int> now{0}, top{0}; void start(const wstring& path, std::function<void()> f); void stop(); private: struct Run; shared_ptr<Run> run; };   // recorrido de la tecla más hundida, de 0 a 255
 // ---------- Perfiles de dispositivos ----------
-vector<wstring> hidPaths(); wstring noSerial(const wstring& s, const wchar_t* in = L""); wstring hidName(const wstring& path); void profiles(const vector<wstring>& paths, vector<ItemP>& r); int checkProfiles(const wchar_t* out); int checkNames(const wchar_t* out); void brands(const vector<wstring>& paths, vector<ItemP>& r); int checkBrands(const wchar_t* out); void brandNote(); wstring boardModel(int id); wstring gpuMaker(const wstring& adapter, wstring* code = nullptr); wstring motherboard(); wstring modelsText(const vector<ItemP>& items); extern std::atomic<int> brandMem[9]; void newProfile(bool open = true);   // lo último que elegiste en los aparatos que no dicen cómo están
+vector<wstring> hidPaths(); wstring noSerial(const wstring& s, const wchar_t* in = L""); wstring hidName(const wstring& path); void profiles(const vector<wstring>& paths, vector<ItemP>& r); int checkProfiles(const wchar_t* out); int checkNames(const wchar_t* out); void brands(const vector<wstring>& paths, vector<ItemP>& r); int checkBrands(const wchar_t* out); void brandNote(); bool isLaptop(); wstring laptopName(); bool addBrightness(const ItemP& it); bool builtInMic(const wstring& name, const wstring& bus); void laptop(vector<ItemP>& r); void bluetooth(vector<ItemP>& r); int checkLaptop(const wchar_t* out); wstring boardModel(int id); wstring gpuMaker(const wstring& adapter, wstring* code = nullptr); wstring motherboard(); wstring modelsText(const vector<ItemP>& items); extern std::atomic<int> brandMem[9]; void newProfile(bool open = true);   // lo último que elegiste en los aparatos que no dicen cómo están
 int hue(int v); int recall(const wstring& key); void recall(const wstring& key, int v, bool note); vector<std::pair<wstring, int>> recalled();   // lo último elegido en aparatos que no lo dicen
-#define APPVER L"1.0.0 beta 10"
+#define APPVER L"1.0.0 beta 11"
 wstring report(const vector<ItemP>& items); wstring versions(); wstring withoutNames(wstring s, const vector<wstring>& names); bool saveText(const wstring& path, const wstring& s); wstring reportPath();   // informe voluntario de equipos
 // ---------- Catálogo ----------
 struct Model { wchar_t kind; wstring name, photo, usb, words, shape; };   // r ratón, t teclado, a auriculares, p pantalla, m micrófono, c cámara
 const vector<Model>& models(); const Model* model(const wchar_t* kinds, const wstring& name, const wstring& usb); wstring usbId(const wstring& path);
+
+// ---------- Edición de Microsoft Store ----------
+bool storeApp(); const wstring& dataDir(); void storeImport(); int storeStart(int want);
 
 // ---------- Versiones nuevas e imágenes propias ----------
 struct Update { wstring name, tag; vector<BYTE> hash; }; enum class Check { Same, New, Offline, Bad };

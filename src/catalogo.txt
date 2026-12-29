@@ -64,7 +64,7 @@ r|ASUS ROG Keris|keris|0b05:1a66,0b05:1a68,0b05:195e,0b05:1960,0b05:195c|keris|r
 r|ASUS ROG Gladius|gladius|0b05:1845,0b05:1877|gladius|r_diestro
 r|ASUS ROG Chakram|chakram|0b05:1958,0b05:1a18,0b05:1a1a,0b05:18e3,0b05:18e5|chakram|r_botones
 r|ASUS TUF Gaming M4||0b05:1a03|tuf gaming m4|r_cable
-r|HyperX Pulsefire Haste|haste||pulsefire haste|r_cable
+r|HyperX Pulsefire Haste|haste|0951:1727,03f0:0f8f|pulsefire haste|r_cable
 r|HyperX Pulsefire|pfcore||pulsefire|r_cable
 r|Glorious Model O||258a:0036,3794:a000|model o|r_panal
 r|Glorious Model D||258a:0033|model d|r_panal
@@ -170,9 +170,25 @@ a|Sony INZONE H9|||inzone h9|
 a|Sony INZONE|||inzone|
 a|Sony WH-1000XM5|||wh-1000xm5|a_frente
 a|Sony WH-1000XM4|||wh-1000xm4|a_frente
-a|AirPods Pro|||airpods pro|a_boton
-a|AirPods Max|||airpods max|a_frente
+a|AirPods Pro 3|airpods-pro3|004c:2027|airpods pro 3|a_boton
+a|AirPods Pro 2|airpods-pro|004c:2014,004c:2024|airpods pro 2|a_boton
+a|AirPods Pro|airpods-pro|004c:200e|airpods pro|a_boton
+a|AirPods Max 2|airpods-max|004c:202d|airpods max 2|a_frente
+a|AirPods Max|airpods-max|004c:200a,004c:201f|airpods max|a_frente
+a|AirPods 5|airpods-5|004c:2036,004c:2030|airpods 5|a_boton
+a|AirPods 4|airpods-4|004c:2019,004c:201b|airpods 4|a_boton
+a|AirPods 3|airpods-3|004c:2013|airpods 3|a_boton
+a|AirPods 2|airpods-2|004c:200f|airpods 2|a_boton
+a|AirPods 1|airpods-2|004c:2002|airpods 1|a_boton
 a|AirPods|||airpods|a_boton
+a|Beats Studio Buds +||004c:2016|studio buds&+|a_boton
+a|Beats Studio Buds||004c:2011|beats studio buds|a_boton
+a|Beats Solo Buds||004c:2026|beats solo buds|a_boton
+a|Beats Fit Pro||004c:2012|beats fit pro|a_boton
+a|Beats Studio Pro||004c:2017|beats studio pro|a_frente
+a|Beats Solo 4||004c:2025|beats solo 4;beats solo4|a_frente
+a|Powerbeats Pro 2||004c:201d|powerbeats pro 2|a_boton
+a|Powerbeats Pro||004c:200b|powerbeats pro|a_boton
 a|EPOS H3PRO|||h3pro|
 a|Sennheiser GSP 370|||gsp 370|
 a|Sennheiser Game One|||game one|
@@ -217,6 +233,7 @@ p|Gigabyte M27Q|||m27q|
 p|Gigabyte G27Q|||g27q|
 p|Acer Predator|||predator|p_v
 p|Acer Nitro|||vg240;vg271;xv272|p_v
+p|BenQ GW2283|gw2283||gw2283|p_v
 p|BenQ MOBIUZ|||mobiuz;benq ex|p_v
 p|Lenovo ThinkVision T2424p|||t2424|
 p|HP OMEN|||omen|p_v

@@ -18,6 +18,8 @@
 - **Monitor:** brillo, contraste, entrada y frecuencia por DDC/CI, y horario de día y noche.
 - **Mouse y teclado:** ajustes de algunos modelos Logitech y Wooting; velocidad de escritura de Windows para cualquier teclado.
 - **Colores:** paletas suaves o tus propios dos o tres colores, también a juego con las luces de tu equipo, en claro y oscuro.
+- **Laptop:** batería y su desgaste, brillo de la pantalla y altavoces en una sola ficha.
+- **Portada:** elige qué equipos salen, en qué orden y cuál va en grande.
 - **Modos automáticos:** cambia de perfil al abrir un juego, Discord u OBS.
 
 ## Equipos compatibles

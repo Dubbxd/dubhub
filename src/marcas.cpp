@@ -184,6 +184,27 @@ void asusRat(const vector<wstring>& ps, vector<ItemP>& r) {
     }
 }
 
+// ---------- HyperX Pulsefire Haste: su luz. Órdenes de OpenRGB, GPL-2.0-or-later ----------
+struct Haste {                                     // no guarda el color: hay que recordárselo, y al dejar de hacerlo vuelve a su propia luz
+    shared_ptr<Hid> d; std::mutex m; std::atomic<int> want{-1}; std::atomic<bool> live{false};
+    static B pack(bool color, int v) { B p(65); p[1] = color ? 0x81 : 0x04; p[2] = color ? v >> 16 : 0xF2; if (color) p[3] = v >> 8, p[4] = v; p[8] = 2; return p; }
+    bool send(int v) { std::lock_guard<std::mutex> g(m); B a = pack(false, 0), b = pack(true, v); return HidD_SetFeature(d->h, a.data(), a.size()) && HidD_SetFeature(d->h, b.data(), b.size()); }
+};
+static shared_ptr<Haste> hasteNow;
+static void hasteRun(shared_ptr<Haste> k) { if (k->live.exchange(true)) return; std::thread([k] { int miss = 0; for (int v; (v = k->want) >= 0 && miss < 10; Sleep(50)) miss = k->send(v) ? 0 : miss + 1; k->live = false; if (k->want >= 0 && miss < 10) hasteRun(k); }).detach(); }
+void haste(const vector<wstring>& ps, vector<ItemP>& r) {
+#ifdef PRUEBA
+    if (_wgetenv(L"OTROS")) { auto m = make_shared<Item>(); m->group = G::Mouse; m->usb = L"0951:1727"; m->name = L"HyperX Pulsefire Haste"; r.push_back(m); }
+#endif
+    for (auto& it : r) if (it->group == G::Mouse && (it->usb == L"0951:1727" || it->usb == L"03f0:0f8f")) {
+        auto d = open(ps, it->usb.c_str(), 0xFF90, 0xFF00); if (!d || d->c.FeatureReportByteLength != 65) return; if (!hasteNow) hasteNow = make_shared<Haste>(); auto k = hasteNow; { std::lock_guard<std::mutex> g(k->m); k->d = d; } wstring key = it->usb + L"|luz"; auto start = [k](int v) { k->want = rgb(v); hasteRun(k); }; if (int v = recall(key); v >= 0 && d->h != INVALID_HANDLE_VALUE) start(v);
+        auto c = it->add(L"Color de las luces", Kind::Choice); c->val = -1; c->read = [key] { return Val{recall(key), L""}; }; auto t = it->add(L"Dubhub enciende las luces", Kind::Toggle); t->read = [k] { return Val{k->want >= 0, L""}; }; std::weak_ptr<Ctl> wc = c, wt = t;
+        c->write = [k, key, start, wt](int v) { if (!k->send(rgb(v))) throw Err{L"El ratón no aceptó el color"}; recall(key, v, true); start(v); ui([wt] { if (auto t = wt.lock()) t->val = 1; }); };
+        t->write = [k, key, start, wc](int on) { if (on) { int v = 345100; recall(key, v, true); start(v); ui([wc, v] { if (auto c = wc.lock()) c->val = v; }); } else { k->want = -1; recall(key, -1, true); ui([wc] { if (auto c = wc.lock()) c->val = -1; }); } };
+        it->note = wstring(UNTESTED) + L"El ratón no guarda este color: se ve mientras Dubhub está abierto. Al apagarlo vuelve su propia luz."; return;
+    }
+}
+
 // ---------- Teclados VIA (QMK): Keychron, Akko con cable, Epomaker y muchos más ----------
 struct Via {                                       // el teclado dice qué versión habla y qué canal de luz tiene
     Rest rest; shared_ptr<Hid> d; BYTE ch = 0;
@@ -265,11 +286,11 @@ wstring gpuMaker(const wstring& adapter, wstring* code) {   // quién fabricó l
 static wstring bios(const wchar_t* n) { wchar_t v[128] = L""; DWORD z = sizeof v; RegGetValueW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", n, RRF_RT_REG_SZ, 0, v, &z); return v; }
 wstring motherboard() { wstring m = bios(L"BaseBoardManufacturer"), p = bios(L"BaseBoardProduct"); if (has(m, L"ASUSTeK")) m = L"ASUS"; return m.empty() || has(p, m.c_str()) ? p : m + L" " + p; }
 wstring modelsText(const vector<ItemP>& items) {
-    wstring s, b = motherboard(); if (!b.empty()) s += L"Placa base: " + b + L"\n";
+    wstring s, b = motherboard(); for (auto& i : items) if (i->group == G::Pc) { s += L"Laptop: " + i->name + L"\n"; for (auto n : {L"Batería", L"Salud de la batería", L"Cargas completas"}) if (auto c = i->get(n)) s += wstring(n) + L": " + (c->err.empty() ? c->text : c->err) + L"\n"; } if (!b.empty()) s += L"Placa base: " + b + L"\n";
     for (auto& i : items) if (i->group == G::Gpu) { wstring c, m = gpuMaker(i->id, &c); s += L"Tarjeta gráfica: " + (m.empty() ? L"" : m + L" ") + i->name + (c.empty() ? L"" : L"  " + c) + L"\n"; } else if (i->group != G::Warn) if (auto c = i->get(L"Modelo")) { wstring t = c->text; try { if (c->read) t = c->read().text; } catch (Err& e) { t = L"sin leer, " + e.msg; } s += i->name + L": " + t + L"\n"; if (i->usb == L"3151:4011" && !akkoLast.empty()) s += L"Estado del receptor Akko: " + akkoLast + L"\n"; }
     DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = q.substr(8); s += L"Código de pantalla: " + q.substr(0, q.find(L'\\')) + L"\n"; } } return s;
 }
-void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, akko, razer, asusRat, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
+void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, akko, razer, asusRat, haste, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
 #ifdef PRUEBA
 void checkWire(std::function<void(const char*, bool)> t);
 int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte, sin tocar ningún aparato
@@ -278,6 +299,7 @@ int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte,
     A30 k; B n(271); n[0] = 0xF2; n[3] = 0x0C; n[4] = 0x1E; n[11] = 6; n[16] = 2; n[18] = 63; n[19] = 60; n[20] = 1; k.take(n); t("A30 bateria", k.bat == 63 && k.charge == 1); n[17] = 0x11; n[18] = 9; k.take(n); t("A30 ignora respuestas ajenas", k.bat == 63); n[11] = 250; n[17] = 0; k.take(n); n.resize(10); k.take(n); t("A30 mensaje roto", true);
     n.assign(271, 0); n[0] = 0xF2; n[3] = 0x0C; n[4] = 0x1E; n[11] = 8; n[16] = 8; n[18] = 2; n[19] = 0; n[20] = 10; n[21] = 1; n[22] = 50; k.take(n); t("A30 escucharte", k.side == 50);
     auto p = akkoPack({0xF7}, false); t("Akko suma corta", p.size() == 65 && p[1] == 0xF7 && p[8] == 0x08); p = akkoPack({7, 1, 4, 4, 7, 255, 0, 0}, true); t("Akko suma de luces", p[9] == 0xFF - ((7 + 1 + 4 + 4 + 7 + 255) & 255)); t("Akko orden de colores", akkoSwap(69) && akkoSwap(606) && akkoSwap(4397) && !akkoSwap(946) && !akkoSwap(1173));
+    { B a = Haste::pack(false, 0), b = Haste::pack(true, 0x102030); t("Haste orden", a.size() == 65 && !a[0] && a[1] == 0x04 && a[2] == 0xF2 && a[8] == 2 && b[1] == 0x81 && b[2] == 0x10 && b[3] == 0x20 && b[4] == 0x30 && b[8] == 2); }
     t("modelo Akko por su numero", boardModel(69) == L"Akko 3098B" && boardModel(606) == L"Akko ACR75 v2" && boardModel(6).empty()); t("placa base", !motherboard().empty());
     t("colores", rgb(345100) == 0xFF003F && rgb(0) == 0xFFFFFF && rgb(130100) == 0x00FF2A);
     auto l = auraPackets({0, 1, 2, 3}, 1, 1, 0x102030); t("AURA orden", l.size() == 10 && l[0][1] == 0x52 && l[1][1] == 0x35 && l[1][2] == 0 && l[1][5] == 1 && l[2][3] == 1 && l[2][5] == 0x10 && l[9][1] == 0x3F && l[9][2] == 0x55); t("AURA tercera tira", l[7][2] == 3 && l[8][3] == 8 && l[8][14] == 0x10 && l[8][16] == 0x30 && !l[8][13]); t("AURA sin canales", auraGuess(1, 3, "AULA3-6K75-0207") == vector<int>({0, 1, 2, 3}) && auraGuess(1, 2, "AULA3-AR32-0207") == vector<int>({2, 0, 1}) && auraGuess(0, 2, "") == vector<int>({0, 1}));

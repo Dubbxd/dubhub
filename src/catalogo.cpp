@@ -14,6 +14,6 @@ const Model* model(const wchar_t* kinds, const wstring& name, const wstring& usb
     if (!usb.empty()) for (auto& m : models()) if (wcschr(kinds, m.kind) && m.usb.find(usb) != wstring::npos) return &m; wstring n = small(name); if (n.empty()) return nullptr;
     for (auto& m : models()) if (wcschr(kinds, m.kind)) for (auto& alt : cut(m.words, L';')) { auto p = cut(alt, L'!'); bool ok = true; for (auto& w : cut(p[0], L'&')) ok &= word(n, w); for (size_t i = 1; i < p.size(); i++) ok &= !word(n, p[i]); if (ok) return &m; } return nullptr;
 }
-wstring usbId(const wstring& path) {               // «vid_046d&pid_c08b» o, por Bluetooth, «vid&02046d_pid&b034»
-    wstring p = small(path); size_t v = p.find(L"vid_"), q = p.find(L"pid_"); if (v != wstring::npos && q != wstring::npos) return p.substr(v + 4, 4) + L":" + p.substr(q + 4, 4); v = p.find(L"vid&"); q = p.find(L"pid&"); return v != wstring::npos && q != wstring::npos && q > v + 10 ? p.substr(v + 6, 4) + L":" + p.substr(q + 4, 4) : L"";
+wstring usbId(const wstring& path) {               // «vid_046d&pid_c08b» o, por Bluetooth, «vid&02046d_pid&b034» o «vid&0001004c_pid&2013»
+    wstring p = small(path); size_t v = p.find(L"vid_"), q = p.find(L"pid_"); if (v != wstring::npos && q != wstring::npos) return p.substr(v + 4, 4) + L":" + p.substr(q + 4, 4); v = p.find(L"vid&"); q = p.find(L"pid&"); return v != wstring::npos && q != wstring::npos && q > v + 10 ? p.substr(q - 5, 4) + L":" + p.substr(q + 4, 4) : L"";
 }

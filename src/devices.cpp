@@ -67,6 +67,10 @@ static void scanAudio(vector<ItemP>& r) {
             Com<IMMDevice> d; Com<IPropertyStore> st; Com<IAudioEndpointVolume> v; if (FAILED(col->Item(i, &d)) || FAILED(d->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, 0, (void**)&v))) continue;
             auto it = make_shared<Item>(); it->group = fl == eCapture ? G::Mic : G::Out; it->id = idOf(d.p); wstring id = it->id;
             if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &st))) { PROPVARIANT p; PropVariantInit(&p); if (SUCCEEDED(st->GetValue(FriendlyName, &p)) && p.vt == VT_LPWSTR) it->name = p.pwszVal; PropVariantClear(&p); }
+            if (st) {                              // de qué aparato es y por dónde va conectado
+                static const PROPERTYKEY Box = {{0x8c7ed206, 0x3f8a, 0x4827, {0xb3, 0xab, 0xae, 0x9e, 0x1f, 0xae, 0xfc, 0x6c}}, 2}, Bus = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 24}, Form = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0};
+                PROPVARIANT p; wchar_t b[64]; wstring bus; int form = -1; PropVariantInit(&p); if (SUCCEEDED(st->GetValue(Box, &p)) && p.vt == VT_CLSID && StringFromGUID2(*p.puuid, b, 64)) it->box = b; PropVariantClear(&p); if (SUCCEEDED(st->GetValue(Bus, &p)) && p.vt == VT_LPWSTR) bus = p.pwszVal; PropVariantClear(&p); if (SUCCEEDED(st->GetValue(Form, &p)) && p.vt == VT_UI4) form = p.ulVal; PropVariantClear(&p);
+                if (isLaptop()) it->built = fl == eCapture ? builtInMic(it->name, bus) : form == 1 && !has(bus, L"USB") && !has(bus, L"BTH"); }
             auto c = it->add(L"Volumen", Kind::Range); c->unit = L" %"; c->read = [v] { float f; check(v->GetMasterVolumeLevelScalar(&f)); return Val{(int)lroundf(f * 100), L""}; }; c->write = [v](int x) { check(v->SetMasterVolumeLevelScalar(x / 100.f, 0)); };
             it->ears = worn(st.p, it->name); UINT ch = 0; if (fl == eRender && SUCCEEDED(v->GetChannelCount(&ch)) && ch == 2 && it->ears) {   // solo en lo que se lleva puesto: baja el lado contrario
                 c = it->add(L"Balance", Kind::Range); c->min = -100; auto last = make_shared<int>(0);
@@ -162,15 +166,19 @@ static vector<int> allowed(const std::string& s, BYTE code) {   // valores que a
     vector<int> r; char c[4]; sprintf(c, "%02X", code); size_t a = s.find("vcp("); if (a == std::string::npos) return r; a += 4;
     for (int deep = 0; a < s.size(); a++) { if (s[a] == '(') deep++; else if (s[a] == ')') { if (!deep--) break; } else if (!deep && isxdigit((BYTE)s[a]) && a + 1 < s.size()) { if (!strncasecmp(&s[a], c, 2)) { r.push_back(-1); if (a + 2 < s.size() && s[a + 2] == '(') { r.clear(); for (size_t k = a + 3; k < s.size() && s[k] != ')';) { if (s[k] == ' ') { k++; continue; } r.push_back(strtol(s.substr(k, 2).c_str(), 0, 16)); k += 2; } } return r; } a++; } } return r;
 }
+static bool innerScreen(const wchar_t* gdi) {       // la pantalla propia de una laptop
+    UINT32 np = 0, nm = 0; GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &np, &nm); vector<DISPLAYCONFIG_PATH_INFO> p(np); vector<DISPLAYCONFIG_MODE_INFO> m(nm); if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &np, p.data(), &nm, m.data(), 0)) return false;
+    for (UINT32 i = 0; i < np; i++) { DISPLAYCONFIG_SOURCE_DEVICE_NAME s = {}; s.header = {DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, sizeof s, p[i].sourceInfo.adapterId, p[i].sourceInfo.id}; if (DisplayConfigGetDeviceInfo(&s.header) || wcscmp(s.viewGdiDeviceName, gdi)) continue; UINT32 t = p[i].targetInfo.outputTechnology; if (t == 0x80000000 || t == 11 || t == 13 || t == 6) return true; } return false;   // interna, DisplayPort integrado, UDI integrado o LVDS
+}
 static void scanScreens(vector<ItemP>& r) {
     vector<HMONITOR> ms; EnumDisplayMonitors(0, 0, [](HMONITOR m, HDC, LPRECT, LPARAM l) -> BOOL { ((vector<HMONITOR>*)l)->push_back(m); return 1; }, (LPARAM)&ms);
     for (HMONITOR m : ms) {
-        MONITORINFOEXW mi; mi.cbSize = sizeof mi; if (!GetMonitorInfoW(m, &mi)) continue; wstring dev = mi.szDevice; auto it = make_shared<Item>(); it->group = G::Screen; it->name = screenName(mi.szDevice); if (it->name.empty()) it->name = L"Pantalla";
+        MONITORINFOEXW mi; mi.cbSize = sizeof mi; if (!GetMonitorInfoW(m, &mi)) continue; wstring dev = mi.szDevice; auto it = make_shared<Item>(); it->group = G::Screen; it->name = screenName(mi.szDevice); if (it->name.empty()) it->name = L"Pantalla"; it->built = isLaptop() && innerScreen(mi.szDevice); if (it->built) it->name = L"Pantalla de la laptop";
         DEVMODEW now = mode(dev), t = {}; t.dmSize = sizeof t; it->info(L"Resolución", fmt(L"%lu × %lu", now.dmPelsWidth, now.dmPelsHeight)); std::set<int> hz{(int)now.dmDisplayFrequency};
         for (int i = 0; EnumDisplaySettingsW(dev.c_str(), i, &t); i++) { int f = t.dmDisplayFrequency; if (t.dmPelsWidth == now.dmPelsWidth && t.dmPelsHeight == now.dmPelsHeight && t.dmBitsPerPel == now.dmBitsPerPel && f != 59 && f != 119 && f != 143) hz.insert(f); }
         while (hz.size() > 5) hz.erase(*hz.begin() == (int)now.dmDisplayFrequency ? std::next(hz.begin()) : hz.begin());
         auto c = it->add(L"Frecuencia", Kind::Choice); c->unit = L" Hz"; c->confirm = true; c->opts.assign(hz.begin(), hz.end()); c->read = [dev] { return Val{(int)mode(dev).dmDisplayFrequency, L""}; }; c->write = [dev](int v) { setHz(dev, v, 0); }; c->keep = [dev] { setHz(dev, mode(dev).dmDisplayFrequency, CDS_UPDATEREGISTRY); };
-        DWORD n = 0; if (GetNumberOfPhysicalMonitorsFromHMONITOR(m, &n) && n) {
+        DWORD n = 0; if (it->built) addBrightness(it); else if (GetNumberOfPhysicalMonitorsFromHMONITOR(m, &n) && n) {
             vector<PHYSICAL_MONITOR> ps(n); if (GetPhysicalMonitorsFromHMONITOR(m, n, ps.data())) {
                 for (DWORD i = 1; i < n; i++) DestroyPhysicalMonitor(ps[i].hPhysicalMonitor); shared_ptr<void> h(ps[0].hPhysicalMonitor, [](void* x) { DestroyPhysicalMonitor(x); }); DWORD v, mx;
                 static const struct { BYTE code; const wchar_t* n; bool adv; } T[] = {{0x10, L"Brillo", 0}, {0x12, L"Contraste", 0}, {0x8A, L"Intensidad de color", 0}, {0x90, L"Tono", 0}, {0x62, L"Volumen del monitor", 1}, {0x87, L"Nitidez", 1}, {0x16, L"Rojo", 0}, {0x18, L"Verde", 0}, {0x1A, L"Azul", 0}};
@@ -436,7 +444,7 @@ wstring yetiProblem() {                            // Windows ve el USB del Yeti
     SetupDiDestroyDeviceInfoList(s); return r;
 }
 vector<ItemP> scan(bool audioOnly) {
-    vector<ItemP> r; void (*f[])(vector<ItemP>&) = {scanAudio, scanCam, scanScreens, scanHid, scanPc}; for (int i = 0; i < (audioOnly ? 1 : 5); i++) try { f[i](r); } catch (...) {}
+    vector<ItemP> r; void (*f[])(vector<ItemP>&) = {scanAudio, bluetooth, scanCam, scanScreens, scanHid, scanPc, laptop}; for (int i = 0; i < (audioOnly ? 2 : 7); i++) try { f[i](r); } catch (...) {}
     for (auto& i : r) for (auto& c : i->ctls) if (c->read) try { Val v = c->read(); c->val = v.v; if (!v.text.empty()) c->text = v.text; } catch (Err& e) { c->err = e.msg; }
     return r;
 }

@@ -8,7 +8,7 @@
 
 - Lo que escribes.
 - Tu versión de Dubhub y de Windows.
-- Si no lo desmarcas, el informe de tus equipos: nombres y modelos (también los de la placa base, la tarjeta gráfica y las pantallas, sin números de serie), identificadores de modelo USB o Bluetooth, canales técnicos, funciones que Dubhub puede ajustar y, si una falla, el motivo. Con **Ver informe** lo lees completo antes de enviarlo.
+- Si no lo desmarcas, el informe de tus equipos: nombres y modelos (también los de la placa base o la laptop, la tarjeta gráfica y las pantallas, sin números de serie), la carga y el desgaste de la batería si es una laptop, identificadores de modelo USB o Bluetooth, canales técnicos, funciones que Dubhub puede ajustar y, si una falla, el motivo. Con **Ver informe** lo lees completo antes de enviarlo.
 
 ## Qué no recibimos
 
