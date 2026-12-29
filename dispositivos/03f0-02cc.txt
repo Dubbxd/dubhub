@@ -11,6 +11,8 @@ leer = 0c 02 03 01 00 06
 valor = 6
 valido = 0-100
 unidad = %
+leer carga = 0c 02 03 01 00 48
+cargando = 6 1
 
 [Escucharte a ti]
 escribir = 0c 02 03 00 00 0d {v}

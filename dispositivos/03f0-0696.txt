@@ -11,6 +11,8 @@ leer = 06 ff bb 02
 valor = 7
 valido = 0-100
 unidad = %
+leer carga = 06 ff bb 03
+cargando = 4 1
 
 [Apagarse solos]
 leer = 06 ff bb 07

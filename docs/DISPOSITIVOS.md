@@ -63,7 +63,8 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Audífonos:** batería, escucharte a ti, apagado automático y luces.
 - **Receptores compartidos** (Unifying, Bolt y parecidos): muestra cada aparato emparejado.
 - **Audífonos nuevos** (G Pro X 2, G Pro X 3, G522, G325 y ASTRO A20 X): hablan Centurion, el sucesor de HID++, donde el receptor hace de puente. Batería en todos y, según el modelo, escucharte a ti, apagado automático, ecualizador, avisos y luces.
-- **ASTRO A30:** protocolo aparte, con batería, ecualizador, mezcla de juego y chat, y puerta de ruido.
+- **ASTRO A50** (Gen 4 y Gen 5): batería y si están cargando. El Gen 4 necesita la base en modo PC.
+- **ASTRO A30:** protocolo aparte, con batería (la envían los audífonos al encenderse y cuando baja), ecualizador, mezcla de juego y chat, y puerta de ruido.
 - **Estado:** probado en el G Pro X Superlight 2; el resto, documentado. Las luces se manejan con las funciones `0x8070` y `0x8071`; esta última, que se espera en el G705 y otros modelos recientes, solo se ha probado con un ratón simulado. Tras cambiar la luz, Dubhub le devuelve al aparato el apagado en reposo. No cubre los modelos anteriores a HID++ 2.0.
 
 ### Razer · Synapse
@@ -78,7 +79,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 ### SteelSeries · GG
 
 - **Cómo habla:** órdenes cortas y fijas, distintas en cada generación. Van en perfiles.
-- **Audífonos Arctis** (1 Wireless, 7, 7+, Pro, Nova 3, 3P, 5, 7 y Pro Wireless): batería, escucharte a ti, volumen del micrófono, apagado automático y luces, según el modelo.
+- **Audífonos Arctis** (1 Wireless, 7, 7+, 9, Pro, GameBuds, Nova 3, 3P, 5, 7, Pro Wireless y Pro Omni): batería, escucharte a ti, volumen del micrófono, apagado automático y luces, según el modelo.
 - **Ratones** (Aerox, Rival 3, 5, 310 y 600, Sensei 310 y Prime): DPI, tasa de sondeo, batería y color, según el modelo.
 - **Teclados Apex:** lo básico.
 - **Límite:** casi nunca dicen cómo están. Dubhub no marca nada hasta que eliges y luego recuerda tu elección. Al cambiar los DPI queda un solo nivel guardado en el ratón.
@@ -87,7 +88,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 ### HyperX · NGENUITY
 
 - **Cómo habla:** cada producto usa órdenes distintas, y varían entre los fabricados por Kingston y por HP.
-- **Audífonos:** Cloud II Wireless (batería y apagado automático), Cloud Alpha Wireless (también escucharte a ti y avisos de voz), Cloud III con cable (escucharte a ti) y Cloud III S (batería).
+- **Audífonos:** Cloud II Wireless (batería y apagado automático), Cloud Alpha Wireless (también escucharte a ti y avisos de voz), Cloud III con cable (escucharte a ti) y Cloud III S, Cloud Alpha 2 Wireless y Cloud Flight (batería).
 - **Micrófonos:** luces del QuadCast S y del DuoCast.
 - **Ratones:** lo básico. La luz del Pulsefire Haste no se toca: al cambiarla, el ratón deja de usar su propio DPI.
 - **Teclados:** lo básico.
@@ -96,9 +97,15 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 ### Corsair · iCUE
 
 - **Cómo habla:** los audífonos Void y HS70 responden a una orden corta. Los ratones, los teclados y los audífonos nuevos usan otros protocolos, que Dubhub todavía no habla.
-- **Audífonos:** batería en Void y HS70; luces en HS70.
+- **Audífonos:** batería en Void, Void Wireless V2, HS70, HS80 Max, Virtuoso XT, SE y Max; luces en HS70.
 - **Ratones y teclados:** lo básico.
 - **Estado:** documentado.
+
+### Audeze y Sony
+
+- **Audeze Maxwell y Maxwell 2:** solo batería; no dicen si están cargando.
+- **Sony INZONE H5, H9 II y Buds, y PULSE 3D:** solo batería. Los Buds y los PULSE 3D la avisan cuando cambia; Dubhub no puede pedírsela.
+- **Estado:** documentado, sin probar en equipos reales.
 
 ### ASUS ROG y TUF · Armoury Crate
 
@@ -218,6 +225,9 @@ rango = 0-10
 | `apagado` | `4 0`: si el byte 4 vale 0, el equipo está apagado o en reposo |
 | `valido` | Fuera de este rango se muestra «Sin leer» |
 | `convierte` | Cambia la escala: `0-4 0-100` |
+| `cargando` | `4 1 2`: carga si el byte 4 vale 1 o 2. `2 &80`: carga si ese bit está encendido |
+| `leer carga` · `responde carga` | Pregunta aparte para saber si carga, cuando no viene junto al nivel |
+| `nivel al cargar` | `no` si el nivel no vale mientras carga: se muestra «Cargando» |
 | `unidad` | Texto junto al número |
 | `escribir` | Orden para cambiarlo. `{v}` es el valor; `{alto}` y `{bajo}`, sus dos bytes; `{r} {g} {b}`, el color. Se puede repetir |
 | `guardar` | Orden que se envía después. Se puede repetir |
@@ -274,7 +284,7 @@ Dubhub has a small engine and one text file per device. When you plug something 
 | VIA keyboards | VIA 3 over raw HID | Light effect, brightness, color | Documented |
 
 - **Documented** means a mature open project publishes the commands for that exact model, but nobody has confirmed them in Dubhub on real hardware yet. The app says so.
-- Keys: `nombre` name · `tipo` type (`raton` mouse, `teclado` keyboard, `auriculares` headset, `microfono` microphone) · `canal` HID page:usage · `fuente` source · `probado` tested (`si` yes, `fuente` documented by a mature open project for that exact USB number, `no` read-only) · `nota` note shown on the device page · `interfaz` USB interface · `mascara` bit mask · `apagado` "byte value" that means off · `leer` read request · `responde` reply prefix · `valor` byte in the reply (from 0, including the report ID) · `valido` valid range · `convierte` scale · `unidad` unit · `escribir` write request, with `{v}` as the value or `{r} {g} {b}` as a color · `guardar` save request · `rango` range · `opciones` choices · `interruptor` switch · `color` color picker · `avanzado` advanced · `igual` same as another file.
+- Keys: `nombre` name · `tipo` type (`raton` mouse, `teclado` keyboard, `auriculares` headset, `microfono` microphone) · `canal` HID page:usage · `fuente` source · `probado` tested (`si` yes, `fuente` documented by a mature open project for that exact USB number, `no` read-only) · `nota` note shown on the device page · `interfaz` USB interface · `mascara` bit mask · `apagado` "byte value" that means off · `leer` read request · `responde` reply prefix · `valor` byte in the reply (from 0, including the report ID) · `valido` valid range · `convierte` scale · `cargando` "byte value" that means charging (`&80` for a bit) · `leer carga` and `responde carga` separate charging request · `nivel al cargar` `no` if the level is not valid while charging · `unidad` unit · `escribir` write request, with `{v}` as the value or `{r} {g} {b}` as a color · `guardar` save request · `rango` range · `opciones` choices · `interruptor` switch · `color` color picker · `avanzado` advanced · `igual` same as another file.
 - **Buttons:** the Botones tab gives another function to mouse side buttons, function, numpad and media keys while Dubhub is open. One press does one action: no sequences, repeats or timing. Inside games every button goes back to normal. Keys use Windows registered hotkeys, so Dubhub never sees what you type.
 - **Vendor and game terms:** do not decompile vendor software or copy its code, files, firmware, logos or images. Use standards, public documentation or open projects with a compatible license. No firmware commands, and nothing that automates play. Dubhub is independent and not endorsed by any brand. This is not legal advice.
 - Profiles with `probado = no` are read-only until someone confirms them on real hardware.

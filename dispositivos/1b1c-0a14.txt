@@ -14,3 +14,4 @@ apagado = 4 0
 mascara = 7f
 valido = 0-100
 unidad = %
+cargando = 4 4 5

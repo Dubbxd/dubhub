@@ -11,6 +11,9 @@ leer = 21 bb 0b
 valor = 3
 valido = 0-100
 unidad = %
+leer carga = 21 bb 0c
+cargando = 3 1
+nivel al cargar = no
 
 [Escucharte a ti]
 escribir = 21 bb 10 {v}

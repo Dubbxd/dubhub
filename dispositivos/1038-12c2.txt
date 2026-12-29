@@ -1,0 +1,15 @@
+# SteelSeries Arctis 9
+nombre = SteelSeries Arctis 9
+tipo = auriculares
+forma = a_lado
+canal = propio
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_9.hpp
+probado = fuente
+
+[Batería]
+leer = 00 20
+valor = 4
+valido = 90-170
+convierte = 100-154 0-100
+unidad = %
+cargando = 5 1

@@ -12,6 +12,9 @@ valor = 7
 responde = 0b .. bb 02
 valido = 0-100
 unidad = %
+leer carga = 06 00 02 00 9a 00 00 68 4a 8e 0a 00 00 00 bb 03
+responde carga = 0b .. bb 03
+cargando = 4 1
 
 [Escucharte a ti]
 escribir = 06 00 02 00 9a 00 00 68 4a 8e 0a 00 00 00 bb 19 {v}

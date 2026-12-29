@@ -9,4 +9,8 @@ struct Hid {                                       // un canal abierto, con espe
 };
 shared_ptr<Hid> openHid(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode = GENERIC_READ | GENERIC_WRITE);
 void headsets(const vector<wstring>& ps, vector<ItemP>& r);   // auriculares.cpp
+void batteries(const vector<wstring>& ps, vector<ItemP>& r);  // pilas.cpp
+#ifdef PRUEBA
+void checkBatteries(std::function<void(const char*, bool)> t);
+#endif
 bool centurion(const wstring& id);                 // audífonos Logitech con el protocolo nuevo

@@ -12,6 +12,7 @@ valor = 3
 apagado = 4 0
 valido = 0-100
 unidad = %
+cargando = 4 1 2
 
 [Volumen del micrófono]
 escribir = 00 37 {v}

@@ -40,6 +40,7 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 | Razer Viper V2 Pro | DPI, tasa de sondeo y batería | Sin probar |
 | Razer BlackShark V3, V3 Pro y V2 HyperSpeed | Batería, sonido, escucharte y apagado automático; cancelación de ruido y mezcla juego/chat en el Pro | Sin probar |
 | Logitech G Pro X 2, G Pro X 3, G522, G325 y Astro A20 X | Batería; escucharte, apagado, ecualizador y luces según el modelo | Sin probar |
+| Astro A50 (Gen 4 y Gen 5), Audeze Maxwell, Sony INZONE y PULSE 3D | Batería | Sin probar |
 | Astro A30 | Batería, ecualizador, mezcla juego/chat, escucharte y filtro de ruido | Sin probar |
 | Teclados Akko y compatibles con receptor de 2,4 GHz (3151:4011) | Batería y luces | Sin probar |
 | HyperX QuadCast S y DuoCast | Luz apagada, de un color o de dos | Sin probar |

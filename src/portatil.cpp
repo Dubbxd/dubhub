@@ -43,7 +43,7 @@ static Cell cell() {                               // lo que la batería guardab
 }
 static SYSTEM_POWER_STATUS power() { SYSTEM_POWER_STATUS p = {}; GetSystemPowerStatus(&p); if (!fake().empty()) p = {0, 0, 84, 0, 12240, 0}; return p; }
 wstring powerText(int line, int flag, int pct, unsigned left) {   // en palabras: enchufada, cargando o cuánto queda
-    if (flag & 128) return L"Sin batería"; if (flag & 8) return L"Cargando"; if (line == 1) return pct >= 95 ? L"Enchufada y cargada" : L"Enchufada"; if (left == ~0u || left > 48 * 3600) return L"Con batería"; int m = left / 60; return m < 60 ? fmt(L"Quedan %d min", m) : m % 60 ? fmt(L"Quedan %d h %d min", m / 60, m % 60) : fmt(L"Quedan %d h", m / 60);
+    if (flag & 128) return L"Sin batería"; if (flag & 8) return L"Cargando"; if (line == 1) return pct >= 95 ? L"Enchufada y cargada" : L"Enchufada, sin cargar"; if (left == ~0u || left > 48 * 3600) return L"Con batería"; int m = left / 60; return m < 60 ? fmt(L"Quedan %d min", m) : m % 60 ? fmt(L"Quedan %d h %d min", m / 60, m % 60) : fmt(L"Quedan %d h", m / 60);
 }
 
 // Brillo: la vía pública de Windows para la pantalla propia, la misma que usa el Centro de actividades
@@ -86,6 +86,10 @@ static std::map<wstring, Bt> btAll() {
             if (SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_HARDWAREID, 0, (BYTE*)hw, sizeof hw - 4, 0) && x.id.empty()) x.id = usbId(hw); BYTE p = 0; if (SetupDiGetDevicePropertyW(s, &d, &BtBattery, &t, &p, 1, 0, 0) && t == DEVPROP_TYPE_BYTE && p <= 100) x.pct = p; }
         SetupDiDestroyDeviceInfoList(s); } return r;
 }
+void bluetoothRest(vector<ItemP>& r) {             // ratones y teclados por Bluetooth: su batería también la enseña Windows
+    bool any = false; auto mine = [](const ItemP& i) { return (i->group == G::Mouse || i->group == G::Keyboard) && !i->built && !i->usb.empty() && !i->get(L"Batería"); }; for (auto& i : r) any |= mine(i); if (!any) return; auto all = btAll();
+    for (auto& i : r) if (mine(i)) for (auto& [box, b] : all) if (b.pct >= 0 && b.id == i->usb) { wstring k = box; i->info(L"Batería", L"")->read = [k] { auto l = btAll(); auto a = l.find(k); if (a == l.end() || a->second.pct < 0) throw Err{L"Sin leer"}; return Val{a->second.pct, fmt(L"%d %%", a->second.pct)}; }; break; }
+}
 void bluetooth(vector<ItemP>& r) {
 #ifdef PRUEBA
     if (auto q = _wgetenv(L"BLUETOOTH")) { auto it = make_shared<Item>(); it->group = G::Out; it->ears = true; it->name = L"Auriculares (AirPods de prueba)"; it->id = L"bt"; it->usb = q; auto c = it->add(L"Volumen", Kind::Range); c->unit = L" %"; c->val = 45; it->add(L"Balance", Kind::Range)->min = -100; it->add(L"Silenciado", Kind::Toggle); it->add(L"Principal", Kind::Toggle)->val = 1; c = it->info(L"Batería", L"80 %"); c->val = 80; r.push_back(it); return; }
@@ -98,7 +102,7 @@ void bluetooth(vector<ItemP>& r) {
 int checkLaptop(const wchar_t* out) {
     FILE* f = _wfopen(out, L"wb"); int bad = 0; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
     t("HP", laptopFrom(L"HP", L"HP ZBook Firefly 14 inch G8 Mobile Workstation PC", L"103C_5336AN HP ZBook") == L"HP ZBook Firefly 14 G8"); t("Lenovo", laptopFrom(L"LENOVO", L"20XW004AUS", L"ThinkPad X1 Carbon Gen 9") == L"Lenovo ThinkPad X1 Carbon Gen 9"); t("Dell", laptopFrom(L"Dell Inc.", L"XPS 15 9520", L"XPS") == L"Dell XPS 15 9520"); t("ASUS", laptopFrom(L"ASUSTeK COMPUTER INC.", L"ROG Zephyrus G14 GA402RJ", L"") == L"ASUS ROG Zephyrus G14 GA402RJ"); t("sin nombre", laptopFrom(L"", L"System Product Name", L"") == L"Tu laptop" && laptopFrom(L"Acer", L"Default string", L"") == L"Laptop Acer");
-    t("energia", powerText(0, 0, 84, 12240) == L"Quedan 3 h 24 min" && powerText(0, 0, 9, 1500) == L"Quedan 25 min" && powerText(1, 8, 50, ~0u) == L"Cargando" && powerText(1, 1, 100, ~0u) == L"Enchufada y cargada" && powerText(0, 1, 90, ~0u) == L"Con batería" && powerText(1, 128, 255, ~0u) == L"Sin batería");
+    t("energia", powerText(0, 0, 84, 12240) == L"Quedan 3 h 24 min" && powerText(0, 0, 9, 1500) == L"Quedan 25 min" && powerText(1, 8, 50, ~0u) == L"Cargando" && powerText(1, 1, 100, ~0u) == L"Enchufada y cargada" && powerText(1, 0, 60, ~0u) == L"Enchufada, sin cargar" && powerText(0, 1, 90, ~0u) == L"Con batería" && powerText(1, 128, 255, ~0u) == L"Sin batería");
     t("microfono propio", builtInMic(L"Varios micrófonos (Intel® Smart Sound Technology for Digital Microphones)", L"INTELAUDIO") && !builtInMic(L"Micrófono (Yeti)", L"USB") && !builtInMic(L"Micrófono (Realtek)", L"HDAUDIO"));
     auto by = [](const wchar_t* id) { auto m = model(L"amcp", L"Auriculares (los de Ana)", id); return m ? m->name : wstring(); }; t("AirPods por su numero", by(L"004c:2013") == L"AirPods 3" && by(L"004c:2024") == L"AirPods Pro 2" && by(L"004c:200e") == L"AirPods Pro" && by(L"004c:201f") == L"AirPods Max" && by(L"004c:ffff").empty()); t("AirPods por su nombre", model(L"a", L"Auriculares (AirPods)", L"")->name == L"AirPods");
     t("numero Bluetooth", usbId(L"BTHENUM\\{0000110b-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&2013") == L"004c:2013"); int v = 0; bool lap = isLaptop(), b = bright(-1, v); fprintf(f, "aqui: laptop %d, brillo %d, bateria %d, aparatos Bluetooth %d\n", lap, b, cell().ok, (int)btAll().size()); t("un PC de mesa no es laptop", lap || !b); fclose(f); return bad;

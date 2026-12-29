@@ -1,0 +1,15 @@
+# SteelSeries Arctis Nova Pro Omni
+nombre = SteelSeries Arctis Nova Pro Omni
+tipo = auriculares
+forma = a_lado
+canal = ffc0:0001
+fuente = https://github.com/Sapd/HeadsetControl (GPL-3.0), steelseries_arctis_nova_pro_omni.hpp
+probado = fuente
+
+[Batería]
+leer = 01 b0
+valor = 6
+apagado = 15 1
+valido = 0-100
+unidad = %
+cargando = 15 2

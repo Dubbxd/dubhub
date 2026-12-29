@@ -12,6 +12,7 @@ valor = 4
 apagado = 2 2
 valido = 0-100
 unidad = %
+cargando = 5 1
 
 [Escucharte a ti]
 leer = 00 20

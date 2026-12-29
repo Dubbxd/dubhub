@@ -127,14 +127,14 @@ No salen en la estadística, pero ya hay quien publica cómo hablan.
 | Logitech G522 | 046d:0b18 | Centurion | Completo | HeadsetControl |
 | Logitech G325 | 046d:0b21 | Centurion | Completo | HeadsetControl |
 | ASTRO A20 X | 046d:0b35, 046d:0b2e | Centurion | Parcial: solo batería, es lo que se conoce | HeadsetControl |
-| ASTRO A50 Gen 5 | 046d:0b1c | ASTRO propio | Básico | HeadsetControl |
-| Corsair Void Wireless V2 | 1b1c:2a08 | Corsair Bragi | Básico | HeadsetControl |
-| Corsair Virtuoso Max | 1b1c:2a02 | Corsair Bragi | Básico | HeadsetControl |
-| Corsair HS80 Max | 1b1c:0a97 | Corsair Bragi | Básico | HeadsetControl |
-| HyperX Cloud Alpha 2 Wireless | 03f0:08be | HyperX | Básico | HeadsetControl |
-| SteelSeries Arctis GameBuds | 1038:230a | SteelSeries Arctis | Básico | HeadsetControl |
-| Audeze Maxwell | 3329:4b19 | Audeze | Básico | HeadsetControl |
-| Sony INZONE H9 II | 054c:0fa8 | Sony INZONE | Básico | HeadsetControl |
+| ASTRO A50 Gen 5 | 046d:0b1c | ASTRO propio | Parcial: solo batería | HeadsetControl |
+| Corsair Void Wireless V2 | 1b1c:2a08 | Corsair Bragi | Parcial: solo batería | HeadsetControl |
+| Corsair Virtuoso Max | 1b1c:2a02 | Corsair Bragi | Parcial: solo batería | HeadsetControl |
+| Corsair HS80 Max | 1b1c:0a97 | Corsair Bragi | Parcial: solo batería | HeadsetControl |
+| HyperX Cloud Alpha 2 Wireless | 03f0:08be | HyperX | Parcial: solo batería | HeadsetControl |
+| SteelSeries Arctis GameBuds | 1038:230a | SteelSeries Arctis | Parcial: solo batería | HeadsetControl |
+| Audeze Maxwell | 3329:4b19 | Audeze | Parcial: solo batería | HeadsetControl |
+| Sony INZONE H9 II | 054c:0fa8 | Sony INZONE | Parcial: solo batería | HeadsetControl |
 
 ### Monitores, micrófonos y cámaras
 

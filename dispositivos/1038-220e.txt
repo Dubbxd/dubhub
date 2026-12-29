@@ -13,6 +13,7 @@ apagado = 2 1
 valido = 0-4
 convierte = 0-4 0-100
 unidad = %
+cargando = 4 1
 
 [Escucharte a ti]
 escribir = 00 39 {v}

@@ -25,6 +25,7 @@ mascara = 7f
 valido = 1-21
 convierte = 1-21 0-100
 unidad = %
+cargando = 2 &80
 
 [Color de las luces]
 escribir = 00 21 01 00 {r} {g} {b}

@@ -39,8 +39,9 @@ struct A30 {
 void a30(const vector<wstring>& ps, vector<ItemP>& r) {
     for (auto id : {L"9886:0050", L"9886:004f"}) {
         auto d = open(ps, id, 0xFF03, 1); if (!d || d->c.InputReportByteLength < 47 || d->c.OutputReportByteLength < 47) continue; auto k = make_shared<A30>(); k->d = d; HidD_SetNumInputBuffers(d->h, 64); auto it = make_shared<Item>(); it->group = G::Ear; it->kind = L'a'; it->name = L"ASTRO A30"; it->usb = it->hid = id;
-        it->note = L"Los A30 no dicen cómo están ahora. Lo que elijas aquí quedará marcado, y la batería aparece cuando ellos la envían.";
-        it->info(L"Batería", L"")->read = [k] { k->drain(); return k->bat < 0 ? Val{-1, L"Sin leer"} : Val{k->bat, fmt(L"%d %%%ls", k->bat, k->charge == 1 || k->charge == 2 ? L", cargando" : k->charge == 3 ? L", completa" : L"")}; };
+        it->note = L"Los A30 no dicen cómo están ahora. Lo que elijas aquí quedará marcado, y la batería la envían ellos al encenderse y cuando baja. Si no aparece, apágalos y enciéndelos.";
+        it->info(L"Batería", L"")->read = [k, was = std::make_shared<int>(-1)] { k->drain(); int day = (int)(time(0) / 60); if (k->bat >= 0) { if (*was != k->bat) recall(L"a30|pila", *was = k->bat, false), recall(L"a30|hora", day, true); } else if (int v = recall(L"a30|pila"); v >= 0 && v <= 100 && day - recall(L"a30|hora") < 120) return Val{v, fmt(L"%d %%", v)};   // no contestan preguntas: al abrir Dubhub vale lo último que dijeron, si es reciente
+            return k->bat < 0 ? Val{-1, L"Sin leer"} : Val{k->bat, fmt(L"%d %%%ls", k->bat, k->charge == 1 || k->charge == 2 ? L", cargando" : k->charge == 3 ? L", completa" : L"")}; };
         auto c = pick(it, L"Sonido", {{4, L"Plano"}, {0x80, L"Envolvente"}, {0x81, L"Pasos"}, {0x82, L"Estudio"}, {0x83, L"Juegos"}, {0x84, L"Pro"}}); c->read = [k] { return Val{k->eq, L""}; };
         c->write = [k](int v) { if (v != 0x80 && v != 0x81) { k->put(A30::EQ, {0x80, 0, 0, 0, 0, 0}); Sleep(100); } k->put(A30::EQ, {(BYTE)v, 0, 0, 0, 0, 0}); k->eq = v; };   // la app oficial también pasa por «Envolvente»
         c = pick(it, L"Juego o chat", {{20, L"Solo juego"}, {15, L"Más juego"}, {10, L"Iguales"}, {5, L"Más chat"}, {0, L"Solo chat"}}); c->read = [k] { return Val{k->mix, L""}; }; c->write = [k](int v) { k->put(A30::MIX, {(BYTE)v}); k->mix = v; };
@@ -274,14 +275,14 @@ wstring modelsText(const vector<ItemP>& items) {
     DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = q.substr(8); s += L"Código de pantalla: " + q.substr(0, q.find(L'\\')) + L"\n"; } } return s;
 }
 shared_ptr<Hid> openHid(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode) { return open(ps, id, page, usage, mode); }
-void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, akko, razer, asusRat, haste, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
+void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, razer, asusRat, haste, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
 #ifdef PRUEBA
 void checkWire(std::function<void(const char*, bool)> t); void checkHeadsets(std::function<void(const char*, bool)> t);
 int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte, sin tocar ningún aparato
     FILE* f = _wfopen(out, L"ab"); int bad = 0, was[9]; for (int i = 0; i < 9; i++) was[i] = brandMem[i]; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
     B a = a30Out(14, 1, {0x81, 0, 0, 0, 0, 0}, 271), w = {0xF2, 0, 1, 0x1E, 0x0C, 0x82, 0x40, 0, 0, 0xF2, 0, 9, 0, 0, 0, 0, 14, 0x11, 0x81}; t("A30 orden", a.size() == 271 && std::equal(w.begin(), w.end(), a.begin()));
     A30 k; B n(271); n[0] = 0xF2; n[3] = 0x0C; n[4] = 0x1E; n[11] = 6; n[16] = 2; n[18] = 63; n[19] = 60; n[20] = 1; k.take(n); t("A30 bateria", k.bat == 63 && k.charge == 1); n[17] = 0x11; n[18] = 9; k.take(n); t("A30 ignora respuestas ajenas", k.bat == 63); n[11] = 250; n[17] = 0; k.take(n); n.resize(10); k.take(n); t("A30 mensaje roto", true);
-    n.assign(271, 0); n[0] = 0xF2; n[3] = 0x0C; n[4] = 0x1E; n[11] = 8; n[16] = 8; n[18] = 2; n[19] = 0; n[20] = 10; n[21] = 1; n[22] = 50; k.take(n); t("A30 escucharte", k.side == 50);
+    n.assign(271, 0); n[0] = 0xF2; n[3] = 0x0C; n[4] = 0x1E; n[11] = 8; n[16] = 8; n[18] = 2; n[19] = 0; n[20] = 10; n[21] = 1; n[22] = 50; k.take(n); t("A30 escucharte", k.side == 50); checkBatteries(t);
     auto p = akkoPack({0xF7}, false); t("Akko suma corta", p.size() == 65 && p[1] == 0xF7 && p[8] == 0x08); p = akkoPack({7, 1, 4, 4, 7, 255, 0, 0}, true); t("Akko suma de luces", p[9] == 0xFF - ((7 + 1 + 4 + 4 + 7 + 255) & 255)); t("Akko orden de colores", akkoSwap(69) && akkoSwap(606) && akkoSwap(4397) && !akkoSwap(946) && !akkoSwap(1173));
     { vector<ItemP> r; auto i = make_shared<Item>(); i->group = G::Mouse; i->usb = L"0951:1727"; r.push_back(i); haste({}, r); t("al Haste no se le manda nada", i->ctls.empty()); }
     t("modelo Akko por su numero", boardModel(69) == L"Akko 3098B" && boardModel(606) == L"Akko ACR75 v2" && boardModel(6).empty()); t("placa base", !motherboard().empty());

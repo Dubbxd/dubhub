@@ -39,11 +39,12 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | Razer mice and keyboards (195 USB IDs) | DPI, polling rate, battery and lighting, depending on the model | Documented |
 | SteelSeries Arctis headsets; Aerox, Rival, Sensei 310 and Prime mice | Battery, sidetone, DPI, polling rate and lighting, depending on the model | Documented |
 | HyperX Cloud II Wireless, Alpha Wireless, III and III S; QuadCast S and DuoCast | Battery, sidetone or lighting, depending on the model | Documented |
-| Corsair Void and HS70 headsets | Battery | Documented |
+| Corsair Void, HS70, HS80 Max and Virtuoso headsets | Battery | Documented |
 | ASUS ROG and TUF mice (24 USB IDs) | DPI and polling rate | Documented |
 | ASUS motherboards with AURA (0b05:19af, 0b05:1939) | Light effect and color, including ARGB headers | Detection tested on 19af; lighting documented |
 | Razer BlackShark V3, V3 Pro and V2 HyperSpeed | Battery, sound preset, sidetone, auto-off; ANC and game/chat mix on the Pro | Documented |
 | Logitech G Pro X 2, G Pro X 3, G522, G325 and Astro A20 X | Battery; sidetone, auto-off, equalizer and lights depending on the model | Documented |
+| Astro A50 (Gen 4 and Gen 5), Audeze Maxwell, Sony INZONE and PULSE 3D | Battery | Documented |
 | Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate | Documented |
 | VIA keyboards, and Akko with a 2.4 GHz receiver (3151:4011) | Lighting; battery on Akko | Documented |
 | Lights that support Windows Dynamic Lighting (HID LampArray) | Color | Documented |

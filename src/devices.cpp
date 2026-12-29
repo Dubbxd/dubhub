@@ -44,6 +44,11 @@ void readItem(const ItemP& i) {
     }
 }
 
+void readPower(const ItemP& i) {                   // solo la carga: si el aparato se durmió, queda lo último que dijo, sin el rayo
+    for (auto n : {L"Batería", L"Energía"}) if (auto c = i->get(n); c && c->read) { Val v; bool ok = true; try { v = c->read(); } catch (Err&) { ok = false; }
+        ui([=] { if (ok) { c->err.clear(); c->val = v.v; if (!v.text.empty()) c->text = v.text; } else if (size_t p = c->text.find(L','); p != wstring::npos) c->text.resize(p); }); }
+}
+
 // ---------- Audio ----------
 static const PROPERTYKEY FriendlyName = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 14};
 struct DECLSPEC_UUID("f8679f50-850a-41cf-9c72-430f290290c8") IPolicyConfig : IUnknown {   // cambia el aparato principal de Windows
@@ -507,7 +512,7 @@ wstring yetiProblem() {                            // Windows ve el USB del Yeti
     SetupDiDestroyDeviceInfoList(s); return r;
 }
 vector<ItemP> scan(bool audioOnly) {
-    vector<ItemP> r; void (*f[])(vector<ItemP>&) = {scanAudio, bluetooth, airpods, scanCam, scanScreens, scanHid, scanPc, laptop}; for (int i = 0; i < (audioOnly ? 3 : 8); i++) try { f[i](r); } catch (...) {}
+    vector<ItemP> r; void (*f[])(vector<ItemP>&) = {scanAudio, bluetooth, airpods, scanCam, scanScreens, scanHid, bluetoothRest, scanPc, laptop}; for (int i = 0; i < (audioOnly ? 3 : 9); i++) try { f[i](r); } catch (...) {}
     for (auto& i : r) for (auto& c : i->ctls) if (c->read) try { Val v = c->read(); c->val = v.v; if (!v.text.empty()) c->text = v.text; } catch (Err& e) { c->err = e.msg; }
     return r;
 }
