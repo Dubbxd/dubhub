@@ -86,3 +86,4 @@ Modelos 3D propios, de uso libre con licencia [GPL-3.0](../LICENSE). No son foto
 |---|---|---|
 | <a href="../src/res/o_altavoz.png"><img src="../src/res/o_altavoz.png" height="90" alt="o_altavoz"></a> | `o_altavoz` | Speakers · Bocinas |
 | <a href="../src/res/gpu.png"><img src="../src/res/gpu.png" height="90" alt="gpu"></a> | `gpu` | Graphics card · Tarjeta gráfica |
+| <a href="../src/res/b_placa.png"><img src="../src/res/b_placa.png" height="90" alt="b_placa"></a> | `b_placa` | Motherboard · Placa base |

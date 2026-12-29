@@ -235,6 +235,26 @@ a_frente: frente(0),
 o_altavoz: {t: [420, 452], z: 60, g: `
 vec2 mapa(vec3 p) { vec2 r = vec2(1e5, 0); vec3 q = vec3(abs(p.x - 210.), p.yz) - vec3(98, 226, 0); O(rb(q, vec3(84, 194, 58), 12.), 1) vec3 w = q - vec3(0, 62, 58); float l = length(w.xy); O(ex(abs(l - 68.) - 5., w.z, 4., 2.), 6) O(length(vec2(l - 54., w.z - 1.)) - 9., 2) O(max(l - 48., abs(w.z + 16. - l * .34) - 1.6), 4) O(length(w - vec3(0, 0, -20)) - 24., 1)
     vec3 t = q - vec3(0, -92, 58); l = length(t.xy); O(ex(abs(l - 40.) - 3., t.z, 3.4, 1.6), 6) O(max(l - 38., abs(t.z + 5. - l * .16) - 1.4), 1) O(length(t - vec3(0, 0, -6)) - 15., 3) O(cz(q - vec3(0, 164, 58), 2.4, 1.6, .5), 16) return r; }`},
+// ---------- Placa base ----------
+b_placa: {t: [420, 452], z: 30, g: `
+vec2 mapa(vec3 p) { vec2 r = vec2(1e5, 0); vec3 q = p - vec3(210, 224, 0); vec2 aq = abs(abs(q.xy) - vec2(0, 0));
+    float pl = rb(q - vec3(0, 0, -6), vec3(186, 194, 3.4), 2.); pl = max(pl, -(length(aq - vec2(175, 183)) - 4.6)); O(pl, 1) O(cz(vec3(aq - vec2(175, 183), p.z + 2.6), 7.6, .8, .3) , 2) if (length(aq - vec2(175, 183)) < 5.) { r.x = max(r.x, -(length(aq - vec2(175, 183)) - 4.6)); }
+    O(rb(p - vec3(64, 112, 12), vec3(36, 80, 17), 5.), 3) O(rb(p - vec3(64, 112, 29.4), vec3(26, 70, .9), .5), 9)
+    vec3 h = p - vec3(186, 54, 10); float al = rb(h, vec3(74, 20, 15), 4.); al = max(al, -max(abs(mod(h.x + 5., 10.) - 5.) - 1.5, 3. - h.z)); O(al, 4)
+    vec3 s = p - vec3(186, 146, 0); O(rb(s, vec3(43, 47, 3.4), 3.), 5) O(rb(s - vec3(0, 0, 3.), vec3(34, 36, 2.6), 3.), 6) O(rb(s - vec3(0, 0, 5.8), vec3(24, 26, 1.1), 2.), 2) O(cap(s, vec3(47, -38, 5), vec3(47, 40, 5), 1.5), 2)
+    O(cz(vec3(p.x - 132., mod(p.y - 104. + 6., 13.) - 6., p.z - 4.) + vec3(0, 0, 0), 4.6, 8., 1.) + step(76., abs(p.y - 146.)) * 0. + max(abs(p.y - 146.) - 45., 0.), 7)
+    vec3 m = p - vec3(276, 142, 3); m.x -= 15. * clamp(floor(m.x / 15. + .5), 0., 3.); O(max(rb(m, vec3(5.2, 98, 9), 1.4), -rb(m - vec3(0, 0, 8), vec3(1.7, 90, 7), .3)), 5) O(rb(vec3(m.x, abs(m.y) - 98., m.z - 3.), vec3(5.6, 6, 10), 1.6), 8)
+    vec3 c = p - vec3(372, 146, 4); O(max(rb(c, vec3(8, 46, 11), 1.6), -max(rb(vec3(mod(c.xy + 3.7, 7.4) - 3.7, c.z - 11.), vec3(2.6, 2.6, 9), .5), rb(c, vec3(7.2, 44.6, 20), .1))), 5)
+    vec3 x = p - vec3(152, 270, 4); O(max(rb(x, vec3(104, 7.5, 11), 1.8), -rb(x - vec3(0, 0, 8), vec3(97, 1.9, 9), .3)), 2) O(rb(x - vec3(112, 0, 0), vec3(8, 6, 8), 2.), 8)
+    vec3 y = p - vec3(152, 384, 3); O(max(rb(y, vec3(104, 6.6, 9), 1.6), -rb(y - vec3(0, 0, 7), vec3(97, 1.8, 7), .3)), 5)
+    vec3 d = p - vec3(150, 327, 4); float di = rb(d, vec3(116, 25, 9), 4.); di = max(di, -max(abs(mod(d.x + d.y * .6 + 9., 18.) - 9.) - .8, 7.6 - d.z)); O(di, 4) O(cz(d - vec3(104, 0, 9), 4., 1., .4), 2)
+    vec3 e = p - vec3(330, 332, 5); float ch = rb(e, vec3(42, 46, 11), 5.); float li = abs(e.x * .8 + e.y * .6 + 14.) - 1.5; ch = max(ch, -max(li, 9.6 - e.z)); O(ch, 4) O(max(rb(e, vec3(38, 42, 9.8), 3.), li + .3), 10)
+    vec3 w = p - vec3(384, 268, 4); w.y -= 21. * clamp(floor(w.y / 21. + .5), 0., 1.); O(rb(w, vec3(9, 8.6, 8), 1.6), 5)
+    vec3 k = p - vec3(276, 407, 1); k.x -= 26. * clamp(floor(k.x / 26. + .5), 0., 3.); O(rb(k, vec3(10, 4.6, 4), .8), 5) k.xy = vec2(mod(k.x + 2.4, 4.8) - 2.4 , abs(k.y) - 2.2); O(max(rb(k, vec3(.7, .7, 9), .2), abs(p.x - 276. - 26. * clamp(floor((p.x - 276.) / 26. + .5), 0., 3.)) - 9.), 2)
+    return r; }
+Ma mate(int i, vec3 p, inout vec3 n) { if (i == 1) { vec2 u = p.xy / 7.; float a = step(.80, fract(u.x + floor(u.y / 9.) * .37)) * step(.35, ha(vec3(floor(u.x), floor(u.y / 9.), 3.))) ; return Ma(vec3(.013, .014, .017) + a * vec3(.012), .36, 0., vec3(0)); } if (i == 2) return Ma(vec3(.56), .26, 1., vec3(0));
+    if (i == 3) { n = gr(n, p, .03); return Ma(vec3(.026), .44, 0., vec3(0)); } if (i == 9) return Ma(vec3(.045), .3, 1., vec3(0)); if (i == 4) { n = normalize(n + vec3(0, (ha(vec3(floor(p.y * 3.), 1, 1)) - .5) * .12, 0)); return Ma(vec3(.21, .215, .23), .34, 1., vec3(0)); }
+    if (i == 6) return Ma(vec3(.40), .30, 1., vec3(0)); if (i == 7) return Ma(p.z > 11.4 ? vec3(.45) : vec3(.03), .3, p.z > 11.4 ? 1. : 0., vec3(0)); if (i == 8) return Ma(vec3(.10), .4, 0., vec3(0)); if (i == 10) return Ma(vec3(.3), .4, 0., vec3(1.5, .06, .22)); return Ma(vec3(.018), .34, 0., vec3(0)); }`},
 // ---------- Teclados ----------
 t_tkl: teclado(546, 236, 26, 0, .90, {hasta: 18.3, resto: 0}),
 t_75: teclado(500, 236, 26, .035, .93, {comp: 1, luz: 0, gris: 1}),

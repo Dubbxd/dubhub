@@ -131,7 +131,7 @@ static void scanCam(vector<ItemP>& r) {
     Com<ICreateDevEnum> de; Com<IEnumMoniker> e; if (FAILED(CoCreateInstance(CLSID_SystemDeviceEnum, 0, CLSCTX_ALL, IID_ICreateDevEnum, (void**)&de)) || de->CreateClassEnumerator(CLSID_VideoInputDeviceCategory, &e, 0) != S_OK) return;
     for (;;) {
         Com<IMoniker> m; if (e->Next(1, &m, 0) != S_OK) break; Com<IPropertyBag> bag; Com<IBaseFilter> flt; auto it = make_shared<Item>(); it->group = G::Cam;
-        if (SUCCEEDED(m->BindToStorage(0, 0, IID_IPropertyBag, (void**)&bag))) { VARIANT v; VariantInit(&v); if (SUCCEEDED(bag->Read(L"FriendlyName", &v, 0)) && v.vt == VT_BSTR) it->name = v.bstrVal; VariantClear(&v); VariantInit(&v); if (SUCCEEDED(bag->Read(L"DevicePath", &v, 0)) && v.vt == VT_BSTR) it->id = v.bstrVal; VariantClear(&v); }
+        if (SUCCEEDED(m->BindToStorage(0, 0, IID_IPropertyBag, (void**)&bag))) { VARIANT v; VariantInit(&v); if (SUCCEEDED(bag->Read(L"FriendlyName", &v, 0)) && v.vt == VT_BSTR) it->name = v.bstrVal; VariantClear(&v); VariantInit(&v); if (SUCCEEDED(bag->Read(L"DevicePath", &v, 0)) && v.vt == VT_BSTR) it->id = v.bstrVal, it->usb = usbId(it->id); VariantClear(&v); }
         if (FAILED(m->BindToObject(0, 0, IID_IBaseFilter, (void**)&flt))) continue; Com<IAMVideoProcAmp> a; Com<IAMCameraControl> c;
         if (SUCCEEDED(flt->QueryInterface(IID_IAMVideoProcAmp, (void**)&a))) addCam(*it, a, {L"Brillo", L"Contraste", L"Tono", L"Saturación", L"Nitidez", L"Gamma", nullptr, L"Balance de blancos", L"Contraluz", L"Ganancia"});
         if (SUCCEEDED(flt->QueryInterface(IID_IAMCameraControl, (void**)&c))) addCam(*it, c, {L"Giro horizontal", L"Inclinación", L"Rotación", L"Zoom", L"Exposición", L"Iris", L"Enfoque"});
@@ -183,6 +183,8 @@ static void scanScreens(vector<ItemP>& r) {
                     c->read = [=] { DWORD a, b; if (!vcp(h.get(), code, a, b)) throw Err{L"El monitor no respondió"}; return Val{(int)(a & 0xFF), L""}; }; c->write = [=](int x) { if (!SetVCPFeature(h.get(), code, x)) throw Err{L"El monitor no aceptó el cambio"}; bool done = false; for (int k = 0; k < 25 && !done; k++) { Sleep(k ? 180 : 60); DWORD a, t; done = GetVCPFeatureAndVCPFeatureReply(h.get(), code, 0, &a, &t) && (int)(a & 0xFF) == x; } if (!done) throw Err{L"El monitor no aceptó el cambio"}; if (auto i = w.lock()) post([i] { readItem(i); }); };   it->ctls.push_back(c);   // al cambiar de modo deja de responder un par de segundos
                 };
                 if (zowie) pick(L"Modo de imagen", 0xDC, {{0x15, L"FPS 1"}, {0x16, L"FPS 2"}, {0x17, L"RTS"}, {0x00, L"Estándar"}, {0x0C, L"sRGB"}, {0x03, L"Película"}, {0x0B, L"Foto"}, {0x0E, L"Eco"}, {0x18, L"Gamer 1"}, {0x19, L"Gamer 2"}, {0x1A, L"Gamer 3"}});   // códigos de ddccontrol-db para este modelo
+                { static const std::pair<int, const wchar_t*> E[] = {{1, L"VGA"}, {2, L"VGA 2"}, {3, L"DVI"}, {4, L"DVI 2"}, {15, L"DisplayPort"}, {16, L"DisplayPort 2"}, {17, L"HDMI"}, {18, L"HDMI 2"}, {27, L"USB-C"}}; auto ok = allowed(cp, 0x60); auto c = make_shared<Ctl>(); c->name = L"Entrada"; c->kind = Kind::Choice; c->adv = c->confirm = true; for (auto& e : E) if (std::find(ok.begin(), ok.end(), e.first) != ok.end()) c->opts.push_back(e.first), c->names.push_back(e.second); DWORD a, b;
+                    if (c->opts.size() > 1 && vcp(h.get(), 0x60, a, b) && std::find(c->opts.begin(), c->opts.end(), (int)(a & 0xFF)) != c->opts.end()) { c->read = [=] { DWORD a, b; if (!vcp(h.get(), 0x60, a, b)) throw Err{L"El monitor no respondió"}; return Val{(int)(a & 0xFF), L""}; }; c->write = [=](int x) { for (int t = 0; t < 8; t++) { if (SetVCPFeature(h.get(), 0x60, x)) return; Sleep(400); } throw Err{L"El monitor no aceptó el cambio"}; }; c->keep = [] {}; it->ctls.push_back(c); } }   // al cambiar de entrada la pantalla deja de verse: si no confirmas, vuelve sola
                 pick(L"Temperatura", 0x14, {{4, L"Cálida"}, {5, L"Normal"}, {6, L"7500 K"}, {7, L"8200 K"}, {8, L"Fría"}, {11, L"A medida"}}); pick(L"Gamma", 0x72, {{0x50, L"1,8"}, {0x64, L"2,0"}, {0x78, L"2,2"}, {0x8C, L"2,4"}, {0xA0, L"2,6"}});
                 for (auto& k : T) {
                     if (!cp.empty() && allowed(cp, k.code).empty()) continue;
@@ -199,25 +201,66 @@ static void scanScreens(vector<ItemP>& r) {
 struct Link {
     HANDLE h, ev = CreateEventW(0, 1, 0, 0); BYTE idx = 1; explicit Link(HANDLE x) : h(x) {} ~Link() { CloseHandle(h); CloseHandle(ev); } typedef std::array<BYTE, 16> B;
     bool io(bool wr, BYTE* b, DWORD& n, DWORD ms) { OVERLAPPED o = {}; o.hEvent = ev; ResetEvent(ev); BOOL ok = wr ? WriteFile(h, b, 20, 0, &o) : ReadFile(h, b, 20, 0, &o); if (!ok && GetLastError() != ERROR_IO_PENDING) return false; if (WaitForSingleObject(ev, ms)) { CancelIoEx(h, &o); GetOverlappedResult(h, &o, &n, 1); return false; } return GetOverlappedResult(h, &o, &n, 0); }
-    bool ask(BYTE feat, BYTE fn, std::initializer_list<BYTE> a, B& out) {
+    bool ask(BYTE feat, BYTE fn, const vector<BYTE>& a, B& out) {
         BYTE qy[20] = {0x11, idx, feat, (BYTE)(fn << 4 | 0xA)}, rb[20]; std::copy(a.begin(), a.end(), qy + 4); DWORD n; if (!io(true, qy, n, 500)) return false; ULONGLONG end = GetTickCount64() + 500;
         for (ULONGLONG t; (t = GetTickCount64()) < end;) { if (!io(false, rb, n, end - t)) return false; if (n < 20 || rb[1] != idx) continue; if (rb[2] == 0xFF && rb[3] == qy[2] && rb[4] == qy[3]) throw Err{L"El ratón rechazó la orden"}; if (rb[2] == qy[2] && rb[3] == qy[3]) { std::copy(rb + 4, rb + 20, out.begin()); return true; } }
         return false;
     }
-    B must(BYTE f, BYTE fn, std::initializer_list<BYTE> a) { B o; if (!ask(f, fn, a, o)) throw Err{L"El ratón no respondió; puede estar en reposo"}; return o; }
+    B must(BYTE f, BYTE fn, const vector<BYTE>& a) { B o; if (!ask(f, fn, a, o)) throw Err{L"El ratón no respondió; puede estar en reposo"}; return o; }
     BYTE feat(int id) { B o; try { return ask(0, 0, {(BYTE)(id >> 8), (BYTE)id}, o) ? o[0] : 0; } catch (Err&) { return 0; } }
 };
 static int W(const Link::B& b, int i) { return b[i] << 8 | b[i + 1]; }
+// Con la memoria del ratón al mando (lo normal si no está abierto G HUB) rechaza los cambios directos: hay que editar su perfil.
+// Se cambia una copia, con su suma de control, y antes se comprueba que cada dato está donde se espera. Formato: Solaar (GPL-2.0-or-later).
+static unsigned short crc16(const BYTE* p, int n) { unsigned short c = 0xFFFF; for (; n--; p++) { c ^= *p << 8; for (int i = 0; i < 8; i++) c = c & 0x8000 ? c << 1 ^ 0x1021 : c << 1; } return c; }
+struct Rat {
+    shared_ptr<Link> k; BYTE dpi = 0, rate = 0, mem = 0; bool ext = false, fast = false; int wantDpi = 0, wantHz = 0; vector<int> list;
+    int nowDpi() { return W(k->must(dpi, ext ? 5 : 2, {0}), 1); }
+    int nowHz() { int v = k->must(rate, fast ? 2 : 1, {})[0]; return fast ? v < 7 ? 125 << v : 0 : 1000 / max(1, v); }
+    bool own() { return mem && k->must(mem, 2, {})[0] == 1; }
+    BYTE code(int hz) { if (!fast) return 1000 / hz; int i = 0; while (125 << i < hz) i++; return i; }
+    int snap(int v) { int from = 0, r = v; for (size_t i = 0; i + 1 < list.size(); i++) { if (list[i] < 0xE000) { from = list[i]; continue; } int st = list[i] - 0xE000, to = list[i + 1]; if (st > 0 && v >= from && v <= to) return min(to, from + (v - from + st / 2) / st * st); } return r; }   // 100, de 1 en 1, 200, de 2 en 2, 500…
+    void setDpi(int v) { if (own()) { wantDpi = v; return; } if (ext) { auto o = k->must(dpi, 5, {0}); BYTE a = v >> 8, b = v; k->must(dpi, 6, {0, a, b, a, b, o[9]}); } else k->must(dpi, 3, {0, (BYTE)(v >> 8), (BYTE)v}); }
+    void setHz(int v) { if (own()) { wantHz = v; return; } k->must(rate, fast ? 3 : 2, {code(v)}); }
+    vector<BYTE> load(int sec, int size) { vector<BYTE> m(size); for (int o = 0; o < size; o += 16) { int at = min(o, size - 16); auto b = k->must(mem, 5, {(BYTE)(sec >> 8), (BYTE)sec, (BYTE)(at >> 8), (BYTE)at}); std::copy(b.begin(), b.end(), m.begin() + at); } return m; }
+    void store(int sec, const vector<BYTE>& m) { int n = m.size(); k->must(mem, 6, {(BYTE)(sec >> 8), (BYTE)sec, 0, 0, (BYTE)(n >> 8), (BYTE)n}); for (int o = 0; o < n; o += 16) { vector<BYTE> b(m.begin() + o, m.begin() + min(n, o + 16)); b.resize(16, 0xFF); k->must(mem, 7, b); } k->must(mem, 8, {}); }
+    static bool edit(vector<BYTE>& m, bool ext, int idx, int isDpi, int isRate, int dpi, int rate) {   // false: no reconozco el formato, y no se toca
+        int n = m.size(), at = ext ? 4 + 5 * idx : 3 + 2 * idx; if (n < 48 || idx < 0 || idx > 4 || crc16(m.data(), n - 2) != (m[n - 2] << 8 | m[n - 1]) || (m[at] | m[at + 1] << 8) != isDpi || (isRate >= 0 && (ext ? m[0] > 6 || m[1] > 6 : m[0] != isRate))) return false;
+        if (dpi) { m[at] = dpi; m[at + 1] = dpi >> 8; if (ext) m[at + 2] = dpi, m[at + 3] = dpi >> 8; } if (rate >= 0) { if (ext) m[1] = rate, m[0] = min(rate, 3); else m[0] = rate; } int c = crc16(m.data(), n - 2); m[n - 2] = c >> 8; m[n - 1] = c; return true;   // en el formato nuevo, el primer byte es la tasa por cable (como mucho 1000 Hz) y el segundo la inalámbrica
+    }
+    void flush() {                                 // un solo grabado cuando terminas de mover la barra
+        int d = wantDpi, z = wantHz; wantDpi = wantHz = 0; if (!d && !z) return; if (!own()) { if (d) setDpi(d); if (z) setHz(z); return; }
+        auto in = k->must(mem, 0, {}); int size = W(in, 7), sec = W(k->must(mem, 4, {}), 0), idx = k->must(mem, 11, {})[0]; const wchar_t* no = L"Este ratón guarda sus ajustes de otra forma. Por ahora cámbialos en G HUB"; if (size < 48 || size > 1024 || !sec || sec > 0xFF || (z && ext != fast)) throw Err{no};
+        auto old = load(sec, size), m = old; if (!edit(m, ext, idx, nowDpi(), rate ? code(nowHz()) : -1, d, z ? code(z) : -1)) throw Err{no}; if (m == old) return;
+#ifdef PRUEBA
+        if (auto q = _wgetenv(L"COPIA_RATON")) if (FILE* f = _wfopen(q, L"ab")) { for (BYTE b : old) fprintf(f, "%02x ", b); fprintf(f, "\n"); fclose(f); }
+#endif
+        bool ok = false; for (int t = 0; t < 2 && !ok; t++) try { store(sec, m); ok = load(sec, size) == m; } catch (Err&) { Sleep(150); } if (!ok) { try { store(sec, old); } catch (Err&) {} throw Err{L"El ratón no aceptó el cambio. Muévelo y vuelve a intentarlo"}; }
+        k->must(mem, 3, {(BYTE)(sec >> 8), (BYTE)sec}); if (idx) k->must(mem, 12, {(BYTE)idx});
+    }
+};
+#ifdef PRUEBA
+static shared_ptr<Rat> testRat;
+#endif
 static ItemP mouse(shared_ptr<Link> k) {
     auto it = make_shared<Item>(); it->group = G::Mouse; it->name = L"Ratón Logitech"; BYTE f;
     if ((f = k->feat(5))) { int len = k->must(f, 0, {})[0]; wstring s; while ((int)s.size() < len) { auto o = k->must(f, 1, {(BYTE)s.size()}); for (int i = 0; i < 16 && (int)s.size() < len; i++) s += (wchar_t)o[i]; } if (!s.empty()) it->name = has(s, L"pro x 2") && !has(s, L"dex") && !has(s, L"superstrike") ? L"G Pro X Superlight 2" : s.c_str(); if (k->must(f, 2, {})[0] == 0) it->group = G::Keyboard; }
     if ((f = k->feat(0x1004))) it->info(L"Batería", L"")->read = [=] { auto o = k->must(f, 1, {}); return Val{o[0], fmt(L"%d %%%ls", o[0], o[2] == 1 || o[2] == 2 ? L", cargando" : o[2] == 3 ? L", completa" : L"")}; };
-    if ((f = k->feat(0x2201))) {
-        auto o = k->must(f, 1, {0}); int mn = 0, mx = 0, st = 50; for (int i = 1; i < 14; i += 2) { int v = W(o, i); if (!v) break; if (v > 0xE000) st = v - 0xE000; else { if (!mn) mn = v; mx = max(mx, v); } }
-        auto c = it->add(L"Sensibilidad", Kind::Range); c->unit = L" DPI"; c->min = mn; c->max = mx; c->step = max(50, st); c->def = W(k->must(f, 2, {0}), 3); c->read = [=] { return Val{W(k->must(f, 2, {0}), 1), L""}; }; c->write = [=](int v) { k->must(f, 3, {0, (BYTE)(v >> 8), (BYTE)v}); };
-    } else if ((f = k->feat(0x2202))) it->info(L"Sensibilidad", L"")->read = [=] { int v = W(k->must(f, 5, {0}), 1); return Val{v, fmt(L"%d DPI", v)}; };
-    if ((f = k->feat(0x8061))) it->info(L"Tasa de sondeo", L"")->read = [=] { int v = k->must(f, 2, {})[0]; return Val{v, v < 7 ? fmt(L"%d Hz", 125 << v) : L"?"}; };
-    else if ((f = k->feat(0x8060))) it->info(L"Tasa de sondeo", L"")->read = [=] { int v = max(1, (int)k->must(f, 1, {})[0]); return Val{v, fmt(L"%d Hz", 1000 / v)}; };
+    auto m = make_shared<Rat>(); m->k = k; m->mem = k->feat(0x8100); m->ext = false; if ((m->dpi = k->feat(0x2201))) {
+        auto o = k->must(m->dpi, 1, {0}); int mn = 0, mx = 0, st = 50; for (int i = 1; i < 14; i += 2) { int v = W(o, i); if (!v) break; if (v > 0xE000) st = v - 0xE000; else { if (!mn) mn = v; mx = max(mx, v); } }
+        auto c = it->add(L"Sensibilidad", Kind::Range); c->unit = L" DPI"; c->min = mn; c->max = mx; c->step = max(50, st); c->def = W(k->must(m->dpi, 2, {0}), 3); c->read = [m] { return Val{m->wantDpi ? m->wantDpi : m->nowDpi(), L""}; }; c->write = [m](int v) { m->setDpi(v); };
+    } else if ((m->dpi = k->feat(0x2202))) {
+        m->ext = true; vector<BYTE> raw; for (int page = 0; page < 8; page++) { auto o = k->must(m->dpi, 2, {0, 0, (BYTE)page}); raw.insert(raw.end(), o.begin() + 3, o.end()); bool end = false; m->list.clear(); for (size_t i = 0; i + 1 < raw.size() && !end; i += 2) { int v = raw[i] << 8 | raw[i + 1]; if (!v) end = true; else m->list.push_back(v); } if (end) break; }
+        int mx = 0; for (int v : m->list) if (v < 0xE000) mx = max(mx, v); int v = m->nowDpi(); if (mx) { auto c = it->add(L"Sensibilidad", Kind::Range); c->unit = L" DPI"; c->min = 100; c->max = min(mx, max(12000, v)); c->step = 50; c->read = [m] { return Val{m->wantDpi ? m->wantDpi : m->nowDpi(), L""}; }; c->write = [m](int v) { m->setDpi(m->snap(v)); }; }   // el aparato llega a 44 000; más de 12 000 no cabe en una barra que se pueda usar
+    }
+    m->fast = (m->rate = k->feat(0x8061)); if (!m->rate) m->rate = k->feat(0x8060); if (m->rate) {
+        auto c = it->add(L"Tasa de sondeo", Kind::Choice); c->unit = L" Hz"; auto o = k->must(m->rate, m->fast ? 1 : 0, {}); int bits = m->fast ? W(o, 0) : o[0]; if (m->fast) { for (int i = 0; i < 7; i++) if (bits >> i & 1) c->opts.push_back(125 << i); } else for (int i = 8; i; i--) if (bits >> (i - 1) & 1 && (i == 1 || i == 2 || i == 4 || i == 8)) c->opts.push_back(1000 / i);
+        c->read = [m] { return Val{m->wantHz ? m->wantHz : m->nowHz(), L""}; }; c->write = [m](int v) { m->setHz(v); };
+    }
+    if (m->dpi || m->rate) it->save = [m] { m->flush(); };
+#ifdef PRUEBA
+    testRat = m;
+#endif
     return it;
 }
 // ---------- ROG Cetra True Wireless SpeedNova ----------
@@ -305,7 +348,7 @@ static void scanHid(vector<ItemP>& r) {
         if (!it) { it = make_shared<Item>(); it->group = G::Mouse; it->name = p.find(L"pid_c54d") != wstring::npos ? L"G Pro X Superlight 2" : L"Ratón Logitech"; it->note = L"No responde. Enciéndelo o muévelo y aquí aparecerán su batería y sus ajustes."; it->info(L"Receptor", L"Conectado")->read = [k] { for (BYTE ix : {1, 0xFF}) { k->idx = ix; Link::B o; try { if (k->ask(0, 1, {0, 0, 0x5A}, o) && o[0] >= 2) return Val{1, L""}; } catch (Err&) {} } return Val{0, L""}; }; }
         done.push_back(it->hid = usbId(p)); r.push_back(it);
     }
-    plainHid(ps, done, r); micLights(ps, r); profiles(ps, r); for (auto& i : r) { if (i->group == G::Mouse) pointer(i); if (i->group == G::Keyboard) typing(i); }
+    plainHid(ps, done, r); micLights(ps, r); brands(ps, r); profiles(ps, r); for (auto& i : r) { if (i->group == G::Mouse) pointer(i); if (i->group == G::Keyboard) typing(i); }
 }
 
 // ---------- Equipo ----------
@@ -323,10 +366,10 @@ static void scanPc(vector<ItemP>& r) {
     KAdapter ad[16]; KEnum en = {16, ad}; auto list = gdi<LONG(WINAPI*)(KEnum*)>("D3DKMTEnumAdapters2"); auto shut = gdi<LONG(WINAPI*)(KClose*)>("D3DKMTCloseAdapter");
     if (list && shut && list(&en) >= 0) for (ULONG i = 0; i < en.n; i++) {
         static KNames n; KSeg sg = {}; LUID id = ad[i].luid; memset(&n, 0, sizeof n); bool ok = ask(ad[i].h, 8, &n, sizeof n); ask(ad[i].h, 3, &sg, sizeof sg); KClose z = {ad[i].h}; shut(&z); if (!ok || !n.adapter[0] || has(n.adapter, L"Microsoft") || sg.video < (128 << 20)) continue;
-        auto it = make_shared<Item>(); it->group = G::Gpu; it->name = n.adapter; if (it->name.find(L"NVIDIA GeForce ") == 0) it->name = it->name.substr(15);
+        auto it = make_shared<Item>(); it->group = G::Gpu; it->name = it->id = n.adapter; if (it->name.find(L"NVIDIA GeForce ") == 0) it->name = it->name.substr(15);
         try { perf(id); it->info(L"Temperatura", L"")->read = [id] { int v = perf(id).temp / 10; return Val{v, fmt(L"%d °C", v)}; }; it->info(L"Ventilador", L"")->read = [id] { int v = perf(id).rpm; return Val{v, v ? fmt(L"%d rpm", v) : L"Parado"}; };
             it->info(L"Consumo", L"")->read = [id] { int v = perf(id).power / 10; return Val{v, fmt(L"%d %% de su máximo", v)}; }; } catch (Err&) {}
-        it->info(L"Memoria", fmt(L"%.0f GB", sg.video / 1073741824.0)); wchar_t dv[64] = L""; HDEVINFO s = SetupDiGetClassDevsW(0, L"PCI", 0, DIGCF_ALLCLASSES | DIGCF_PRESENT); SP_DEVINFO_DATA d; d.cbSize = sizeof d;
+        if (auto m = gpuMaker(n.adapter); !m.empty()) it->info(L"Fabricante", m); it->info(L"Memoria", fmt(L"%.0f GB", sg.video / 1073741824.0)); wchar_t dv[64] = L""; HDEVINFO s = SetupDiGetClassDevsW(0, L"PCI", 0, DIGCF_ALLCLASSES | DIGCF_PRESENT); SP_DEVINFO_DATA d; d.cbSize = sizeof d;
         for (DWORD k = 0; SetupDiEnumDeviceInfo(s, k, &d); k++) { wchar_t t[256] = L""; SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_DEVICEDESC, 0, (BYTE*)t, sizeof t, 0); if (wcscmp(t, n.adapter)) continue; HKEY r = SetupDiOpenDevRegKey(s, &d, DICS_FLAG_GLOBAL, 0, DIREG_DRV, KEY_READ); DWORD z = sizeof dv; if (r != INVALID_HANDLE_VALUE) { RegQueryValueExW(r, L"DriverVersion", 0, 0, (BYTE*)dv, &z); RegCloseKey(r); } }
         SetupDiDestroyDeviceInfoList(s); wstring v = dv; if (has(n.adapter, L"NVIDIA") && v.size() > 6) { wstring q; for (wchar_t x : v) if (x != L'.') q += x; q = q.substr(q.size() - 5); v = q.substr(0, 3) + L"." + q.substr(3); } if (!v.empty()) it->info(L"Driver", v); r.push_back(it);
     }
@@ -357,6 +400,20 @@ vector<ItemP> scan(bool audioOnly) {
     return r;
 }
 #ifdef PRUEBA
+int checkMouse(const wchar_t* out, bool real) {    // edición del perfil del ratón; con «real», además en el que está conectado, dejándolo igual
+    FILE* f = _wfopen(out, L"ab"); int bad = 0; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
+    vector<BYTE> m(255, 0xFF); const BYTE h[] = {3, 3, 0, 0, 0x20, 3, 0x20, 3, 2, 0xB0, 4, 0xB0, 4, 2}; std::copy(h, h + 14, m.begin()); int c = crc16(m.data(), 253); m[253] = c >> 8; m[254] = c; auto a = m; t("suma CRC", crc16((const BYTE*)"123456789", 9) == 0x29B1);
+    t("raton cambia DPI", Rat::edit(a, true, 0, 800, 3, 1600, -1) && a[4] == 0x40 && a[5] == 6 && a[6] == 0x40 && a[8] == 2 && a[9] == 0xB0 && a[0] == 3 && crc16(a.data(), 253) == (a[253] << 8 | a[254])); a = m; t("raton cambia sondeo", Rat::edit(a, true, 0, 800, 3, 0, 5) && a[0] == 3 && a[1] == 5 && a[4] == 0x20); a = m; t("raton distinto: no se toca", !Rat::edit(a, true, 0, 900, 3, 1600, -1) && a == m); a[20] = 0; t("raton con suma mala: no se toca", !Rat::edit(a, true, 0, 800, 3, 1600, -1));
+    Rat r; r.list = {100, 0xE001, 200, 0xE002, 500, 0xE005, 1000, 0xE00A, 2000, 0xE014, 5000, 0xE032, 10000, 0xE064, 20000}; t("raton redondea", r.snap(850) == 850 && r.snap(2050) == 2060 && r.snap(5050) == 5050 && r.snap(10050) == 10100 && r.snap(100) == 100);
+    int seen = 0; if (real) for (int n = 0; n < 5 && !seen; n++, Sleep(seen ? 0 : 3000)) for (auto& i : scan(false)) if (i->group == G::Mouse && i->save) { seen++; auto d = i->get(L"Sensibilidad"), z = i->get(L"Tasa de sondeo"); try { int d0 = d->read().v, z0 = z->read().v; auto go = [&](int a, int b) { d->write(a); z->write(b); i->save(); Sleep(600); int x = d->read().v, y = z->read().v; fprintf(f, "  pide %d DPI %d Hz: lee %d, %d\n", a, b, x, y); return x == a && y == b; };
+        bool one = go(d0 + 50, 500), two = go(d0 + 50, 2000), three = go(1600, 1000); t("raton real", one); t("raton real 2000 Hz", two); t("raton real 1600 DPI", three); t("raton real como estaba", go(d0, z0)); } catch (Err& e) { char b[300]; WideCharToMultiByte(CP_UTF8, 0, e.msg.c_str(), -1, b, 300, 0, 0); fprintf(f, "FALLO %s\n", b); bad++; } }
+    if (real) t("raton encontrado", seen); fclose(f); return bad;
+}
+int restoreMouse(const wchar_t* from, const wchar_t* out) {   // devuelve al ratón la primera copia guardada, byte a byte
+    vector<BYTE> m; if (FILE* f = _wfopen(from, L"rb")) { char b[4096] = ""; if (fgets(b, sizeof b, f)) for (char* p = b; isxdigit(*p); p += 3) m.push_back(strtol(p, 0, 16)); fclose(f); } FILE* o = _wfopen(out, L"ab"); int r = 1;
+    if (m.size() == 255 && crc16(m.data(), 253) == (m[253] << 8 | m[254])) for (auto& i : scan(false)) if (i->group == G::Mouse && testRat) { auto& k = *testRat; try { int sec = W(k.k->must(k.mem, 4, {}), 0); fprintf(o, "sector %d, antes %d DPI %d Hz\n", sec, k.nowDpi(), k.nowHz()); k.store(sec, m); bool same = k.load(sec, 255) == m; k.k->must(k.mem, 3, {(BYTE)(sec >> 8), (BYTE)sec}); for (int t = 0; t < 6; t++) { Sleep(500); fprintf(o, "despues %d DPI %d Hz, igual %d, al mando %d\n", k.nowDpi(), k.nowHz(), same, k.own()); } r = !same; } catch (Err& e) { fprintf(o, "FALLO %ls\n", e.msg.c_str()); } break; }
+    fclose(o); return r;
+}
 int checkNames(const wchar_t* out) {               // nombres reales de los informes de la comunidad
     FILE* f = _wfopen(out, L"wb"); int bad = 0; auto t = [&](const char* n, bool ok) { bad += !ok; fprintf(f, "%s %s\n", ok ? "bien " : "FALLO", n); };
     t("Akko conserva su nombre", !nameless(L"Akko 2.4G Wireless Keyboard")); t("receptor Logitech", nameless(L"USB Receiver")); t("receptor 2.4G", nameless(L"2.4G Wireless")); t("sin nombre", nameless(L"")); t("G HUB fuera", ghost(L"046d:c232") && ghost(L"046d:c231") && !ghost(L"046d:c547"));

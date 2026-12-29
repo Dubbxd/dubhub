@@ -27,10 +27,14 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 |---|---|---|
 | Blue Yeti | Level, mute, voice filter | Tested |
 | Game Factor WG400 camera | Image controls and preview | Tested |
-| ZOWIE XL monitor | DDC/CI controls | Tested |
+| ZOWIE XL and Lenovo T2424p monitors | DDC/CI controls | Tested, except switching inputs |
 | ROG Cetra SpeedNova | Battery, modes and lighting | Tested |
 | Wooting Two HE | Actuation, rapid trigger and lighting | Tested |
-| Logitech G Pro X Superlight 2 | DPI and polling rate | DPI tested; polling rate needs testing |
+| Logitech G Pro X Superlight 2 | DPI and polling rate | Tested |
+| Other Logitech HID++ mice, such as the G705 | DPI and polling rate | Untested |
+| ASUS motherboards with AURA (0b05:19af) | Light effect and color, including ARGB headers | Detection tested; lighting untested |
+| Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate | Untested |
+| Akko and compatible keyboards with a 2.4 GHz receiver (3151:4011) | Battery and lighting | Untested |
 | HyperX QuadCast S and DuoCast | Light off, one color or two colors | Untested |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Battery (read-only) | Untested |
 

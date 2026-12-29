@@ -12,8 +12,8 @@ R = (254, 452); RR = (300, 452)
 MEDIDAS = {"yeti0": (205, 451), "yeti1": (208, 450), "yeti2": (205, 451), "micro": (205, 451), "rog": (338, 452), "raton": R, "monitor": (482, 452), "cam": (576, 452), "teclado": (692, 240), "gpu": (692, 359), "cascos": (420, 452),
            "r_blanco": R, "r_diestro": R, "r_cable": R, "r_panal": R, "r_oficina": R, "r_botones": RR, "r_ergo": RR, "r_vertical": RR, "m_arana": (230, 452), "m_placa": (250, 452), "m_orbe": (300, 452), "m_radio": (330, 452), "m_estudio": (230, 452), "m_mano": (190, 452), "m_retro": (270, 452), "m_brazo": (250, 452), "c_barra": (500, 452), "c_redonda": (340, 452), "c_capsula": (420, 452), "c_cuadro": (300, 452), "c_ptz": (330, 452), "p_v": (482, 452), "p_alas": (660, 452), "a_lado": (330, 452), "a_frente": (420, 452), "o_altavoz": (420, 452), "t_tkl": (546, 236), "t_75": (500, 236), "t_60": (466, 206), "t_oficina": (692, 226), "t_blanco": (546, 236), "t_reposo": (692, 330),
            "a_boton": (338, 452), "m_caja": (520, 330), "p_ancha": (692, 400),
-           "teclado_grande": (2176, 734)}
-SOMBRA = {"yeti0": 74, "yeti1": 74, "yeti2": 74, "micro": 64, "rog": 130, "raton": 78, "monitor": 104, "cam": 56, "teclado": 300, "gpu": 280, "cascos": 120,
+           "b_placa": (420, 452), "teclado_grande": (2176, 734)}
+SOMBRA = {"b_placa": 170, "yeti0": 74, "yeti1": 74, "yeti2": 74, "micro": 64, "rog": 130, "raton": 78, "monitor": 104, "cam": 56, "teclado": 300, "gpu": 280, "cascos": 120,
           "r_blanco": 78, "r_diestro": 78, "r_cable": 78, "r_panal": 78, "r_oficina": 74, "r_botones": 84, "r_ergo": 90, "r_vertical": 90, "m_arana": 72, "m_placa": 76, "m_orbe": 96, "m_radio": 68, "m_estudio": 70, "m_mano": 20, "m_retro": 90, "m_brazo": 68, "c_barra": 64, "c_redonda": 44, "c_capsula": 54, "c_cuadro": 48, "c_ptz": 112, "p_v": 120, "p_alas": 120, "a_lado": 80, "a_frente": 130, "o_altavoz": 160, "t_tkl": 230, "t_75": 210, "t_60": 190, "t_oficina": 300, "t_blanco": 230, "t_reposo": 300, "a_boton": 130, "m_caja": 210, "p_ancha": 190}
 llega = {}
 

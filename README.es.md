@@ -27,10 +27,14 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 |---|---|---|
 | Blue Yeti | Nivel, silencio y filtro de voz | Probado |
 | Cámara Game Factor WG400 | Imagen y vista en vivo | Probado |
-| Monitor ZOWIE XL | Controles DDC/CI | Probado |
+| Monitores ZOWIE XL y Lenovo T2424p | Controles DDC/CI | Probado, menos el cambio de entrada |
 | ROG Cetra SpeedNova | Batería, modos y luces | Probado |
 | Wooting Two HE | Accionamiento, gatillo rápido y luces | Probado |
-| Logitech G Pro X Superlight 2 | DPI y frecuencia | DPI probado; falta la frecuencia |
+| Logitech G Pro X Superlight 2 | DPI y tasa de sondeo | Probado |
+| Otros mouse Logitech con HID++, como el G705 | DPI y tasa de sondeo | Sin probar |
+| Placas ASUS con AURA (0b05:19af) | Efecto y color de las luces, también en conectores ARGB | Detección probada; luces sin probar |
+| Astro A30 | Batería, ecualizador, mezcla juego/chat, escucharte y filtro de ruido | Sin probar |
+| Teclados Akko y compatibles con receptor de 2,4 GHz (3151:4011) | Batería y luces | Sin probar |
 | HyperX QuadCast S y DuoCast | Luz apagada, de un color o de dos | Sin probar |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Batería (solo lectura) | Sin probar |
 
