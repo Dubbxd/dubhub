@@ -34,10 +34,14 @@ bool getPicture(const wstring& url, const wstring& to) {
 }
 static bool there(const wstring& f) { return GetFileAttributesW(f.c_str()) != INVALID_FILE_ATTRIBUTES; }
 bool photoMissing(const wstring& shot, const wstring& dir, const wstring& to) {   // ni la tiene, ni la quitó, ni acaba de fallar: tras un fallo se espera una hora
-    wstring s = dir + L"\\" + shot; if (there(to) || there(s + L".png")) return false; WIN32_FILE_ATTRIBUTE_DATA d; if (!GetFileAttributesExW((s + L".txt").c_str(), GetFileExInfoStandard, &d)) return true;
+    wstring s = dir + L"\\" + shot; if ((!to.empty() && there(to)) || there(s + L".png") || there(s + L".quitada")) return false; WIN32_FILE_ATTRIBUTE_DATA d; if (!GetFileAttributesExW((s + L".txt").c_str(), GetFileExInfoStandard, &d)) return true;
     FILETIME n; GetSystemTimeAsFileTime(&n); auto v = [](FILETIME t) { return (long long)t.dwHighDateTime << 32 | t.dwLowDateTime; }; long long e = v(n) - v(d.ftLastWriteTime); return e < 0 || e > 36000000000LL;
 }
+static bool getRaw(const wstring& url, const wstring& to) {   // sin recortar: su tamaño ya coincide con el modelo 3D
+    wstring t = to + L".baja"; HANDLE h = CreateFileW(t.c_str(), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return false; int c = fetch(url, 8 << 20, [&](const BYTE* p, DWORD n) { DWORD k; return WriteFile(h, p, n, &k, 0) && k == n; }); CloseHandle(h); bool ok = false; if (c == 200) { Gdiplus::Bitmap b(t.c_str()); ok = b.GetLastStatus() == Gdiplus::Ok; }
+    if (ok) ok = MoveFileExW(t.c_str(), to.c_str(), MOVEFILE_REPLACE_EXISTING); if (!ok) DeleteFileW(t.c_str()); return ok;
+}
 bool photoOnce(const wstring& shot, const wstring& dir, const wstring& to) {   // cada foto se baja una sola vez: si la persona la quita y la vuelve a pedir, sale de esta carpeta
-    CreateDirectoryW(dir.c_str(), 0); wstring s = dir + L"\\" + shot; if (!there(s + L".png") && !getPicture(photosUrl() + shot + L".png", s + L".png")) { saveText(s + L".txt", L"No se pudo descargar. Dubhub espera una hora antes de volver a intentarlo.\n"); return false; }
-    DeleteFileW((s + L".txt").c_str()); return CopyFileW((s + L".png").c_str(), to.c_str(), 0);
+    CreateDirectoryW(dir.c_str(), 0); wstring s = dir + L"\\" + shot; if (!there(s + L".png")) MoveFileW((s + L".quitada").c_str(), (s + L".png").c_str()); if (!there(s + L".png") && !(to.empty() ? getRaw : getPicture)(photosUrl() + shot + L".png", s + L".png")) { saveText(s + L".txt", L"No se pudo descargar. Dubhub espera una hora antes de volver a intentarlo.\n"); return false; }
+    DeleteFileW((s + L".txt").c_str()); return to.empty() || CopyFileW((s + L".png").c_str(), to.c_str(), 0);
 }

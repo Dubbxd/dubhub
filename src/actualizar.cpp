@@ -23,14 +23,14 @@ static ULONGLONG own() {                           // la versión que lleva este
 }
 static bool bytes(const std::string& h, vector<BYTE>& o) { if (h.empty() || h.size() % 2) return false; o.clear(); for (size_t i = 0; i < h.size(); i += 2) { if (!isxdigit((BYTE)h[i]) || !isxdigit((BYTE)h[i + 1])) return false; o.push_back((BYTE)strtol(h.substr(i, 2).c_str(), 0, 16)); } return true; }
 // Descarga por https. Devuelve el código de la respuesta, o 0 si no hubo conexión o se pasó del límite
-int fetch(const wstring& url, size_t limit, std::function<bool(const BYTE*, DWORD)> take, const std::string* post) {
+int fetch(const wstring& url, size_t limit, std::function<bool(const BYTE*, DWORD)> take, const std::string* post, std::atomic<size_t>* all) {
     URL_COMPONENTS u = {}; u.dwStructSize = sizeof u; wchar_t host[256], path[2048]; u.lpszHostName = host; u.dwHostNameLength = 256; u.lpszUrlPath = path; u.dwUrlPathLength = 2048; if (!WinHttpCrackUrl(url.c_str(), 0, 0, &u)) return 0; bool safe = u.nScheme == INTERNET_SCHEME_HTTPS;
 #ifndef PRUEBA
     if (!safe) return 0;
 #endif
     struct H { HINTERNET h; H(HINTERNET x) : h(x) {} ~H() { if (h) WinHttpCloseHandle(h); } }; H s(WinHttpOpen(L"Dubhub", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, 0, 0, 0)); if (!s.h) return 0; WinHttpSetTimeouts(s.h, 10000, 10000, 15000, 20000);
     H c(WinHttpConnect(s.h, host, u.nPort, 0)); if (!c.h) return 0; H r(WinHttpOpenRequest(c.h, post ? L"POST" : L"GET", path, 0, 0, 0, safe ? WINHTTP_FLAG_SECURE : 0)); if (!r.h || !WinHttpSendRequest(r.h, post ? L"Content-Type: application/json" : 0, post ? (DWORD)-1 : 0, post ? (void*)post->data() : 0, post ? post->size() : 0, post ? post->size() : 0, 0) || !WinHttpReceiveResponse(r.h, 0)) return 0;
-    DWORD code = 0, z = sizeof code; WinHttpQueryHeaders(r.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, 0, &code, &z, 0); if (code != 200 && code != 201) return code; wchar_t ln[32] = L""; z = sizeof ln; bool sized = WinHttpQueryHeaders(r.h, WINHTTP_QUERY_CONTENT_LENGTH, 0, ln, &z, 0); size_t want = sized ? (size_t)_wtoi64(ln) : 0; if (want > limit) return 0;
+    DWORD code = 0, z = sizeof code; WinHttpQueryHeaders(r.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, 0, &code, &z, 0); if (code != 200 && code != 201) return code; wchar_t ln[32] = L""; z = sizeof ln; bool sized = WinHttpQueryHeaders(r.h, WINHTTP_QUERY_CONTENT_LENGTH, 0, ln, &z, 0); size_t want = sized ? (size_t)_wtoi64(ln) : 0; if (want > limit) return 0; if (all) *all = want;
     vector<BYTE> b(65536); size_t sum = 0; for (;;) { DWORD n = 0; if (!WinHttpReadData(r.h, b.data(), b.size(), &n)) return 0; if (!n) break; sum += n; if (sum > limit || !take(b.data(), n)) return 0; } return sized && sum != want ? 0 : code;
 }
 struct Sha { BCRYPT_ALG_HANDLE a = 0; BCRYPT_HASH_HANDLE h = 0; Sha() { if (!BCryptOpenAlgorithmProvider(&a, BCRYPT_SHA256_ALGORITHM, 0, 0)) BCryptCreateHash(a, &h, 0, 0, 0, 0, 0); } ~Sha() { if (h) BCryptDestroyHash(h); if (a) BCryptCloseAlgorithmProvider(a, 0); } void add(const void* p, DWORD n) { if (h) BCryptHashData(h, (BYTE*)p, n, 0); } vector<BYTE> end() { vector<BYTE> r(32); if (!h || BCryptFinishHash(h, r.data(), 32, 0)) r.clear(); return r; } };
@@ -47,9 +47,10 @@ Check updateCheck(Update& u) {
 }
 static wstring setup() { wchar_t t[MAX_PATH]; GetTempPathW(MAX_PATH, t); return wstring(t) + L"Dubhub-Instalar-nuevo.exe"; }
 void updateClean() { DeleteFileW(setup().c_str()); }
+static std::atomic<size_t> gotN, allN; int updatePercent() { size_t a = allN; return a ? (int)std::min<size_t>(100, gotN * 100 / a) : 0; }
 // Descarga y comprueba. El archivo devuelto queda abierto para que nadie lo cambie antes de usarlo
 HANDLE updateGet(const Update& u) {
-    wstring f = setup(); HANDLE h = CreateFileW(f.c_str(), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return 0; int c = fetch(env(L"UPBASE", BASE) + u.tag + L"/Dubhub-Instalar.exe", 64 << 20, [&](const BYTE* p, DWORD n) { DWORD k; return WriteFile(h, p, n, &k, 0) && k == n; }); CloseHandle(h);
+    wstring f = setup(); HANDLE h = CreateFileW(f.c_str(), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); if (h == INVALID_HANDLE_VALUE) return 0; gotN = allN = 0; int c = fetch(env(L"UPBASE", BASE) + u.tag + L"/Dubhub-Instalar.exe", 64 << 20, [&](const BYTE* p, DWORD n) { DWORD k; gotN += n; return WriteFile(h, p, n, &k, 0) && k == n; }, nullptr, &allN); CloseHandle(h);
     if (c == 200) { h = CreateFileW(f.c_str(), GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, 0, 0); if (h != INVALID_HANDLE_VALUE) { Sha s; vector<BYTE> b(65536); DWORD n; bool ok; while ((ok = ReadFile(h, b.data(), b.size(), &n, 0)) && n) s.add(b.data(), n); if (ok && s.end() == u.hash) return h; CloseHandle(h); } } DeleteFileW(f.c_str()); return 0;
 }
 bool updateRun(HANDLE h, bool show) {              // el instalador cierra esta copia, la cambia y la vuelve a abrir

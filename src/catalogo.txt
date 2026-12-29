@@ -218,6 +218,7 @@ p|Gigabyte G27Q|||g27q|
 p|Acer Predator|||predator|p_v
 p|Acer Nitro|||vg240;vg271;xv272|p_v
 p|BenQ MOBIUZ|||mobiuz;benq ex|p_v
+p|Lenovo ThinkVision T2424p|||t2424|
 p|HP OMEN|||omen|p_v
 m|Blue Yeti Nano|yetinano||yeti nano|
 m|Blue Yeti X|||yeti x|
