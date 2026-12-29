@@ -130,6 +130,14 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Volumen y balance por Bluetooth:** muchos audífonos reciben un solo volumen para los dos lados, así que el balance de Windows no les llega. Dubhub baja un lado en el sonido de cada app antes de enviarlo, y al cerrarse lo deja igual en los dos. No alcanza a las apps que toman la salida en exclusiva. Si el volumen de Windows tampoco responde, Microsoft explica [cómo apagar el volumen absoluto](https://support.microsoft.com/en-us/windows/bluetooth-volume-controls-no-longer-work-753b971f-2ba3-4149-94a6-65a2f47bf87c).
 - **Estado:** en unos AirPods 4, probados el sonido con el micrófono en reposo, el volumen, el balance, la pausa y la carga, que coincide con la de un iPhone. Modelos y señal según CAPod.
 
+### Ecualizador de lo que escuchas
+
+- **Vale para cualquier salida:** bocinas, audífonos por cable, USB o Bluetooth. Son cinco bandas de −12 a +12 dB, con una curva por salida.
+- **Cómo funciona:** es un efecto de audio (APO) en el modo normal de esa salida, sin retardo. Al subir una banda baja el resto lo justo para no saturar.
+- **Si la salida ya trae efectos:** sustituye el efecto de modo; si vienen varios en fila, se suma al final. Al quitarlo, el registro queda como estaba.
+- **Límites:** no alcanza a las apps que toman la salida en exclusiva ni a las que piden sonido directo. No está en la edición de Microsoft Store.
+- **Estado:** sonido e instalación probados con pruebas automáticas; falta comprobarlo dentro de Windows con audífonos reales.
+
 ### Cámaras, monitores y luces de cualquier marca
 
 - **Cámaras:** UVC. Exposición, color, nitidez y lo que cada una ofrezca.

@@ -4,7 +4,7 @@
 
 **Dubhub** is a small, native Windows app that detects your microphone, headset, camera, monitor, mouse and keyboard, and lets you adjust them from one place. It lives in the system tray. No account and no browser engine.
 
-> **Early version.** The interface is in Spanish only for now; [an English translation is welcome](CONTRIBUTING.md). Read [Safety](#safety) before turning on the voice filter.
+> **Early version.** The interface is in Spanish only for now; [an English translation is welcome](CONTRIBUTING.md). Read [Safety](#safety) before turning on the voice filter or the equalizer.
 
 <p align="center"><img src="docs/captura.png" alt="Dubhub home screen" width="820"></p>
 
@@ -13,7 +13,7 @@
 ## What it does
 
 - **Microphone:** level, mute, voice profiles, equalizer and AI noise reduction ([RNNoise](https://github.com/xiph/rnnoise)), all processed on your PC.
-- **Sound:** volume per device and per app, a "you are muted" warning and push to talk.
+- **Sound:** volume per device and per app, optional equalizer, a "you are muted" warning and push to talk.
 - **Camera:** brightness, contrast and other controls your camera offers, with a live preview.
 - **Monitor:** brightness, contrast, input and refresh rate through DDC/CI, plus a day/night schedule.
 - **Mouse and keyboard:** settings for some Logitech and Wooting models; Windows typing speed for any keyboard.
@@ -78,8 +78,9 @@ The first command creates `Dubhub.exe` and `filtro\DubhuvFiltro.dll`. The second
 ## Safety
 
 - **The voice filter is optional and off by default.** To let Discord or OBS hear your processed voice, it installs an audio component inside Windows. It asks for administrator permission.
-- **The filter is not signed.** For Windows to load it, Dubhub turns off protected audio (`DisableProtectedAudioDG`) for the whole PC. This lets other unsigned audio components load too, and some protected content may not play.
-- Turning the filter off restores the previous values. Everything else in the app works without it.
+- **The equalizer for what you hear is optional too.** It uses the same component on the output you choose and replaces Windows sound enhancements there. It records and sends nothing.
+- **That component is not signed.** For Windows to load it, Dubhub turns off protected audio (`DisableProtectedAudioDG`) for the whole PC. This lets other unsigned audio components load too, and some protected content may not play.
+- Removing both restores the previous values. Everything else in the app works without them.
 - Device settings are written to your hardware. Before changing a Wooting keyboard, Dubhub saves a copy of its settings in `teclado-original.txt`.
 
 ## Privacy

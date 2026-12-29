@@ -107,8 +107,8 @@ struct Profile { const wchar_t* name; const wchar_t* tip; float hp, gate, thr, r
 extern const Profile PROF[3];
 struct Take { vector<float> raw, blocks; int clips = 0; };
 struct Band { const wchar_t* name; float hz, q; int kind; };   // kind: -1 graves, 0 campana, 1 agudos
-extern const Band EQ[5]; extern const int EQDEF[3][5];         // curva de partida de cada perfil, en dB
-struct Biquad { float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0; void set(const Band& b, float db); float db(float hz) const; float run(float x) { float y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; } };
+extern const Band EQ[5], TONE[5]; extern const int EQDEF[3][5];         // curva de partida de cada perfil, en dB
+struct Biquad { float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, z1 = 0, z2 = 0; void set(const Band& b, float db, float rate = 48000); float db(float hz) const; float run(float x) { float y = b0 * x + z1; z1 = b1 * x - a1 * y + z2; z2 = b2 * x - a2 * y; return y; } };
 bool matchVoice(const vector<float>& raw, int out[5]);         // compara tu voz con el espectro medio del habla y propone la curva
 vector<float> polish(const vector<float>& raw, int prof, const int eq[5], int noise = 0);
 inline float dB(float v) { return v > 1e-6f ? 20 * log10f(v) : -120; }
@@ -116,6 +116,11 @@ struct Dsp {
     Biquad eq[5]; void tune(const int g[5]) { for (int i = 0; i < 5; i++) eq[i].set(EQ[i], g[i]); }
     Profile p; float b0, b1, b2, a1, a2, x1 = 0, x2 = 0, y1 = 0, y2 = 0, det = 0, lvl = 0, g = 1, red = 0, lim = 1; bool open = false; int hold = 0;
     float cAtk, cRel, gAtk, gRel, dRel, lRel, make, ceil_; explicit Dsp(const Profile& q); float run(float x);
+};
+struct Tone {                                      // ecualizador de lo que escuchas: cada canal por su lado y a cualquier frecuencia
+    enum { CH = 8 }; Biquad eq[CH][5]; float now[5] = {}, want[5] = {}, pre = 0, preWant = 0, gain = 1, rate = 48000; int rest = 0; bool flat = true;
+    void open(float hz); void tune(const int g[5], bool jump = false); void run(const float* x, float* y, int n, int ch); static float room(const int g[5]);   // room: cuánto hay que bajar para que no sature
+private: bool step(); void apply();
 };
 struct Denoise {                                   // RNNoise: red neuronal que separa la voz del ruido, en bloques de 10 ms
     enum { N = 480, LAG = 1440 }; float in[N] = {}, out[N] = {}, dry[LAG] = {}; int n = 0, d = 0; float vad = 0; void* st = nullptr;
@@ -141,6 +146,6 @@ private:
 };
 extern Camera cam;
 // ---------- Filtro dentro del Yeti ----------
-bool filterOn(const wstring& micId); int filterSetup(const wstring& what, const wstring& micId, const wchar_t* log); int filterAsk(bool on, const wstring& micId); void filterSheet(const std::string& s);
+bool filterOn(const wstring& micId); int filterSetup(const wstring& what, const wstring& micId, const wchar_t* log); int filterAsk(bool on, const wstring& micId); void filterSheet(const std::string& s); void toneSheet(const wstring& id, bool on, const int g[5]);
 wstring grade(const Take& t, const Profile& p, float& fix);
 void playWav(const vector<float>& s); void stopWav(); void playSide(const wstring& id, int side);   // side: 0 izquierdo, 1 derecho

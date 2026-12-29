@@ -16,7 +16,7 @@ Unicode true
 !define QUITAR "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NOMBRE}"
 !define INICIO "Software\Microsoft\Windows\CurrentVersion\Run"
 !ifndef FILTRO
-!define FILTRO "SOFTWARE\Dubhuv"              ; la app lo crea al activar el filtro de voz. Las pruebas usan otra clave
+!define FILTRO "SOFTWARE\Dubhuv"              ; la app lo crea al activar el filtro de voz o el ecualizador. Las pruebas usan otra clave
 !endif
 
 !ifndef APP
@@ -76,10 +76,10 @@ LangString ABIERTO ${LANG_SPANISH} "No pude cerrar Dubhub. Ciérralo desde Ajust
 LangString ABIERTO ${LANG_ENGLISH} "Dubhub could not be closed. Quit it from Ajustes (Settings), Salir (Quit), and try again."
 LangString AJUSTES ${LANG_SPANISH} "¿Quieres borrar también tus ajustes, tus dispositivos y la copia de tu teclado?"
 LangString AJUSTES ${LANG_ENGLISH} "Do you also want to delete your settings, your devices and your keyboard backup?"
-LangString CONFILTRO ${LANG_SPANISH} "El filtro de voz está instalado en Windows. Hay que quitarlo antes para devolver la protección de audio. Windows te pedirá permiso y el sonido se cortará un momento."
-LangString CONFILTRO ${LANG_ENGLISH} "The voice filter is installed in Windows. It must be removed first to restore the audio protection. Windows will ask for permission and sound will stop for a moment."
-LangString SIGUE ${LANG_SPANISH} "El filtro de voz sigue instalado, así que no quité Dubhub. Vuelve a intentarlo y acepta el permiso."
-LangString SIGUE ${LANG_ENGLISH} "The voice filter is still installed, so Dubhub was not removed. Try again and accept the permission."
+LangString CONFILTRO ${LANG_SPANISH} "El filtro de voz o el ecualizador está instalado en Windows. Hay que quitarlo antes para devolver la protección de audio. Windows te pedirá permiso y el sonido se cortará un momento."
+LangString CONFILTRO ${LANG_ENGLISH} "The voice filter or the equalizer is installed in Windows. It must be removed first to restore the audio protection. Windows will ask for permission and sound will stop for a moment."
+LangString SIGUE ${LANG_SPANISH} "El filtro de voz o el ecualizador sigue instalado, así que no quité Dubhub. Vuelve a intentarlo y acepta el permiso."
+LangString SIGUE ${LANG_ENGLISH} "The voice filter or the equalizer is still installed, so Dubhub was not removed. Try again and accept the permission."
 
 ; Cierra Dubhub solo si es la copia de esta carpeta la que esta abierta. Al cerrar guarda sus ajustes
 !macro CERRAR un

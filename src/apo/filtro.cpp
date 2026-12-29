@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Filtro de Dubhuv para Windows: limpia la voz dentro del propio Yeti, así Discord y OBS la reciben sin cable virtual.
+// Filtro de Dubhuv para Windows: limpia la voz dentro del propio micrófono, así Discord y OBS la reciben sin cable virtual.
+// En las salidas hace de ecualizador de lo que escuchas. Son dos clases con el mismo cuerpo.
 // Lo carga el servicio de audio. En APOProcess no se reserva memoria, no se lee disco y no se espera a nadie.
 #include "../core.h"
 #include "apo.h"
+#include <propsys.h>
 #include <xmmintrin.h>
 #include <new>
 static std::atomic<long> objects{0}; static HMODULE self;
@@ -24,12 +26,19 @@ static bool readSheet(const wstring& dir, Sheet& s) {
     if (seen < 2) return false; s = t; return true;
 }
 
+struct Tones { int on = 0, g[5] = {}; };
+static bool readTones(const wstring& dir, const wstring& id, Tones& s) {
+    HANDLE h = CreateFileW((dir + L"\\musica-" + id + L".txt").c_str(), GENERIC_READ, 7, 0, OPEN_EXISTING, 0, 0); if (h == INVALID_HANDLE_VALUE) return false;
+    char b[256]; DWORD n = 0; bool ok = ReadFile(h, b, sizeof b - 1, &n, 0) && n; CloseHandle(h); if (!ok) return false; b[n] = 0; if (!strstr(b, "\nfin")) return false; Tones t; int* g = t.g;
+    if (sscanf(b, "activo=%d tonos=%d,%d,%d,%d,%d", &t.on, g, g + 1, g + 2, g + 3, g + 4) != 6) return false; for (int i = 0; i < 5; i++) g[i] = g[i] < -12 ? -12 : g[i] > 12 ? 12 : g[i]; s = t; return true;
+}
 struct Filter final : IAudioProcessingObject, IAudioProcessingObjectRT, IAudioProcessingObjectConfiguration, IAudioSystemEffects {
     struct Inner final : IUnknown { Filter* f; HRESULT __stdcall QueryInterface(REFIID r, void** o) override { return f->query(r, o); } ULONG __stdcall AddRef() override { return ++f->refs; } ULONG __stdcall Release() override { ULONG n = --f->refs; if (!n) delete f; return n; } } inner;   // el motor de Windows puede envolver el filtro
     IUnknown* outer; std::atomic<ULONG> refs{1}; bool init = false, locked = false; int ch = 0; bool pass = false; UINT32 most = 0;
     std::mutex m; Dsp dsp{PROF[0]}; Denoise den; int cur = -1, quiet = 0; Sheet live;                 // solo los toca el hilo de audio
     std::atomic<unsigned> seq{0}; Sheet next; unsigned seen = 0; HANDLE quit = nullptr, th = nullptr; wstring dir;
-    explicit Filter(IUnknown* o) { inner.f = this; outer = o ? o : &inner; objects++; }
+    bool music; Tone tone; Tones tnext; wstring endpoint;      // solo en las salidas
+    Filter(IUnknown* o, bool m2) : music(m2) { inner.f = this; outer = o ? o : &inner; objects++; }
     ~Filter() { stop(); objects--; }
     HRESULT query(REFIID r, void** o) {
         if (!o) return E_POINTER; *o = nullptr; if (r == IID_IUnknown) *o = &inner; else if (r == IID_Apo) *o = static_cast<IAudioProcessingObject*>(this); else if (r == IID_ApoRT) *o = static_cast<IAudioProcessingObjectRT*>(this); else if (r == IID_ApoCfg) *o = static_cast<IAudioProcessingObjectConfiguration*>(this); else if (r == IID_Fx) *o = static_cast<IAudioSystemEffects*>(this); else return E_NOINTERFACE;
@@ -41,12 +50,16 @@ struct Filter final : IAudioProcessingObject, IAudioProcessingObjectRT, IAudioPr
 
     // ----- Descripción y formatos -----
     HRESULT __stdcall Reset() override { return S_OK; }
-    HRESULT __stdcall GetLatency(HNSTIME* t) override { if (!t) return E_POINTER; *t = pass || !live.on || !live.noise ? 0 : Denoise::LAG * 10000000LL / 48000; return S_OK; }
+    HRESULT __stdcall GetLatency(HNSTIME* t) override { if (!t) return E_POINTER; *t = music || pass || !live.on || !live.noise ? 0 : Denoise::LAG * 10000000LL / 48000; return S_OK; }
     HRESULT __stdcall GetRegistrationProperties(APO_REG_PROPERTIES** p) override {
-        if (!p) return E_POINTER; auto r = (APO_REG_PROPERTIES*)CoTaskMemAlloc(sizeof(APO_REG_PROPERTIES)); *p = r; if (!r) return E_OUTOFMEMORY; memset(r, 0, sizeof *r); r->clsid = CLSID_Dubhuv; r->Flags = 15; wcscpy(r->szFriendlyName, L"Dubhuv"); wcscpy(r->szCopyrightInfo, L"Dubhuv");
+        if (!p) return E_POINTER; auto r = (APO_REG_PROPERTIES*)CoTaskMemAlloc(sizeof(APO_REG_PROPERTIES)); *p = r; if (!r) return E_OUTOFMEMORY; memset(r, 0, sizeof *r); r->clsid = music ? CLSID_Tone : CLSID_Dubhuv; r->Flags = 15; wcscpy(r->szFriendlyName, L"Dubhuv"); wcscpy(r->szCopyrightInfo, L"Dubhuv");
         r->u32MajorVersion = r->u32MinInputConnections = r->u32MaxInputConnections = r->u32MinOutputConnections = r->u32MaxOutputConnections = r->u32NumAPOInterfaces = 1; r->u32MaxInstances = 0xFFFFFFFF; r->iidAPOInterfaceList[0] = IID_Apo; return S_OK;
     }
-    HRESULT __stdcall Initialize(UINT32 n, BYTE* d) override { if (init) return APO_ALREADY; if (n && !d) return E_INVALIDARG; init = true; return S_OK; }
+    HRESULT __stdcall Initialize(UINT32 n, BYTE* d) override { if (init) return APO_ALREADY; if (n && !d) return E_INVALIDARG; if (music) whose(n, d); init = true; return S_OK; }
+    void whose(UINT32 n, const BYTE* d) {          // qué salida es, para usar su propia curva
+        struct Init { UINT32 size; CLSID clsid; IPropertyStore* props; }; Init i; if (n < sizeof i) return; memcpy(&i, d, sizeof i); if (i.size < sizeof i || !i.props) return;
+        static const PROPERTYKEY K = {{0x1DA5D803, 0xD492, 0x4EDD, {0x8C, 0x23, 0xE0, 0xC0, 0xFF, 0xEE, 0x7F, 0x0E}}, 4}; PROPVARIANT v; PropVariantInit(&v); if (SUCCEEDED(i.props->GetValue(K, &v)) && v.vt == VT_LPWSTR && v.pwszVal && wcslen(v.pwszVal) == 38 && !wcspbrk(v.pwszVal, L"\\/:.")) endpoint = v.pwszVal; PropVariantClear(&v);
+    }
     static bool shape(IAudioMediaType* t, UNCOMPRESSEDAUDIOFORMAT& f) { static const GUID FL = {3, 0, 0x10, {0x80, 0, 0, 0xAA, 0, 0x38, 0x9B, 0x71}}; return t && SUCCEEDED(t->GetUncompressedAudioFormat(&f)) && f.guidFormatType == FL && f.dwBytesPerSampleContainer == 4 && f.dwSamplesPerFrame && f.dwSamplesPerFrame <= 32; }
     HRESULT fits(IAudioMediaType* other, IAudioMediaType* want, IAudioMediaType** ok) {
         if (!want || !ok) return E_POINTER; *ok = nullptr; UNCOMPRESSEDAUDIOFORMAT a, b; if (!shape(want, a)) return APO_FORMAT;
@@ -61,22 +74,29 @@ struct Filter final : IAudioProcessingObject, IAudioProcessingObjectRT, IAudioPr
     HRESULT __stdcall LockForProcess(UINT32 ni, APO_CONNECTION_DESCRIPTOR** in, UINT32 no, APO_CONNECTION_DESCRIPTOR** out) override {
         std::lock_guard<std::mutex> l(m); if (!init) return APO_NOTINIT; if (locked) return APO_LOCKED; if (ni != 1 || no != 1 || !in || !out || !in[0] || !out[0]) return APO_CONNECTIONS;
         UNCOMPRESSEDAUDIOFORMAT a, b; if (!shape(in[0]->pFormat, a) || !shape(out[0]->pFormat, b) || a.dwSamplesPerFrame != b.dwSamplesPerFrame || a.fFramesPerSecond != b.fFramesPerSecond) return APO_FORMAT;
-        ch = a.dwSamplesPerFrame; pass = a.fFramesPerSecond != 48000; most = in[0]->u32MaxFrameCount; if (!den.open()) return E_OUTOFMEMORY; quiet = 0; cur = -1;
-        dir = folder(); live = Sheet(); readSheet(dir, live); next = live; seen = seq = 0; apply(); if (!pass) { quit = CreateEventW(0, 1, 0, 0); th = CreateThread(0, 65536, watch, this, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); }
+        ch = a.dwSamplesPerFrame; most = in[0]->u32MaxFrameCount; dir = folder(); quiet = 0; if (music) { pass = false; tone.open(a.fFramesPerSecond); Tones t; readTones(dir, endpoint, t); tnext = t; seen = seq = 0; tones(t, true); quit = CreateEventW(0, 1, 0, 0); th = CreateThread(0, 65536, watch, this, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); locked = true; return S_OK; }
+        pass = a.fFramesPerSecond != 48000; if (!den.open()) return E_OUTOFMEMORY; cur = -1;
+        live = Sheet(); readSheet(dir, live); next = live; seen = seq = 0; apply(); if (!pass) { quit = CreateEventW(0, 1, 0, 0); th = CreateThread(0, 65536, watch, this, STACK_SIZE_PARAM_IS_A_RESERVATION, 0); }
         locked = true; return S_OK;
     }
     HRESULT __stdcall UnlockForProcess() override { std::lock_guard<std::mutex> l(m); if (!locked) return APO_UNLOCKED; stop(); locked = false; return S_OK; }
     void stop() { if (th) { SetEvent(quit); WaitForSingleObject(th, INFINITE); CloseHandle(th); th = nullptr; } if (quit) { CloseHandle(quit); quit = nullptr; } }
     static DWORD WINAPI watch(void* p) {           // duerme hasta que Dubhuv guarda un cambio
         auto f = (Filter*)p; HANDLE c = FindFirstChangeNotificationW(f->dir.c_str(), FALSE, FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_FILE_NAME); if (c == INVALID_HANDLE_VALUE) return 0; HANDLE w[2] = {f->quit, c};
-        do { Sheet s; if (readSheet(f->dir, s)) { f->seq.fetch_add(1); std::atomic_thread_fence(std::memory_order_seq_cst); f->next = s; f->seq.fetch_add(1); } } while (WaitForMultipleObjects(2, w, FALSE, INFINITE) == WAIT_OBJECT_0 + 1 && FindNextChangeNotification(c)); FindCloseChangeNotification(c); return 0;
+        do { if (f->music) { Tones t; if (readTones(f->dir, f->endpoint, t)) { f->seq.fetch_add(1); std::atomic_thread_fence(std::memory_order_seq_cst); f->tnext = t; f->seq.fetch_add(1); } continue; } Sheet s; if (readSheet(f->dir, s)) { f->seq.fetch_add(1); std::atomic_thread_fence(std::memory_order_seq_cst); f->next = s; f->seq.fetch_add(1); } } while (WaitForMultipleObjects(2, w, FALSE, INFINITE) == WAIT_OBJECT_0 + 1 && FindNextChangeNotification(c)); FindCloseChangeNotification(c); return 0;
     }
+    void tones(const Tones& t, bool jump) { static const int Z[5] = {}; tone.tune(t.on ? t.g : Z, jump); }
     void apply() { static const int Z[5] = {}; if (cur != live.prof) { cur = live.prof; dsp = Dsp(PROF[cur]); } dsp.tune(live.eqOn ? live.eq[cur] : Z); }
 
     // ----- Hilo de audio -----
     void __stdcall APOProcess(UINT32 ni, APO_CONNECTION_PROPERTY** in, UINT32 no, APO_CONNECTION_PROPERTY** out) override {
         if (!ni || !no || !locked) return; auto& i = *in[0]; auto& o = *out[0]; UINT32 n = i.u32ValidFrameCount; o.u32ValidFrameCount = n; o.u32BufferFlags = i.u32BufferFlags; if (i.u32BufferFlags == BUFFER_INVALID || !n) return;
         auto x = (const float*)i.pBuffer; auto y = (float*)o.pBuffer; bool mute = i.u32BufferFlags == BUFFER_SILENT;
+        if (music) {
+            unsigned q = seq.load(std::memory_order_acquire); if (q != seen && !(q & 1)) { Tones t = tnext; std::atomic_thread_fence(std::memory_order_acquire); if (seq.load() == q) { seen = q; tones(t, false); } }
+            quiet = mute ? std::min(quiet + (int)n, 1 << 24) : 0; if (mute) { memset(y, 0, n * ch * 4); if (quiet > 24000) return; x = y; }   // deja terminar la cola del sonido y luego no gasta nada
+            unsigned csr = _mm_getcsr(); _mm_setcsr(csr | 0x8040); tone.run(x, y, n, ch); _mm_setcsr(csr); o.u32BufferFlags = BUFFER_VALID; return;
+        }
         unsigned q = seq.load(std::memory_order_acquire); if (q != seen && !(q & 1)) { Sheet s = next; std::atomic_thread_fence(std::memory_order_acquire); if (seq.load() == q) { bool fresh = (!live.on || !live.noise) && s.on && s.noise; seen = q; live = s; apply(); if (fresh) den.open(); } }
         if (pass || !live.on) { if (mute) memset(y, 0, n * ch * 4); else if (x != y) memcpy(y, x, n * ch * 4); return; }
         quiet = mute ? std::min(quiet + (int)n, 1 << 24) : 0; if (quiet > 96000) { memset(y, 0, n * ch * 4); return; }   // micrófono silenciado: no gasta nada
@@ -88,11 +108,12 @@ struct Filter final : IAudioProcessingObject, IAudioProcessingObjectRT, IAudioPr
     UINT32 __stdcall CalcOutputFrames(UINT32 n) override { return n; }
 };
 struct Factory final : IClassFactory {
+    bool music; explicit Factory(bool m) : music(m) {}
     HRESULT __stdcall QueryInterface(REFIID r, void** o) override { if (!o) return E_POINTER; *o = r == IID_IUnknown || r == IID_IClassFactory ? this : nullptr; return *o ? S_OK : E_NOINTERFACE; }
     ULONG __stdcall AddRef() override { return 2; } ULONG __stdcall Release() override { return 1; }
-    HRESULT __stdcall CreateInstance(IUnknown* outer, REFIID r, void** o) override { if (!o) return E_POINTER; *o = nullptr; if (outer && r != IID_IUnknown) return CLASS_E_NOAGGREGATION; auto f = new (std::nothrow) Filter(outer); if (!f) return E_OUTOFMEMORY; HRESULT h = f->query(r, o); f->inner.Release(); return h; }
+    HRESULT __stdcall CreateInstance(IUnknown* outer, REFIID r, void** o) override { if (!o) return E_POINTER; *o = nullptr; if (outer && r != IID_IUnknown) return CLASS_E_NOAGGREGATION; auto f = new (std::nothrow) Filter(outer, music); if (!f) return E_OUTOFMEMORY; HRESULT h = f->query(r, o); f->inner.Release(); return h; }
     HRESULT __stdcall LockServer(BOOL b) override { objects += b ? 1 : -1; return S_OK; }
 };
-extern "C" HRESULT __stdcall DllGetClassObject(REFCLSID c, REFIID r, void** o) { static Factory f; if (o) *o = nullptr; return c == CLSID_Dubhuv ? f.QueryInterface(r, o) : CLASS_E_CLASSNOTAVAILABLE; }
+extern "C" HRESULT __stdcall DllGetClassObject(REFCLSID c, REFIID r, void** o) { static Factory f(false), g(true); if (o) *o = nullptr; return c == CLSID_Dubhuv ? f.QueryInterface(r, o) : c == CLSID_Tone ? g.QueryInterface(r, o) : CLASS_E_CLASSNOTAVAILABLE; }
 extern "C" HRESULT __stdcall DllCanUnloadNow() { return objects ? S_FALSE : S_OK; }
 BOOL WINAPI DllMain(HINSTANCE h, DWORD r, void*) { if (r == DLL_PROCESS_ATTACH) { self = h; DisableThreadLibraryCalls(h); } return TRUE; }

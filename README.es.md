@@ -4,7 +4,7 @@
 
 **Dubhub** es una app pequeña y nativa para Windows que detecta tu micrófono, audífonos, cámara, monitor, mouse y teclado, y te deja ajustarlos desde un solo lugar. Vive junto al reloj. Sin cuenta y sin navegador integrado.
 
-> **Versión temprana.** Lee [Seguridad](#seguridad) antes de activar el filtro de voz.
+> **Versión temprana.** Lee [Seguridad](#seguridad) antes de activar el filtro de voz o el ecualizador.
 
 <p align="center"><img src="docs/captura.png" alt="Portada de Dubhub" width="820"></p>
 
@@ -13,7 +13,7 @@
 ## Qué hace
 
 - **Micrófono:** nivel, silencio, perfiles de voz, ecualizador y reducción de ruido con IA ([RNNoise](https://github.com/xiph/rnnoise)), todo procesado en tu PC.
-- **Sonido:** volumen por aparato y por app, aviso de «estás en silencio» y pulsar para hablar.
+- **Sonido:** volumen por aparato y por app, ecualizador opcional, aviso de «estás en silencio» y pulsar para hablar.
 - **Cámara:** brillo, contraste y los demás controles que ofrezca tu cámara, con vista en vivo.
 - **Monitor:** brillo, contraste, entrada y frecuencia por DDC/CI, y horario de día y noche.
 - **Mouse y teclado:** ajustes de algunos modelos Logitech y Wooting; velocidad de escritura de Windows para cualquier teclado.
@@ -71,8 +71,9 @@ El primero crea `Dubhub.exe` y `filtro\DubhuvFiltro.dll`. El segundo pasa las pr
 ## Seguridad
 
 - **El filtro de voz es opcional y viene apagado.** Para que Discord u OBS reciban tu voz procesada, instala un componente de audio dentro de Windows. Pide permiso de administrador.
-- **El filtro no está firmado.** Para que Windows lo cargue, Dubhub desactiva la protección de audio (`DisableProtectedAudioDG`) en todo el PC. Eso permite cargar también otros componentes de audio sin firma, y algún contenido protegido podría no reproducirse.
-- Al apagar el filtro se restauran los valores anteriores. El resto de la app funciona sin él.
+- **El ecualizador de lo que escuchas también es opcional.** Usa el mismo componente en la salida que elijas y sustituye ahí las mejoras de sonido de Windows. No graba ni envía nada.
+- **Ese componente no está firmado.** Para que Windows lo cargue, Dubhub desactiva la protección de audio (`DisableProtectedAudioDG`) en todo el PC. Eso permite cargar también otros componentes de audio sin firma, y algún contenido protegido podría no reproducirse.
+- Al quitar los dos se restauran los valores anteriores. El resto de la app funciona sin ellos.
 - Los ajustes de los aparatos se escriben en ellos. Antes de cambiar un teclado Wooting, Dubhub guarda una copia de sus ajustes en `teclado-original.txt`.
 
 ## Privacidad

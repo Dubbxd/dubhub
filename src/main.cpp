@@ -523,16 +523,55 @@ static int ctlRow(const CtlP& c, int x, int y, int w, G g) {
 }
 static void route(); static void airGo(bool on) { airTry = on; airAt = GetTickCount64(); eng.error = 0; route(); inv(); }
 static void startTest() { if (calm() && !muted()) { airGo(true); say(L"Abriendo el micrófono. Vuelve a pulsar en un par de segundos"); return; } if (eng.recording() || !eng.running) return; airAt = GetTickCount64(); stopWav(); result.clear(); take = std::make_shared<Take>(); recAt = GetTickCount64(); eng.record(take); }
-static int eqCard(int x, int y, int w) {
-    bool h = hit(rc(x, y, w, P(44)), L"eqon", [] { eqOn = !eqOn; eqSend(); save(); }); text(rc(x, y, w - P(60), P(44)), L"Ecualizador", 20, 600, pal.ink, DT_VCENTER); sw(x + w - P(48), y + P(8), eqOn, h); y += P(40);
-    text(rc(x, y, w, P(22)), wstring(L"Curva del perfil ") + PROF[prof].name, 15, 400, pal.mut); y += P(32); int gh = P(92); RECT gr = rc(x, y, w, gh); box(gr, P(12), pal.soft); COLORREF ink = eqOn ? pal.hot : pal.mut;
-    { box(rc(x + P(12), y + gh / 2, w - P(24), 1), 0, pal.line); Biquad b[5]; for (int i = 0; i < 5; i++) b[i].set(EQ[i], eqv[prof][i]); vector<gx::PointF> pt; for (int i = 0; i <= 80; i++) { float hz = 60 * powf(250, i / 80.f), db = 0; for (auto& q : b) db += q.db(hz); pt.push_back(gx::PointF(x + P(12) + (w - P(24)) * i / 80.f, y + gh / 2 - max(-15.f, min(15.f, db)) / 15 * (gh / 2 - P(8)))); } gx::Pen p(gc(ink), 2.5f * S); gp->DrawLines(&p, pt.data(), pt.size()); }
+static int eqPlot(int x, int y, int w, const Band* B, CtlP (*ctl)(int), bool on, const wchar_t* pre) {   // la curva y sus cinco barras
+    int gh = P(92); RECT gr = rc(x, y, w, gh); box(gr, P(12), pal.soft); COLORREF ink = on ? pal.hot : pal.mut;
+    { box(rc(x + P(12), y + gh / 2, w - P(24), 1), 0, pal.line); Biquad b[5]; for (int i = 0; i < 5; i++) b[i].set(B[i], ctl(i)->val); vector<gx::PointF> pt; for (int i = 0; i <= 80; i++) { float hz = 60 * powf(250, i / 80.f), db = 0; for (auto& q : b) db += q.db(hz); pt.push_back(gx::PointF(x + P(12) + (w - P(24)) * i / 80.f, y + gh / 2 - max(-15.f, min(15.f, db)) / 15 * (gh / 2 - P(8)))); } gx::Pen p(gc(ink), 2.5f * S); gp->DrawLines(&p, pt.data(), pt.size()); }
     y += gh + P(14); int cw = w / 5, sh = P(130);
-    for (int i = 0; i < 5; i++) { auto c = eqCtl(i); int cx = x + cw * i + cw / 2; wstring id = fmt(L"eq%d", i); text(rc(cx - cw / 2, y, cw, P(22)), fmt(c->val > 0 ? L"+%d" : L"%d", c->val), 15, 600, eqOn ? pal.ink : pal.mut, DT_CENTER); RECT r = rc(cx - P(20), y + P(24), P(40), sh); hit(r, id, nullptr, c);
-        float top = r.top + P(14), len = sh - P(28), ky = top + len * (12 - c->val) / 24.f, mid = top + len / 2; round(gp, cx - P(3), top, P(6), len, P(3), gc(pal.line)); round(gp, cx - P(3), min(ky, mid), P(6), fabsf(ky - mid), 0, gc(eqOn ? pal.act : pal.mut)); round(gp, cx - P(13), ky - P(13), P(26), P(26), P(13), gc(0xFFFFFF)); round(gp, cx - P(13), ky - P(13), P(26), P(26), P(13), gc(hover == id || drag == c ? 0x222222 : 0xB0B0B0), true, S * 1.2f);
-        text(rc(cx - cw / 2, y + sh + P(28), cw, P(20)), EQ[i].name, 14, 600, pal.ink, DT_CENTER); text(rc(cx - cw / 2, y + sh + P(47), cw, P(18)), EQ[i].hz < 1000 ? fmt(L"%.0f Hz", EQ[i].hz) : fmt(L"%g kHz", EQ[i].hz / 1000), 13, 400, pal.mut, DT_CENTER); }
-    y += sh + P(78); bool rec = eng.recording(), ok = !micId.empty() && !muted(); wstring t = rec ? fmt(L"Habla… %d", max(1, 5 - (int)((GetTickCount64() - recAt) / 1000))) : wstring(L"Ajustar a mi voz"); int bw = button(x, y, t, L"eqauto", [ok] { if (!ok) { say(L"Activa tu micrófono para ajustar el ecualizador"); return; } eqAfter = true; startTest(); }, rec ? 2 : 1); button(x + bw + P(18), y, L"Restablecer", L"eqdef", [] { eqSet(EQDEF[prof], L"Curva de partida"); }, 3); y += P(58);
+    for (int i = 0; i < 5; i++) { auto c = ctl(i); int cx = x + cw * i + cw / 2; wstring id = pre + fmt(L"%d", i); text(rc(cx - cw / 2, y, cw, P(22)), fmt(c->val > 0 ? L"+%d" : L"%d", c->val), 15, 600, on ? pal.ink : pal.mut, DT_CENTER); RECT r = rc(cx - P(20), y + P(24), P(40), sh); hit(r, id, nullptr, c);
+        float top = r.top + P(14), len = sh - P(28), ky = top + len * (12 - c->val) / 24.f, mid = top + len / 2; round(gp, cx - P(3), top, P(6), len, P(3), gc(pal.line)); round(gp, cx - P(3), min(ky, mid), P(6), fabsf(ky - mid), 0, gc(on ? pal.act : pal.mut)); round(gp, cx - P(13), ky - P(13), P(26), P(26), P(13), gc(0xFFFFFF)); round(gp, cx - P(13), ky - P(13), P(26), P(26), P(13), gc(hover == id || drag == c ? 0x222222 : 0xB0B0B0), true, S * 1.2f);
+        text(rc(cx - cw / 2, y + sh + P(28), cw, P(20)), B[i].name, 14, 600, pal.ink, DT_CENTER); text(rc(cx - cw / 2, y + sh + P(47), cw, P(18)), B[i].hz < 1000 ? fmt(L"%.0f Hz", B[i].hz) : fmt(L"%g kHz", B[i].hz / 1000), 13, 400, pal.mut, DT_CENTER); }
+    return y + sh + P(78);
+}
+static int eqCard(int x, int y, int w) {
+    bool h = hit(rc(x, y, w, P(44)), L"eqon", [] { eqOn = !eqOn; eqSend(); save(); }); text(rc(x, y, w - P(60), P(44)), L"Ecualizador de voz", 20, 600, pal.ink, DT_VCENTER); sw(x + w - P(48), y + P(8), eqOn, h); y += P(40);
+    text(rc(x, y, w, P(22)), wstring(L"Curva del perfil ") + PROF[prof].name, 15, 400, pal.mut); y += P(32); y = eqPlot(x, y, w, EQ, eqCtl, eqOn, L"eq");
+    bool rec = eng.recording(), ok = !micId.empty() && !muted(); wstring t = rec ? fmt(L"Habla… %d", max(1, 5 - (int)((GetTickCount64() - recAt) / 1000))) : wstring(L"Ajustar a mi voz"); int bw = button(x, y, t, L"eqauto", [ok] { if (!ok) { say(L"Activa tu micrófono para ajustar el ecualizador"); return; } eqAfter = true; startTest(); }, rec ? 2 : 1); button(x + bw + P(18), y, L"Restablecer", L"eqdef", [] { eqSet(EQDEF[prof], L"Curva de partida"); }, 3); y += P(58);
     wstring n = filt ? L"Discord, OBS y las demás apps ya reciben esta voz al elegir tu micrófono." : cableId.empty() && storeApp() ? L"Por ahora solo se oye con «Escucharme» y en la prueba de voz. Con un cable virtual, Discord u OBS también reciben esta voz." : cableId.empty() ? L"Por ahora solo se oye con «Escucharme» y en la prueba de voz. Para que Discord u OBS reciban esta voz activa «Mejorar mi voz en todas las apps» en Ajustes, Voz." : useCable ? L"En Discord u OBS, elige CABLE Output como micrófono." : L"Pulsa «Enviar a CABLE» para que Discord u OBS reciban esta voz."; return y + text(rc(x, y, w, P(90)), n, 14, 400, pal.mut, DT_WORDBREAK) + P(8);
+}
+// ----- Ecualizador de lo que escuchas: uno por salida, dentro de Windows. No viene instalado -----
+static wstring musId; static bool musBusy; static vector<std::pair<wstring, bool>> musHas;
+static const struct { const wchar_t* name; int g[5]; } MUS[] = {{L"Plano", {0, 0, 0, 0, 0}}, {L"Más graves", {6, 3, 0, 0, 1}}, {L"Voces claras", {-3, -2, 2, 4, 1}}, {L"Más brillo", {0, 0, 0, 3, 6}}, {L"Volumen bajo", {5, 2, 0, 1, 4}}};
+static wstring musKey(const wchar_t* k) { return L"musica|" + musId.substr(musId.rfind(L'.') + 1) + L"|" + k; }
+static CtlP musCtl(int i);
+static bool musIn(const wstring& id) {
+#ifdef PRUEBA
+    if (const wchar_t* e = _wgetenv(L"MUSICA")) { static bool once; if (!once && *e == L'1') { once = true; for (int i = 0; i < 5; i++) musCtl(i)->val = MUS[1].g[i]; } return _wtoi(e); }
+#endif
+    for (auto& m : musHas) if (m.first == id) return m.second; musHas.push_back({id, filterOn(id)}); return musHas.back().second;
+}
+static bool musOn() { return recall(musKey(L"on")) != 0; }
+static void musEdit();
+static CtlP musCtl(int i) { static CtlP c[5]; if (!c[i]) { c[i] = std::make_shared<Ctl>(); c[i]->name = TONE[i].name; c[i]->unit = L" dB"; c[i]->kind = Kind::Range; c[i]->min = -12; c[i]->max = 12; c[i]->write = [](int) { ui([] { musEdit(); }); }; c[i]->read = [i] { return Val{musCtl(i)->val, L""}; }; } return c[i]; }
+static void musSend() { int g[5]; for (int i = 0; i < 5; i++) g[i] = musCtl(i)->val; if (!shot) toneSheet(musId, musOn(), g); }
+static void musEdit() { if (musId.empty()) return; for (int i = 0; i < 5; i++) recall(musKey(fmt(L"%d", i).c_str()), musCtl(i)->val + 12, false); musSend(); save(); inv(); }
+static void musLoad(const wstring& id) { if (musId == id) return; musId = id; for (int i = 0; i < 5; i++) { int v = recall(musKey(fmt(L"%d", i).c_str())); musCtl(i)->val = v < 0 ? 0 : min(24, v) - 12; } }
+static void musSet(const int* g, const wstring& msg) { vector<int> old; wstring id = musId; for (int i = 0; i < 5; i++) old.push_back(musCtl(i)->val), musCtl(i)->val = g[i]; musEdit(); if (!msg.empty()) say(msg, [old, id] { musLoad(id); for (int i = 0; i < 5; i++) musCtl(i)->val = old[i]; musEdit(); }); }
+static void musAsk(bool on) {
+    if (musBusy || filtBusy || shot) return; musBusy = filtBusy = true; eng.stop(); wstring id = musId; inv();
+    std::thread([on, id] { int r = filterAsk(on, id); ui([on, r, id] { musBusy = filtBusy = false; musHas.clear(); filt = filterOn(micId); if (on && !r) { musLoad(id); recall(musKey(L"on"), 1, false); musSend(); save(); } say(r == 2 ? L"Sin tu permiso no cambié nada" : r ? (on ? L"No se pudo instalar. Tu sonido sigue como antes" : L"No se pudo quitar del todo. Reinicia el PC y vuelve a intentarlo") : on ? L"Listo. Mueve una barra mientras suena tu música" : L"Ecualizador quitado de esta salida"); rescan(false); inv(); }); }).detach();
+}
+static int musCard(const ItemP& it, int x, int y, int w) {
+    if (!drag) musLoad(it->id); bool in = musIn(it->id), on = musOn(); auto par = [&](const wchar_t* t, int gap) { y += text(rc(x, y, w, P(160)), t, 15, 400, pal.mut, DT_WORDBREAK) + P(gap); };
+    if (!in) {
+        text(rc(x, y, w, P(44)), L"Ecualizador", 20, 600, pal.ink, DT_VCENTER); y += P(44); par(L"Más graves, voces más claras o más brillo en todo lo que escuchas por aquí. No viene instalado, porque hay que meterlo dentro del sonido de Windows.", 18);
+        text(rc(x, y, w, P(26)), L"Antes de instalarlo", 16, 600, pal.ink); y += P(30);
+        for (auto t : {L"Windows te pedirá permiso de administrador y el sonido se cortará unos segundos.", L"Apaga la protección de audio de Windows en todo el equipo. Eso deja entrar otros componentes sin firma, y algún video protegido, como los de Netflix, podría no sonar.", L"Mientras esté puesto, sustituye las mejoras de sonido de Windows en esta salida.", L"Puedes quitarlo aquí cuando quieras. La protección vuelve al quitar el último: ecualizadores y filtro de voz."}) { round(gp, x + P(2), y + P(8), P(5), P(5), P(2), gc(pal.hot)); y += text(rc(x + P(18), y, w - P(18), P(120)), t, 15, 400, pal.ink, DT_WORDBREAK) + P(10); }
+        y += P(8); button(x, y, musBusy ? L"Esperando tu permiso…" : L"Instalar el ecualizador", L"musin", [] { musAsk(true); }, musBusy ? 2 : 1); return y + P(62);
+    }
+    bool h = hit(rc(x, y, w, P(44)), L"muson", [] { recall(musKey(L"on"), !musOn(), false); musSend(); save(); inv(); }); text(rc(x, y, w - P(60), P(44)), L"Ecualizador", 20, 600, pal.ink, DT_VCENTER); sw(x + w - P(48), y + P(8), on, h); y += P(48);
+    int bx = x; for (auto& m : MUS) { bool now = true; for (int i = 0; i < 5; i++) now &= musCtl(i)->val == m.g[i]; int z = measure(m.name, 15, 400).cx + P(34); if (bx > x && bx + z > x + w) { bx = x; y += P(50); } bx += button(bx, y, m.name, wstring(L"mus-") + m.name, [&m] { musSet(m.g, L""); }, now ? 2 : 0) + P(8); } y += P(58);
+    y = eqPlot(x, y, w, TONE, musCtl, on, L"mus"); par(L"Al subir una banda, lo demás baja un poco para que nada se distorsione. No alcanza a las apps que toman la salida en exclusiva.", 8);
+    button(x, y, musBusy ? L"Esperando tu permiso…" : L"Quitar el ecualizador", L"musout", [] { musAsk(false); }, 3); return y + P(52);
 }
 static int schedCard(int x, int y, int w) {
     bool h = hit(rc(x, y, w, P(44)), L"sched", [] { setSched(!sched); }); text(rc(x, y, w - P(60), P(44)), L"Horario", 20, 600, pal.ink, DT_VCENTER); sw(x + w - P(48), y + P(8), sched, h); y += P(44); int n = schedNow();
@@ -769,7 +808,8 @@ static void detail(const Prod& p, int L, int CW, int y0) {
             if ((main || i->group == G::Ear) && !i->note.empty()) yy += text(rc(x, yy, w, P(120)), i->note, 15, 400, pal.mut, DT_WORDBREAK) + P(10);
             if (main) for (auto& f : fx) if (f.key == p.key) { button(x, yy + P(4), f.label, L"fix", [f] { change({f.c}, f.done); }, 1, w); yy += P(60); }
             return yy; }}); shine(); ptr();
-        if (i == micItem && p.key == micKey) { t.push_back({L"Ecualizador", eqCard}); if (isYeti) t.push_back({L"Color", skinCard}); } if (i->group == G::Screen) for (auto& c : i->ctls) if (isColor(c)) { t.push_back({L"Color", [i](int x, int yy, int w) { return colorCard(i, x, yy, w); }}); break; } if (main && i->group == G::Screen && i->get(L"Brillo")) t.push_back({L"Horario", schedCard});
+        if (i->group == G::Out && !storeApp() && !i->id.empty() && i->id != cableId && std::none_of(t.begin(), t.end(), [](const Tab& q) { return q.name == L"Ecualizador"; })) t.push_back({L"Ecualizador", [i](int x, int yy, int w) { return musCard(i, x, yy, w); }});
+        if (i == micItem && p.key == micKey) { t.push_back({L"Voz", eqCard}); if (isYeti) t.push_back({L"Color", skinCard}); } if (i->group == G::Screen) for (auto& c : i->ctls) if (isColor(c)) { t.push_back({L"Color", [i](int x, int yy, int w) { return colorCard(i, x, yy, w); }}); break; } if (main && i->group == G::Screen && i->get(L"Brillo")) t.push_back({L"Horario", schedCard});
     }
     { G b = p.get(G::Mouse) ? G::Mouse : p.get(G::Keyboard) ? G::Keyboard : G::Mic; for (auto& i : p.items) if ((i->group == G::Out && (i->ears || model(L"a", p.name, L""))) || (i->group == G::Ear && i->kind == L'a')) b = G::Out; if (b != G::Mic) t.push_back({L"Botones", [b](int x, int yy, int w) { return btnCard(x, yy, w, b); }}); }
     if (paints(p).size() > 1) t.push_back({p.get(G::Gpu) ? L"Modelo" : L"Color", [&p](int x, int yy, int w) { return paintCard(p, x, yy, w); }});
@@ -1024,11 +1064,11 @@ static void autoPics(); static void adopt(vector<ItemP> l, bool audioOnly) {
     if (id != micId || first) { first = false; eng.stop(); micId = id; airTry = false; resetVoice(); post([id] { watchVolume(id, [] { ui([] { if (auto m = mainMic()) post([m] { readItem(m); ui([] { sync(); inv(); }); }); }); }); });
         if (id.empty()) { if (had && !IsWindowVisible(win)) { NOTIFYICONDATAW n = {}; n.cbSize = sizeof n; n.hWnd = win; n.uID = 1; n.uFlags = NIF_INFO; wcsncpy(n.szInfoTitle, (lastName + L" se desconectó").c_str(), 63); wcscpy(n.szInfo, L"Vuelve a conectarlo y se reactivará solo."); n.dwInfoFlags = NIIF_WARNING; Shell_NotifyIconW(NIM_MODIFY, &n); } post([] { wstring p = yetiProblem(); ui([p] { problem = p; inv(); }); }); } else problem.clear(); }
     if (isNew && autoMode >= 0 && !micId.empty()) autoApply(autoMode);   // el micrófono llegó con un modo automático en marcha
-    filt = filterOn(micId); route(); sync(); inv(); if (!audioOnly) autoPics();
+    musHas.clear(); filt = filterOn(micId); route(); sync(); inv(); if (!audioOnly) autoPics();
 }
 static void setFilter(bool on) {
     if (filtBusy || micId.empty()) return; filtBusy = true; eng.stop(); wstring id = micId; inv();
-    std::thread([on, id] { int r = filterAsk(on, id); ui([on, r] { filtBusy = false; filt = filterOn(micId); if (filt) save(); say(r == 2 ? L"Sin tu permiso no cambié nada" : r ? L"No se pudo completar. Tu micrófono sigue como antes" : on ? L"Listo. Elige tu micrófono en Discord u OBS" : L"Filtro quitado. Todo quedó como antes"); rescan(false); inv(); }); }).detach();
+    std::thread([on, id] { int r = filterAsk(on, id); ui([on, r] { filtBusy = false; filt = filterOn(micId); if (filt) save(); say(r == 2 ? L"Sin tu permiso no cambié nada" : r ? L"No se pudo completar. Tu micrófono sigue como antes" : on ? L"Listo. Elige tu micrófono en Discord u OBS" : L"Filtro quitado de tu micrófono"); rescan(false); inv(); }); }).detach();
 }
 static bool seen() { return win && IsWindowVisible(win) && !IsIconic(win); }
 static void rescan(bool audioOnly) { if (scanning) return; scanning = true; inv(); post([audioOnly] { auto l = scan(audioOnly); ui([l, audioOnly] { scanning = false; ready = true; if (!audioOnly) { scanned = GetTickCount64(); fullScan = true; } adopt(l, audioOnly); static bool kept; if (!audioOnly && !kept) { kept = true; save(); } guardRefresh(); pttRefresh(); autoEval(); schedEval(); if (!scanned && seen()) rescan(false); }); }); }
@@ -1372,7 +1412,7 @@ int WINAPI wWinMain(HINSTANCE n, HINSTANCE, LPWSTR, int) {
         win = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, n, 0); SetWindowLongPtrW(win, GWLP_WNDPROC, (LONG_PTR)proc); vector<ItemP> l; for (auto s : {L"Logitech G305", L"Logitech G203", L"Logitech G903"}) { auto i = std::make_shared<Item>(); i->group = G::Mouse; i->name = s; l.push_back(i); } adopt(l, false);
         ULONGLONG z = GetTickCount64() + 40000; MSG m; while (picBusy && GetTickCount64() < z) { while (PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) DispatchMessageW(&m); Sleep(5); } int k = 0; for (auto& p : prods) k += p.key.find(L"Logitech") == 0 && !p.file.empty(); return k; }
     if (arg == L"--animado") {                     // tras actualizar se enseña una vez, termina sola y queda anotada
-        win = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, n, 0); SetWindowLongPtrW(win, GWLP_WNDPROC, (LONG_PTR)proc); load(); int r = upFresh ? 0 : 1; SendMessageW(win, WM_SHOWWINDOW, 1, 0); if (upShow == 2) r += 10; if (upShow == 3) r += 20; ULONGLONG t0 = GetTickCount64();
+        win = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, n, 0); SetWindowLongPtrW(win, GWLP_WNDPROC, (LONG_PTR)proc); load(); fullScan = true; int r = upFresh ? 0 : 1; SendMessageW(win, WM_SHOWWINDOW, 1, 0); if (upShow == 2) r += 10; if (upShow == 3) r += 20; ULONGLONG t0 = GetTickCount64();
         ULONGLONG z = GetTickCount64() + 4500; MSG m; while (upShow && GetTickCount64() < z) { while (PeekMessageW(&m, 0, 0, 0, PM_REMOVE)) DispatchMessageW(&m); Sleep(5); } int ms = GetTickCount64() - t0; if (r == 21 && ms > 1300) r += 40; return r + (upShow ? 100 : 0) + (upFresh ? 200 : 0); }
     if (arg == L"--pinta") {                       // cada color se baja una vez, queda marcado y se puede volver al original
         win = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, n, 0); SetWindowLongPtrW(win, GWLP_WNDPROC, (LONG_PTR)proc); picAuto = false; vector<ItemP> l; for (auto s : {L"Logitech G305", L"G Pro X Superlight 2"}) { auto i = std::make_shared<Item>(); i->group = G::Mouse; i->name = s; l.push_back(i); } for (auto g : {std::pair(L"NVIDIA GeForce RTX 4070", L"ASUS"), std::pair(L"NVIDIA GeForce RTX 4070 SUPER", L"MSI"), std::pair(L"RTX 2070 SUPER", L"ASUS"), std::pair(L"NVIDIA GeForce RTX 5070 Laptop GPU", L"ASUS")}) { auto i = std::make_shared<Item>(); i->group = G::Gpu; i->name = g.first; i->info(L"Fabricante", g.second); l.push_back(i); } adopt(l, false); int bad = 0;

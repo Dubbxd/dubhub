@@ -14,13 +14,26 @@ const Profile PROF[3] = {
 // ---------- Ecualizador ----------
 const Band EQ[5] = {{L"Graves", 120, .7f, -1}, {L"Caja", 300, 1, 0}, {L"Medios", 1000, .8f, 0}, {L"Claridad", 3500, .8f, 0}, {L"Aire", 8000, .7f, 1}};
 const int EQDEF[3][5] = {{-2, -2, 0, 3, 1}, {1, -3, 0, 3, 2}, {2, -2, 0, 2, 1}};
-void Biquad::set(const Band& b, float g) {
-    double A = pow(10, g / 40), w = 2 * 3.14159265358979 * b.hz / 48000, c = cos(w), al = sin(w) / (2 * b.q), r = 2 * sqrt(A) * al, s = b.kind, n0, n1, n2, d0, d1, d2;
+const Band TONE[5] = {{L"Graves", 80, .7f, -1}, {L"Cuerpo", 250, .8f, 0}, {L"Medios", 1000, .8f, 0}, {L"Claridad", 4000, .8f, 0}, {L"Brillo", 10000, .7f, 1}};
+void Biquad::set(const Band& b, float g, float rate) {
+    double A = pow(10, g / 40), w = 2 * 3.14159265358979 * std::min(b.hz, rate * .45f) / rate, c = cos(w), al = sin(w) / (2 * b.q), r = 2 * sqrt(A) * al, s = b.kind, n0, n1, n2, d0, d1, d2;
     if (!b.kind) { n0 = 1 + al * A; n1 = d1 = -2 * c; n2 = 1 - al * A; d0 = 1 + al / A; d2 = 1 - al / A; }
     else { n0 = A * (A + 1 + s * (A - 1) * c + r); n1 = -2 * s * A * (A - 1 + s * (A + 1) * c); n2 = A * (A + 1 + s * (A - 1) * c - r); d0 = A + 1 - s * (A - 1) * c + r; d1 = 2 * s * (A - 1 - s * (A + 1) * c); d2 = A + 1 - s * (A - 1) * c - r; }
     b0 = n0 / d0; b1 = n1 / d0; b2 = n2 / d0; a1 = d1 / d0; a2 = d2 / d0;
 }
 float Biquad::db(float hz) const { double w = 2 * 3.14159265358979 * hz / 48000, c = cos(w), s = sin(w), c2 = cos(2 * w), s2 = sin(2 * w), nr = b0 + b1 * c + b2 * c2, ni = b1 * s + b2 * s2, dr = 1 + a1 * c + a2 * c2, di = a1 * s + a2 * s2; return 10 * log10((nr * nr + ni * ni) / (dr * dr + di * di)); }
+// ---------- Ecualizador de lo que escuchas ----------
+float Tone::room(const int g[5]) { Biquad b[5]; for (int i = 0; i < 5; i++) b[i].set(TONE[i], g[i]); float top = 0; for (int k = 0; k <= 60; k++) { float hz = 20 * powf(1000, k / 60.f), d = 0; for (auto& q : b) d += q.db(hz); top = std::max(top, d); } return top; }
+void Tone::apply() { gain = powf(10, -pre / 20); flat = false; rest = 0; for (int i = 0; i < 5; i++) { Biquad b; b.set(TONE[i], now[i], rate); for (auto& c : eq) { auto z1 = c[i].z1, z2 = c[i].z2; c[i] = b; c[i].z1 = z1; c[i].z2 = z2; } } }
+void Tone::open(float hz) { *this = Tone(); rate = hz; }
+void Tone::tune(const int g[5], bool jump) { for (int i = 0; i < 5; i++) want[i] = g[i]; preWant = room(g); if (jump) { for (int i = 0; i < 5; i++) now[i] = want[i]; pre = preWant; if (pre || std::any_of(now, now + 5, [](float v) { return v != 0; })) apply(); } }
+bool Tone::step() { auto go = [](float& a, float b) { bool m = a != b; a = fabsf(b - a) <= .025f ? b : a + (b > a ? .025f : -.025f); return m; }; bool m = go(pre, preWant); for (int i = 0; i < 5; i++) m |= go(now[i], want[i]); if (m) apply(); return m; }   // pasos pequeños: al mover una barra no truena
+void Tone::run(const float* x, float* y, int n, int ch) {
+    for (int f = 0, e; f < n; f = e) { e = std::min(n, f + (step() ? 8 : n));
+        if (!flat && pre < .001f && std::all_of(now, now + 5, [](float v) { return v == 0; }) && (rest += e - f) > rate / 4) { flat = true; for (auto& c : eq) for (auto& q : c) q.z1 = q.z2 = 0; }   // plano: espera a que se apague la cola y deja de trabajar
+        if (flat) { if (x != y) memcpy(y + f * ch, x + f * ch, (e - f) * ch * 4); continue; }
+        for (int c = 0; c < ch; c++) { if (c >= CH) { for (int i = f; i < e; i++) y[i * ch + c] = x[i * ch + c] * gain; continue; } auto q = eq[c]; for (int i = f; i < e; i++) { float s = x[i * ch + c]; if (!(fabsf(s) < 64)) s = 0; s *= gain; for (int k = 0; k < 5; k++) s = q[k].run(s); y[i * ch + c] = s; } } }
+}
 static void fft(vector<float>& re, vector<float>& im) {
     int n = re.size(); for (int i = 1, j = 0; i < n; i++) { int b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { std::swap(re[i], re[j]); std::swap(im[i], im[j]); } }
     for (int l = 2; l <= n; l <<= 1) for (int k = 0; k < l / 2; k++) { float a = -6.2831853f * k / l, c = cosf(a), s = sinf(a); for (int i = k; i < n; i += l) { int j = i + l / 2; float x = re[j] * c - im[j] * s, y = re[j] * s + im[j] * c; re[j] = re[i] - x; im[j] = im[i] - y; re[i] += x; im[i] += y; } }
