@@ -63,7 +63,7 @@ ItemP wooting(HANDLE h, const wstring& name); void typing(const ItemP& it);
 struct Depth { std::atomic<int> now{0}, top{0}; void start(const wstring& path, std::function<void()> f); void stop(); private: struct Run; shared_ptr<Run> run; };   // recorrido de la tecla más hundida, de 0 a 255
 // ---------- Perfiles de dispositivos ----------
 vector<wstring> hidPaths(); wstring hidName(const wstring& path); void profiles(const vector<wstring>& paths, vector<ItemP>& r); int checkProfiles(const wchar_t* out); int checkNames(const wchar_t* out); void newProfile(bool open = true);
-#define APPVER L"1.0.0 beta 4"
+#define APPVER L"1.0.0 beta 5"
 wstring report(const vector<ItemP>& items); wstring versions(); wstring withoutNames(wstring s, const vector<wstring>& names); bool saveText(const wstring& path, const wstring& s); wstring reportPath();   // informe voluntario de equipos
 // ---------- Catálogo ----------
 struct Model { wchar_t kind; wstring name, photo, usb, words, shape; };   // r ratón, t teclado, a auriculares, p pantalla, m micrófono, c cámara
@@ -73,7 +73,7 @@ const vector<Model>& models(); const Model* model(const wchar_t* kinds, const ws
 struct Update { wstring name, tag; vector<BYTE> hash; }; enum class Check { Same, New, Offline, Bad };
 bool updatable(); Check updateCheck(Update& u); HANDLE updateGet(const Update& u); bool updateRun(HANDLE file, bool show); void updateClean();
 int fetch(const wstring& url, size_t limit, std::function<bool(const BYTE*, DWORD)> take, const std::string* post = nullptr);
-wstring server(); int sendReport(const wchar_t* kind, const wstring& text, const wstring& info); HWND reportForm(HWND owner, bool device, const wstring& info, float S, std::function<void(const wstring&)> say); bool formKey(MSG& m); bool setPicture(HWND w, const wstring& from, const wstring& to); bool getPicture(const wstring& url, const wstring& to); wstring photosUrl();
+wstring server(); int sendReport(const wchar_t* kind, const wstring& text, const wstring& info); HWND reportForm(HWND owner, bool device, const wstring& info, float S, std::function<void(const wstring&)> say); bool formKey(MSG& m); bool setPicture(HWND w, const wstring& from, const wstring& to); bool photoMissing(const wstring& shot, const wstring& dir, const wstring& to); bool photoOnce(const wstring& shot, const wstring& dir, const wstring& to); bool getPicture(const wstring& url, const wstring& to); wstring photosUrl();
 // ---------- Apps abiertas ----------
 wstring pathOf(DWORD pid); wstring exeOf(const wstring& path); wstring appName(const wstring& path); bool isGame(const wstring& path); vector<wstring> openApps();
 void watchApps(std::function<wstring(const wstring&)> rule, std::function<void()> changed);   // rule: qué regla cumple esa app, o vacío

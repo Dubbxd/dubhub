@@ -4,7 +4,7 @@
 #include <windowsx.h>
 #include <commctrl.h>
 #include <shellapi.h>
-static const wchar_t* SERVIDOR = L"https://dubhub.devchefs.mx/";   // dirección del servicio, terminada en «/». Vacía: los reportes van a GitHub y no se ofrece descargar fotos
+static const wchar_t* SERVIDOR = L"https://dubhub.easypage.mx/";   // dirección del servicio, terminada en «/». Vacía: los reportes van a GitHub y no se ofrece descargar fotos
 wstring server() {
 #ifdef PRUEBA
     if (auto v = _wgetenv(L"SERVIDOR")) return v;
