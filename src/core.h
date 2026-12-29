@@ -57,6 +57,7 @@ bool handsFree(const wstring& bus, const wstring& name);   // micrófono Bluetoo
 void readItem(const ItemP& i);                     // en el hilo de aparatos; publica en la ventana
 wstring defaultOut();
 vector<ItemP> scanApps();                         // apps que usan el sonido: ctls[0] volumen, ctls[1] silencio; id = ruta del programa
+void sidesOff();
 void watchVolume(const wstring& id, std::function<void()> changed);   // avisa si otra app cambia el volumen
 wstring yetiProblem(); void knowScreen(const wstring& name, const std::string& caps); std::string screenCaps(const wstring& name);   // lo que admite cada monitor, guardado para no volver a preguntarlo
 // ---------- Teclado ----------

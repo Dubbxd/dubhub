@@ -60,23 +60,55 @@ static bool worn(IPropertyStore* st, const wstring& name) {   // auriculares o c
     static const PROPERTYKEY Form = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0}; PROPVARIANT p; PropVariantInit(&p); bool r = st && SUCCEEDED(st->GetValue(Form, &p)) && p.vt == VT_UI4 && (p.ulVal == 3 || p.ulVal == 5); PropVariantClear(&p); return r || model(L"a", name, L"");
 }
 bool handsFree(const wstring& bus, const wstring& name) { return has(bus, L"BTH") || has(name, L"hands-free") || has(name, L"manos libres") || has(name, L"airpods"); }
+// ---------- Balance por Bluetooth ----------
+// Muchos audífonos Bluetooth reciben un solo volumen para los dos lados, así que el balance de Windows no les llega. Dubhub baja un lado en el sonido de cada app, antes de enviarlo
+struct Sides final : IAudioSessionNotification {
+    LONG n = 1; ULONG WINAPI AddRef() override { return InterlockedIncrement(&n); } ULONG WINAPI Release() override { LONG k = InterlockedDecrement(&n); if (!k) delete this; return k; }
+    HRESULT WINAPI QueryInterface(REFIID i, void** o) override { if (i == __uuidof(IUnknown) || i == __uuidof(IAudioSessionNotification)) { *o = this; AddRef(); return S_OK; } *o = 0; return E_NOINTERFACE; }
+    HRESULT WINAPI OnSessionCreated(IAudioSessionControl* c) override { if (c) { c->AddRef(); post([c] { lean(c, bal); c->Release(); }); } return S_OK; }   // una app que empieza a sonar después
+    static void lean(IAudioSessionControl* c, int b) {
+        Com<IChannelAudioVolume> v; UINT32 k = 0; if (FAILED(c->QueryInterface(__uuidof(IChannelAudioVolume), (void**)&v)) || FAILED(v->GetChannelCount(&k)) || k < 2) return;
+        float g[2] = {min(1.f, 1 - b / 100.f), min(1.f, 1 + b / 100.f)}; for (UINT32 i = 0; i < k; i++) if (i < 2 || i > 3) v->SetChannelVolume(i, g[i % 2], 0);   // el centro y los graves no tienen lado
+    }
+    static int bal; static wstring id; static Com<IAudioSessionManager2> m; static Sides* w;
+    static bool all() { Com<IAudioSessionEnumerator> e; int k = 0; if (!m || FAILED(m->GetSessionEnumerator(&e)) || FAILED(e->GetCount(&k))) return false; for (int j = 0; j < k; j++) { Com<IAudioSessionControl> c; if (SUCCEEDED(e->GetSession(j, &c))) lean(c.p, bal); } return true; }
+    static void off() { bal = 0; if (!m) return; m->UnregisterSessionNotification(w); all(); w->Release(); w = 0; m = Com<IAudioSessionManager2>(); id.clear(); }
+    static void set(const wstring& to, int b) {
+        if (m && id != to) off(); bal = b; if (!b) { if (m) off(); return; } if (m && all()) return; if (m) off(), bal = b;
+        Com<IMMDevice> d; check(devEnum()->GetDevice(to.c_str(), &d)); check(d->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, 0, (void**)&m)); w = new Sides; id = to; m->RegisterSessionNotification(w); if (!all()) throw Err{L"Windows no dejó cambiar el balance"};
+    }
+};
+int Sides::bal = 0; wstring Sides::id; Com<IAudioSessionManager2> Sides::m; Sides* Sides::w = 0;
+void sidesOff() { Sides::off(); }                    // al salir, las apps vuelven a sonar igual por los dos lados
 static void scanAudio(vector<ItemP>& r) {
-    auto en = devEnum();
+    auto en = devEnum(); bool kept = false;
     for (EDataFlow fl : {eCapture, eRender}) {
         Com<IMMDeviceCollection> col; UINT n = 0; if (FAILED(en->EnumAudioEndpoints(fl, DEVICE_STATE_ACTIVE, &col))) continue; col->GetCount(&n);
         for (UINT i = 0; i < n; i++) {
             Com<IMMDevice> d; Com<IPropertyStore> st; Com<IAudioEndpointVolume> v; if (FAILED(col->Item(i, &d)) || FAILED(d->Activate(__uuidof(IAudioEndpointVolume), CLSCTX_ALL, 0, (void**)&v))) continue;
-            auto it = make_shared<Item>(); it->group = fl == eCapture ? G::Mic : G::Out; it->id = idOf(d.p); wstring id = it->id;
+            auto it = make_shared<Item>(); it->group = fl == eCapture ? G::Mic : G::Out; it->id = idOf(d.p); wstring id = it->id; bool air = false;
             if (SUCCEEDED(d->OpenPropertyStore(STGM_READ, &st))) { PROPVARIANT p; PropVariantInit(&p); if (SUCCEEDED(st->GetValue(FriendlyName, &p)) && p.vt == VT_LPWSTR) it->name = p.pwszVal; PropVariantClear(&p); }
             if (st) {                              // de qué aparato es y por dónde va conectado
                 static const PROPERTYKEY Box = {{0x8c7ed206, 0x3f8a, 0x4827, {0xb3, 0xab, 0xae, 0x9e, 0x1f, 0xae, 0xfc, 0x6c}}, 2}, Bus = {{0xa45c254e, 0xdf1c, 0x4efd, {0x80, 0x20, 0x67, 0xd1, 0x46, 0xa8, 0x50, 0xe0}}, 24}, Form = {{0x1da5d803, 0xd492, 0x4edd, {0x8c, 0x23, 0xe0, 0xc0, 0xff, 0xee, 0x7f, 0x0e}}, 0};
                 PROPVARIANT p; wchar_t b[64]; wstring bus; int form = -1; PropVariantInit(&p); if (SUCCEEDED(st->GetValue(Box, &p)) && p.vt == VT_CLSID && StringFromGUID2(*p.puuid, b, 64)) it->box = b; PropVariantClear(&p); if (SUCCEEDED(st->GetValue(Bus, &p)) && p.vt == VT_LPWSTR) bus = p.pwszVal; PropVariantClear(&p); if (SUCCEEDED(st->GetValue(Form, &p)) && p.vt == VT_UI4) form = p.ulVal; PropVariantClear(&p);
-                it->hands = fl == eCapture && handsFree(bus, it->name); if (isLaptop()) it->built = fl == eCapture ? builtInMic(it->name, bus) : form == 1 && !has(bus, L"USB") && !has(bus, L"BTH"); }
-            auto c = it->add(L"Volumen", Kind::Range); c->unit = L" %"; c->read = [v] { float f; check(v->GetMasterVolumeLevelScalar(&f)); return Val{(int)lroundf(f * 100), L""}; }; c->write = [v](int x) { check(v->SetMasterVolumeLevelScalar(x / 100.f, 0)); };
+                air = handsFree(bus, it->name); it->hands = fl == eCapture && air; if (isLaptop()) it->built = fl == eCapture ? builtInMic(it->name, bus) : form == 1 && !has(bus, L"USB") && !has(bus, L"BTH"); }
+            auto vol = it->add(L"Volumen", Kind::Range), c = vol; c->unit = L" %"; c->read = [v] { float f; check(v->GetMasterVolumeLevelScalar(&f)); return Val{(int)lroundf(f * 100), L""}; }; c->write = [v](int x) { check(v->SetMasterVolumeLevelScalar(x / 100.f, 0)); };
             it->ears = worn(st.p, it->name); UINT ch = 0; if (fl == eRender && SUCCEEDED(v->GetChannelCount(&ch)) && ch == 2 && it->ears) {   // solo en lo que se lleva puesto: baja el lado contrario
                 c = it->add(L"Balance", Kind::Range); c->min = -100; auto last = make_shared<int>(0);
                 c->read = [v, last] { float a, b; check(v->GetChannelVolumeLevelScalar(0, &a)); check(v->GetChannelVolumeLevelScalar(1, &b)); float m = max(a, b); if (m > .005f) *last = (int)lroundf((b - a) / m * 100); return Val{*last, L""}; };
                 c->write = [v, last](int x) { float m; check(v->GetMasterVolumeLevelScalar(&m)); *last = x; check(v->SetChannelVolumeLevelScalar(0, m * min(1.f, 1 - x / 100.f), 0)); check(v->SetChannelVolumeLevelScalar(1, m * min(1.f, 1 + x / 100.f), 0)); };
+                vol->write = [v, last](int x) {      // cada lado por separado: así llegar a cero no borra el balance
+                    float a, b, to = x / 100.f; check(v->GetChannelVolumeLevelScalar(0, &a)); check(v->GetChannelVolumeLevelScalar(1, &b)); float m = max(a, b); if (m > .005f) *last = (int)lroundf((b - a) / m * 100);
+                    check(v->SetChannelVolumeLevelScalar(0, to * min(1.f, 1 - *last / 100.f), 0)); check(v->SetChannelVolumeLevelScalar(1, to * min(1.f, 1 + *last / 100.f), 0)); };
+#ifdef PRUEBA
+                air |= !!_wgetenv(L"PORLADOS");
+#endif
+                if (air) {
+                    wstring key = L"lados|" + id; int b = recall(key) < 0 ? 0 : recall(key) - 100;
+                    vol->write = [v](int x) { check(v->SetChannelVolumeLevelScalar(0, x / 100.f, 0)); check(v->SetChannelVolumeLevelScalar(1, x / 100.f, 0)); };   // unos AirPods no hacían caso al volumen general, y sí al de cada lado
+                    c->read = [key] { return Val{recall(key) < 0 ? 0 : recall(key) - 100, L""}; }; c->write = [key, id](int x) { recall(key, x + 100, true); Sides::set(id, x); };
+                    if (b) { kept = true; try { Sides::set(id, b); } catch (Err&) {} }
+                }
             }
             c = it->add(L"Silenciado", Kind::Toggle); c->read = [v] { BOOL m; check(v->GetMute(&m)); return Val{m ? 1 : 0, L""}; }; c->write = [v](int x) { check(v->SetMute(x, 0)); };
             c = it->add(L"Principal", Kind::Toggle); c->read = [=] { return Val{defOf(fl, eConsole) == id && defOf(fl, eCommunications) == id, L""}; };
@@ -85,6 +117,7 @@ static void scanAudio(vector<ItemP>& r) {
             r.push_back(it);
         }
     }
+    if (!kept) Sides::off();
 }
 struct Watch final : IAudioEndpointVolumeCallback {
     std::function<void()> f; LONG n = 1;
@@ -120,6 +153,22 @@ vector<ItemP> scanApps() {
     std::sort(r.begin(), r.end(), [](const ItemP& a, const ItemP& b) { bool x = a->id == a->name, y = b->id == b->name; return x != y ? y : low(a->name) < low(b->name); }); return r;
 }
 
+#ifdef PRUEBA
+struct Peaks : IUnknown { virtual HRESULT WINAPI peak(float*) = 0; virtual HRESULT WINAPI count(UINT*) = 0; virtual HRESULT WINAPI each(UINT32, float*) = 0; virtual HRESULT WINAPI hw(DWORD*) = 0; }; static const GUID IID_Peaks = {0xC02216F6, 0x8C67, 0x4B5B, {0x9D, 0x00, 0xD0, 0x08, 0xE7, 0x3E, 0x00, 0x64}};
+int checkSides(const wchar_t* out) {                // un tono bajito por los dos lados y el medidor de Windows, que mira antes del volumen del aparato
+    FILE* f = _wfopen(out, L"wb"); int bad = 0; auto t = [&](const char* q, bool ok, float a, float b) { bad += !ok; fprintf(f, "%s %s (izquierdo %.4f, derecho %.4f)\n", ok ? "bien " : "FALLO", q, a, b); };
+    try { ItemP it; for (auto& i : scan(true)) if (i->group == G::Out && i->get(L"Balance")) { it = i; break; } if (!it) { fprintf(f, "FALLO no hay audifonos\n"); fclose(f); return 1; } auto b = it->get(L"Balance"); int was = b->read().v;
+        Com<IMMDevice> d; Com<Peaks> mt; check(devEnum()->GetDevice(it->id.c_str(), &d)); check(d->Activate(IID_Peaks, CLSCTX_ALL, 0, (void**)&mt));
+        struct Tone { Com<IAudioClient> c; Com<IAudioRenderClient> r; UINT32 n = 0; WAVEFORMATEX* w = 0; void open(IMMDevice* d) { GUID g; CoCreateGuid(&g); check(d->Activate(__uuidof(IAudioClient), CLSCTX_ALL, 0, (void**)&c)); check(c->GetMixFormat(&w)); check(c->Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 2000000, 0, w, &g)); check(c->GetBufferSize(&n)); check(c->GetService(__uuidof(IAudioRenderClient), (void**)&r)); fill(); check(c->Start()); }
+            void fill() { UINT32 p = 0; BYTE* b; c->GetCurrentPadding(&p); if (n > p && SUCCEEDED(r->GetBuffer(n - p, &b))) { float* o = (float*)b; for (UINT32 i = 0; i < (n - p) * w->nChannels; i++) o[i] = i / w->nChannels / 48 % 2 ? .01f : -.01f; r->ReleaseBuffer(n - p, 0); } } };
+        auto see = [&](std::initializer_list<Tone*> l, float* p) { for (int i = 0; i < 20; i++) { for (auto x : l) x->fill(); Sleep(20); } mt->each(2, p); }; float p[2];
+        Tone a; a.open(d.p); b->write(0); see({&a}, p); t("al centro, igual", p[0] > .001f && fabsf(p[0] - p[1]) < .001f, p[0], p[1]);
+        b->write(-60); see({&a}, p); t("a la izquierda baja el derecho", p[0] > .001f && fabsf(p[1] / p[0] - .4f) < .08f, p[0], p[1]); b->write(100); see({&a}, p); t("todo a la derecha calla el izquierdo", p[1] > .001f && p[0] < .0005f, p[0], p[1]);
+        a.c->Stop(); Tone z; z.open(d.p); see({&z}, p); t("una app que empieza despues tambien", p[1] > .001f && p[0] < .0005f, p[0], p[1]); scan(true); see({&z}, p); t("sigue tras volver a mirar los aparatos", p[1] > .001f && p[0] < .0005f, p[0], p[1]);
+        sidesOff(); see({&z}, p); t("al salir quedan iguales", p[0] > .001f && fabsf(p[0] - p[1]) < .001f, p[0], p[1]); z.c->Stop(); b->write(was); } catch (Err& e) { bad++; fprintf(f, "FALLO error\n"); }
+    fclose(f); return bad;
+}
+#endif
 // ---------- Cámara ----------
 template <class T> static void addCam(Item& it, Com<T> x, const vector<const wchar_t*>& names) {
     for (long i = 0; i < (long)names.size(); i++) {

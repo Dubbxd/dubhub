@@ -127,6 +127,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 - **Ajustes:** volumen, balance y silencio.
 - **AirPods:** carga de cada uno y del estuche, de 10 en 10, y pausa al quitártelos. Dubhub solo escucha la señal que emiten por Bluetooth; no les manda nada. La cancelación de ruido se cambia en los propios audífonos: va por un canal que Windows reserva a los controladores.
 - **Su micrófono:** abrirlo pasa los audífonos a sonido de llamada, con mucha menos calidad; es un límite de Bluetooth. Dubhub lo deja en reposo y solo lo abre si pulsas «Probar micrófono».
+- **Volumen y balance por Bluetooth:** muchos audífonos reciben un solo volumen para los dos lados, así que el balance de Windows no les llega. Dubhub baja un lado en el sonido de cada app antes de enviarlo, y al cerrarse lo deja igual en los dos. No alcanza a las apps que toman la salida en exclusiva. Si el volumen de Windows tampoco responde, Microsoft explica [cómo apagar el volumen absoluto](https://support.microsoft.com/en-us/windows/bluetooth-volume-controls-no-longer-work-753b971f-2ba3-4149-94a6-65a2f47bf87c).
 - **Estado:** modelos y señal según CAPod; falta comprobar la carga y la pausa con unos reales.
 
 ### Cámaras, monitores y luces de cualquier marca
