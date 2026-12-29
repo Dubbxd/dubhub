@@ -29,8 +29,8 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 | Game Factor WG400 camera | Image controls and preview | Tested |
 | ZOWIE XL monitor | DDC/CI controls | Tested |
 | ROG Cetra SpeedNova | Battery, modes and lighting | Tested |
-| Wooting Two HE | Actuation, rapid trigger and lighting | Needs more testing |
-| Logitech G Pro X Superlight 2 | DPI and polling rate | Needs more testing |
+| Wooting Two HE | Actuation, rapid trigger and lighting | Tested |
+| Logitech G Pro X Superlight 2 | DPI and polling rate | DPI tested; polling rate needs testing |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Battery (read-only) | Untested |
 
 **Add your own device:** its features are one small text file, with no code to compile. Dubhub opens only the file of what you have connected. [How to write one](docs/DISPOSITIVOS.md#english).

@@ -29,8 +29,8 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 | Cámara Game Factor WG400 | Imagen y vista en vivo | Probado |
 | Monitor ZOWIE XL | Controles DDC/CI | Probado |
 | ROG Cetra SpeedNova | Batería, modos y luces | Probado |
-| Wooting Two HE | Accionamiento, gatillo rápido y luces | Faltan pruebas |
-| Logitech G Pro X Superlight 2 | DPI y frecuencia | Faltan pruebas |
+| Wooting Two HE | Accionamiento, gatillo rápido y luces | Probado |
+| Logitech G Pro X Superlight 2 | DPI y frecuencia | DPI probado; falta la frecuencia |
 | SteelSeries Arctis Nova 5, HyperX Cloud III S | Batería (solo lectura) | Sin probar |
 
 **Añade tu equipo:** sus funciones son un pequeño archivo de texto, sin compilar código. Dubhub abre solo el archivo de lo que tienes conectado. [Cómo escribirlo](docs/DISPOSITIVOS.md).
