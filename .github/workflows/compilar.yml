@@ -23,7 +23,7 @@ jobs:
         with:
           msystem: UCRT64
           update: true
-          install: mingw-w64-ucrt-x86_64-gcc
+          install: mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-nsis
       - name: Sin archivos personales ni material de otras empresas
         run: |
           malos=$(find . -path ./.git -prune -o -type f \( -iname '*.sys' -o -iname '*.exe' -o -iname '*.dll' -o -iname '*.msi' -o -iname 'config.txt' -o -iname 'teclado-original*' -o -path './catalogo/*' \) -print)
@@ -34,10 +34,21 @@ jobs:
         run: cmd //c '.\probar.cmd'
       - name: Revisar los perfiles de dispositivos
         run: r=0; ./Dubhub.exe --perfiles perfiles.txt || r=$?; cat perfiles.txt; exit $r
+      - name: Crear y probar el instalador
+        run: |
+          cmd //c '.\instalador.cmd'
+          export MSYS2_ARG_CONV_EXCL='*'
+          ./Dubhub-Instalar.exe /S
+          d="$(cygpath "$LOCALAPPDATA")/Programs/Dubhub"
+          cmp Dubhub.exe "$d/Dubhub.exe"
+          "$d/Desinstalar.exe" /S
+          for i in $(seq 30); do [ -e "$d" ] || exit 0; sleep 1; done
+          echo "La carpeta sigue ahí"; exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: Dubhub
           path: |
+            Dubhub-Instalar.exe
             Dubhub.exe
             filtro/
             dispositivos/

@@ -37,6 +37,14 @@ Lo que usa los controles normales de Windows para audio, cámara o DDC/CI funcio
 
 También reconoce por su nombre más de 250 modelos populares. Reconocerlos no significa que tengan controles adicionales.
 
+## Cómo instalarlo
+
+Todavía no hay una descarga pública. El instalador (`Dubhub-Instalar.exe`, unos 7.5 MB) estará en **Releases**.
+
+- Necesita Windows 10 u 11 de 64 bits. Se instala solo para tu usuario y no pide permiso de administrador.
+- Aún no está firmado, así que Windows puede mostrar «Windows protegió su PC». Descárgalo solo de este repositorio; luego elige **Más información → Ejecutar de todas formas**. Si tienes Smart App Control activado, Windows puede bloquearlo.
+- Para actualizar, abre el instalador nuevo: conserva tus ajustes y dispositivos. Para quitarlo, usa **Configuración → Aplicaciones**.
+
 ## Cómo compilarlo
 
 Necesitas Windows 10 u 11 de 64 bits y [MinGW-w64](https://winlibs.com/) (g++) en el `PATH`.
@@ -46,7 +54,7 @@ Necesitas Windows 10 u 11 de 64 bits y [MinGW-w64](https://winlibs.com/) (g++) e
 .\probar.cmd
 ```
 
-El primero crea `Dubhub.exe` y `filtro\DubhuvFiltro.dll`. El segundo pasa las pruebas del motor de voz y del filtro. Deja la carpeta `filtro` junto al programa.
+El primero crea `Dubhub.exe` y `filtro\DubhuvFiltro.dll`. El segundo pasa las pruebas del motor de voz y del filtro. Deja la carpeta `filtro` junto al programa. Con [NSIS 3](https://nsis.sourceforge.io/) en el `PATH`, `.\instalador.cmd` crea el instalador.
 
 ## Seguridad
 

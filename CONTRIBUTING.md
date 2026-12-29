@@ -50,6 +50,7 @@ Al colaborar aceptas que tu trabajo se publique con GPL-3.0.
 | `src/devices.cpp`, `src/teclado.cpp`, `src/camara.cpp` | Devices · Aparatos |
 | `src/audio.cpp`, `src/voz.cpp`, `src/apps.cpp`, `src/silencio.cpp` | Audio |
 | `src/apo/`, `src/instalar.cpp` | Voice filter and installer · Filtro de voz e instalador |
+| `instalador/`, `instalador.cmd` | Installer, needs NSIS 3 · Instalador, necesita NSIS 3 |
 | `src/pruebas/` | Tests · Pruebas |
 
 The project was first called *Dubhuv*; some internal names keep it so existing installations keep working. · El proyecto se llamó primero *Dubhuv*; algunos nombres internos lo conservan para no romper instalaciones.

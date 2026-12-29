@@ -37,6 +37,14 @@ Anything that uses standard Windows audio, camera or DDC/CI controls works to so
 
 It also recognizes the names of more than 250 popular models. Being recognized does not mean having extra controls.
 
+## Install it
+
+There is no public download yet. The installer (`Dubhub-Instalar.exe`, about 7.5 MB) will be in **Releases**.
+
+- It needs 64-bit Windows 10 or 11. It installs for your user only and does not ask for administrator permission.
+- It is not signed yet, so Windows may show "Windows protected your PC". Download it only from this repository; then choose **More info → Run anyway**. If Smart App Control is on, Windows may block it.
+- To update, run the new installer: your settings and devices are kept. To remove it, use **Settings → Apps**.
+
 ## Build it
 
 You need Windows 10 or 11 (64-bit) and [MinGW-w64](https://winlibs.com/) (g++) in your `PATH`.
@@ -46,7 +54,7 @@ You need Windows 10 or 11 (64-bit) and [MinGW-w64](https://winlibs.com/) (g++) i
 .\probar.cmd
 ```
 
-The first command creates `Dubhub.exe` and `filtro\DubhuvFiltro.dll`. The second runs the voice engine and filter tests. Keep the `filtro` folder next to the program.
+The first command creates `Dubhub.exe` and `filtro\DubhuvFiltro.dll`. The second runs the voice engine and filter tests. Keep the `filtro` folder next to the program. With [NSIS 3](https://nsis.sourceforge.io/) in your `PATH`, `.\instalador.cmd` creates the installer.
 
 ## Safety
 

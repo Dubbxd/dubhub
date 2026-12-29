@@ -7,6 +7,10 @@
 | [RNNoise 0.2](https://github.com/xiph/rnnoise) | `src/rnnoise/` | BSD-3-Clause, [text](src/rnnoise/COPYING) |
 | [Figtree](https://github.com/erikdkennedy/figtree) | `src/res/f400.ttf`, `f600.ttf`, `f700.ttf` | SIL OFL 1.1, [text](src/res/OFL.txt) |
 
+## Installer · Instalador
+
+The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng license; its LZMA module is CPL 1.0 with an exception for installers).
+
 ## Protocol and method references · Referencias de protocolos y métodos
 
 | Project | Used for | License |
