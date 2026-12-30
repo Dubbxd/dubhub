@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Funciones propias de cada marca que no caben en un perfil de texto: Astro A30, teclados Akko con receptor, Razer, ratones y placas ASUS, teclados VIA y luces estándar.
-// Órdenes documentadas por: Dougsty/astro-a30-port (Astro), dniminenn/sharkfin, GPL-3.0 (Akko), OpenRazer, GPL-2.0-or-later (Razer), OpenRGB, GPL-2.0-or-later (placas ASUS), libratbag, MIT (ratones ASUS), y QMK/VIA, GPL-2.0-or-later (teclados).
+// Funciones propias de cada marca que no caben en un perfil de texto: Astro A30, teclados Akko con receptor, Razer, ratones y placas ASUS, teclados NZXT y VIA, y luces estándar.
+// Órdenes documentadas por: Dougsty/astro-a30-port (Astro), dniminenn/sharkfin, GPL-3.0 (Akko), OpenRazer, GPL-2.0-or-later (Razer), OpenRGB, GPL-2.0-or-later (placas ASUS; captura del teclado NZXT), libratbag, MIT (ratones ASUS), y QMK/VIA, GPL-2.0-or-later (teclados).
 // Lista cerrada: nunca se envían las de firmware, borrado, número de serie ni restablecer de fábrica.
 #include "canal.h"
 #include <map>
@@ -209,6 +209,29 @@ void via(const vector<wstring>& ps, vector<ItemP>& r) {
     }
 }
 
+// ---------- Teclados NZXT Function 2 ----------
+// Órdenes leídas en la captura pública de NZXT CAM con un Function 2 (OpenRGB, aviso 5593). Cada mensaje: 43, 80 más el largo, 0 y los datos.
+// El teclado repite cada orden con E5 y luego contesta: 1 si la aceptó, o el valor que se le pidió.
+B nzxtPack(const B& a) { B p(64); p[0] = 0x43; p[1] = 0x80 | (BYTE)a.size(); std::copy(a.begin(), a.end(), p.begin() + 3); return p; }
+B nzxtColor(int c) { B a = {0x30, 0, 1, 0xFF, 0xFF, 0xFF, 0x5F, 0xFF, 0xFF, 0xFF, 0x7F, 0xFF, 0x6F, 0x27, 0x7E, 0xFB, 0x67, 0xFE, 0x7F, 0, 8, (BYTE)(c >> 16), (BYTE)(c >> 8), (BYTE)c}; return a; }   // en medio, un bit por tecla: todas
+bool nzxtReply(const B& r) { return r.size() == 64 && r[0] == 0x43 && r[1] > 0x80 && r[1] < 0xC0 && !r[2]; }
+struct Nzxt {
+    Rest rest; shared_ptr<Hid> d; wstring key;
+    int ask(const B& a) { return rest.run([&]() -> int {
+        HidD_FlushQueue(d->h); B p = nzxtPack(a), r; if (!d->io(true, p, 300)) throw Err{L"El teclado no responde. Comprueba que está conectado"};
+        for (ULONGLONG end = GetTickCount64() + 400, n; (n = GetTickCount64()) < end;) { r.assign(64, 0); if (!d->io(false, r, end - n)) break; if (nzxtReply(r)) return r[3]; } throw Err{L"El teclado no contestó"}; }); }
+    void set(const B& a) { rest.until = 0; if (ask(a) != 1) throw Err{L"El teclado no aceptó el cambio"}; }
+};
+void nzxt(const vector<wstring>& ps, vector<ItemP>& r) {
+    for (auto& it : r) if (it->usb == L"1e71:2131" || it->usb == L"1e71:2136" || it->usb == L"1e71:2137") {
+        auto d = open(ps, it->usb.c_str(), 0xFFCA, 1); if (!d || d->c.OutputReportByteLength != 64 || d->c.InputReportByteLength != 64) continue; auto k = make_shared<Nzxt>(); k->d = d; k->key = it->usb + L"|";
+        try { if (k->ask({0x40}) > 100) continue; } catch (Err&) { continue; }   // solo pregunta el brillo: si no contesta así, habla otro idioma y no se le manda nada
+        it->note = wstring(it->usb == L"1e71:2131" ? UNTESTED : L"Órdenes vistas en otro teclado de la misma familia, que Dubhub aún no ha probado con este. ") + L"Si usas NZXT CAM, puede volver a cambiar las luces.";
+        auto c = it->add(L"Brillo de las luces", Kind::Range); c->unit = L" %"; c->read = [k] { return Val{k->ask({0x40}), L""}; }; c->write = [k](int v) { k->set({0x41, (BYTE)max(0, min(100, v))}); };
+        c = it->add(L"Color de las luces", Kind::Choice); c->val = -1; c->read = [k] { return Val{recall(k->key + L"color"), L""}; }; c->write = [k](int v) { k->set(nzxtColor(rgb(v))); k->set({0x39, 0}); recall(k->key + L"color", v, true); };
+    }
+}
+
 // ---------- Luces con el estándar HID LampArray ----------
 // Lo usa la Iluminación dinámica de Windows: una sola forma de hablar para cualquier marca que lo admita.
 struct Lamps {
@@ -275,7 +298,7 @@ wstring modelsText(const vector<ItemP>& items) {
     DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = q.substr(8); s += L"Código de pantalla: " + q.substr(0, q.find(L'\\')) + L"\n"; } } return s;
 }
 shared_ptr<Hid> openHid(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode) { return open(ps, id, page, usage, mode); }
-void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, razer, asusRat, haste, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
+void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, razer, asusRat, haste, nzxt, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
 #ifdef PRUEBA
 void checkWire(std::function<void(const char*, bool)> t); void checkHeadsets(std::function<void(const char*, bool)> t);
 int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte, sin tocar ningún aparato
@@ -294,6 +317,17 @@ int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte,
         HMODULE h = GetModuleHandleW(0); HRSRC q = FindResourceW(h, MAKEINTRESOURCEW(42), (LPCWSTR)RT_RCDATA); std::string all((const char*)LockResource(LoadResource(h, q)), SizeofResource(h, q)); int n = 0, bien = 0; for (auto& l : RazerModel::part(all, '\n')) { if (l.size() < 5 || l[0] == '#') continue; n++; auto x = razerModel(L"1532:" + wstring(l.begin(), l.begin() + 4)); bool ok = (x.kind == 'r' || x.kind == 't') && !x.f.empty() && x.port < 4; for (auto& y : x.f) ok &= y.second.size() == (y.first == "dpi" ? 3u : y.first == "hz" ? 5u : y.first == "bat" ? 1u : 4u); bien += ok; } fprintf(f, "  %d modelos Razer\n", n); t("tabla Razer completa", n > 150 && n == bien); }
     { recall(L"prueba|x", 7, false); t("recuerda por aparato", recall(L"prueba|x") == 7 && recall(L"otro|x") == -1); }
     { B b(65); b[5] = 0x0F; b[7] = 0x1F; b[13] = 3; t("ASUS niveles de DPI", (AsusRat::at(b, 0) + 1) * 100 == 1600 && (AsusRat::at(b, 1) + 1) * 50 == 1600 && AsusRat::at(b, 4) == 3); }
+    { auto hex = [](const char* s) { B b; for (; *s; s += 2) b.push_back((BYTE)strtol(std::string(s, 2).c_str(), 0, 16)); b.resize(64); return b; };   // los mensajes de la captura, tal cual
+        t("NZXT rojo como NZXT CAM", nzxtPack(nzxtColor(0xFF0000)) == hex("439800300001ffffff5fffffff7fff6f277efb67fe7f0008ff0000")); t("NZXT azul como NZXT CAM", nzxtPack(nzxtColor(0x0000FF)) == hex("439800300001ffffff5fffffff7fff6f277efb67fe7f00080000ff"));
+        t("NZXT brillo como NZXT CAM", nzxtPack({0x41, 0x5B}) == hex("438200415b") && nzxtPack({0x40}) == hex("43810040") && nzxtPack({0x39, 0}) == hex("43820039")); t("NZXT distingue el eco de la respuesta", !nzxtReply(hex("43e500415b")) && nzxtReply(hex("4381005b")) && hex("4381005b")[3] == 91 && !nzxtReply(hex("0181005b")) && !nzxtReply(B(3)));
+        vector<ItemP> r; auto i = make_shared<Item>(); i->group = G::Keyboard; i->usb = L"1e71:2136"; r.push_back(i); nzxt({}, r); t("NZXT sin su canal no se toca", i->ctls.empty());
+        // teclado de mentira: repite la orden con E5 y luego contesta, como en la captura
+        wstring n = fmt(L"\\\\.\\pipe\\DubhubPrueba%d", (int)GetCurrentProcessId()); HANDLE a = CreateNamedPipeW(n.c_str(), PIPE_ACCESS_DUPLEX, PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE, 1, 4096, 4096, 0, 0), z = CreateFileW(n.c_str(), GENERIC_READ | GENERIC_WRITE, 0, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
+        if (a == INVALID_HANDLE_VALUE || z == INVALID_HANDLE_VALUE) t("NZXT teclado de mentira", false); else { int bri = 70, color = -1; bool kept = false, no = false, mute = false;
+            std::thread w([&] { B q(64); for (DWORD k; ReadFile(a, q.data(), 64, &k, 0) && k == 64;) { if (mute) continue; B e = q, o(64); e[1] = 0xE5; WriteFile(a, e.data(), 64, &k, 0); o[0] = 0x43; o[1] = 0x81; o[3] = !no; if (q[3] == 0x40) o[3] = bri; else if (!no && q[3] == 0x41) bri = q[4]; else if (!no && q[3] == 0x30) color = q[24] << 16 | q[25] << 8 | q[26]; else if (q[3] == 0x39) kept = true; WriteFile(a, o.data(), 64, &k, 0); } });
+            { Nzxt k; k.d = make_shared<Hid>(z); bool ok = k.ask({0x40}) == 70; k.set({0x41, 35}); t("NZXT lee y cambia el brillo", ok && bri == 35 && k.ask({0x40}) == 35); k.set(nzxtColor(0x112233)); k.set({0x39, 0}); t("NZXT cambia el color", color == 0x112233 && kept);
+              no = true; ok = false; try { k.set({0x41, 90}); } catch (Err&) { ok = true; } t("NZXT avisa si no lo acepta", ok && bri == 35); mute = true; ok = false; try { k.ask({0x40}); } catch (Err&) { ok = true; } t("NZXT sin respuesta no se cuelga", ok); }
+            w.join(); CloseHandle(a); } }
     checkWire(t); checkHeadsets(t);
     { Rest q; int n = 0; for (int i = 0; i < 3; i++) try { q.run([&]() -> int { n++; throw Err{L"duerme"}; }); } catch (Err& e) { if (e.msg != L"duerme") n = 9; } t("en reposo no se insiste", n == 1); q.until = 0; t("vuelve a leer al despertar", q.run([] { return 5; }) == 5); }
     t("AURA muchas luces", auraPackets({0, 1}, 40, 1, 0).size() == 2); { A30 otra; t("A30 recuerda lo elegido al buscar de nuevo", otra.side == 50); } for (int i = 0; i < 9; i++) brandMem[i] = was[i];

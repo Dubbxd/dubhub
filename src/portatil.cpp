@@ -78,14 +78,17 @@ void laptop(vector<ItemP>& r) {
 // ---------- Audífonos Bluetooth ----------
 // Windows une todas las piezas de un aparato con el mismo contenedor: el sonido, el modelo (Bluetooth SIG) y la batería que él mismo enseña en Configuración.
 static const DEVPROPKEY BtBattery = {{0x104EA319, 0x6EE2, 0x4701, {0xBD, 0x47, 0x8D, 0xDB, 0xF4, 0x25, 0xBB, 0xE5}}, 2};
-struct Bt { wstring id; int pct = -1; };
+struct Bt { wstring id, name; int pct = -1; };
 static std::map<wstring, Bt> btAll() {
     std::map<wstring, Bt> r; for (auto e : {L"BTHENUM", L"BTHLE", L"BTHLEDEVICE", L"BTHHFENUM"}) {
         HDEVINFO s = SetupDiGetClassDevsW(0, e, 0, DIGCF_ALLCLASSES | DIGCF_PRESENT); if (s == INVALID_HANDLE_VALUE) continue; SP_DEVINFO_DATA d; d.cbSize = sizeof d;
-        for (DWORD i = 0; SetupDiEnumDeviceInfo(s, i, &d); i++) { GUID g; DEVPROPTYPE t; wchar_t b[64], hw[1024] = L""; if (!SetupDiGetDevicePropertyW(s, &d, &DEVPKEY_Device_ContainerId, &t, (BYTE*)&g, sizeof g, 0, 0) || t != DEVPROP_TYPE_GUID || !StringFromGUID2(g, b, 64)) continue; auto& x = r[b];
-            if (SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_HARDWAREID, 0, (BYTE*)hw, sizeof hw - 4, 0) && x.id.empty()) x.id = usbId(hw); BYTE p = 0; if (SetupDiGetDevicePropertyW(s, &d, &BtBattery, &t, &p, 1, 0, 0) && t == DEVPROP_TYPE_BYTE && p <= 100) x.pct = p; }
+        for (DWORD i = 0; SetupDiEnumDeviceInfo(s, i, &d); i++) { GUID g; DEVPROPTYPE t; wchar_t b[64], hw[1024] = L"", b2[256] = L""; if (!SetupDiGetDevicePropertyW(s, &d, &DEVPKEY_Device_ContainerId, &t, (BYTE*)&g, sizeof g, 0, 0) || t != DEVPROP_TYPE_GUID || !StringFromGUID2(g, b, 64)) continue; auto& x = r[b];
+            if (SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_HARDWAREID, 0, (BYTE*)hw, sizeof hw - 4, 0) && x.id.empty()) x.id = usbId(hw); BYTE p = 0; if (SetupDiGetDevicePropertyW(s, &d, &BtBattery, &t, &p, 1, 0, 0) && t == DEVPROP_TYPE_BYTE && p <= 100) x.pct = p;
+            wchar_t q[300] = L""; if (x.name.empty() && SetupDiGetDeviceInstanceIdW(s, &d, q, 300, 0) && has(q, L"\\dev_") && SetupDiGetDeviceRegistryPropertyW(s, &d, SPDRP_FRIENDLYNAME, 0, (BYTE*)b2, sizeof b2 - 2, 0)) x.name = b2; }
         SetupDiDestroyDeviceInfoList(s); } return r;
 }
+static wstring btPick(const std::map<wstring, Bt>& all, const wstring& id) { wstring n; for (auto& [box, b] : all) if (b.id == id && !b.name.empty()) { if (!n.empty() && n != b.name) return L""; n = b.name; } return n; }   // el mismo número lo usan marcas distintas: con dos a la vez no se sabe cuál es cuál
+wstring btName(const wstring& id) { return noSerial(btPick(btAll(), id)); }   // el nombre con el que se emparejó
 void bluetoothRest(vector<ItemP>& r) {             // ratones y teclados por Bluetooth: su batería también la enseña Windows
     bool any = false; auto mine = [](const ItemP& i) { return (i->group == G::Mouse || i->group == G::Keyboard) && !i->built && !i->usb.empty() && !i->get(L"Batería"); }; for (auto& i : r) any |= mine(i); if (!any) return; auto all = btAll();
     for (auto& i : r) if (mine(i)) for (auto& [box, b] : all) if (b.pct >= 0 && b.id == i->usb) { wstring k = box; i->info(L"Batería", L"")->read = [k] { auto l = btAll(); auto a = l.find(k); if (a == l.end() || a->second.pct < 0) throw Err{L"Sin leer"}; return Val{a->second.pct, fmt(L"%d %%", a->second.pct)}; }; break; }
@@ -105,6 +108,7 @@ int checkLaptop(const wchar_t* out) {
     t("energia", powerText(0, 0, 84, 12240) == L"Quedan 3 h 24 min" && powerText(0, 0, 9, 1500) == L"Quedan 25 min" && powerText(1, 8, 50, ~0u) == L"Cargando" && powerText(1, 1, 100, ~0u) == L"Enchufada y cargada" && powerText(1, 0, 60, ~0u) == L"Enchufada, sin cargar" && powerText(0, 1, 90, ~0u) == L"Con batería" && powerText(1, 128, 255, ~0u) == L"Sin batería");
     t("microfono propio", builtInMic(L"Varios micrófonos (Intel® Smart Sound Technology for Digital Microphones)", L"INTELAUDIO") && !builtInMic(L"Micrófono (Yeti)", L"USB") && !builtInMic(L"Micrófono (Realtek)", L"HDAUDIO"));
     auto by = [](const wchar_t* id) { auto m = model(L"amcp", L"Auriculares (los de Ana)", id); return m ? m->name : wstring(); }; t("AirPods por su numero", by(L"004c:2013") == L"AirPods 3" && by(L"004c:2024") == L"AirPods Pro 2" && by(L"004c:200e") == L"AirPods Pro" && by(L"004c:201f") == L"AirPods Max" && by(L"004c:ffff").empty()); t("AirPods por su nombre", model(L"a", L"Auriculares (AirPods)", L"")->name == L"AirPods");
+    { std::map<wstring, Bt> l; l[L"a"] = {L"32c2:6621", L"HY-BT Mouse"}; l[L"b"] = {L"0c45:fefe", L"AK820 BT"}; t("nombre por Bluetooth", btPick(l, L"0c45:fefe") == L"AK820 BT" && btPick(l, L"ffff:0001").empty()); l[L"c"] = {L"0c45:fefe", L"Otro"}; t("dos con el mismo numero: sin nombre", btPick(l, L"0c45:fefe").empty()); }
     t("numero Bluetooth", usbId(L"BTHENUM\\{0000110b-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&2013") == L"004c:2013"); int v = 0; bool lap = isLaptop(), b = bright(-1, v); fprintf(f, "aqui: laptop %d, brillo %d, bateria %d, aparatos Bluetooth %d\n", lap, b, cell().ok, (int)btAll().size()); t("un PC de mesa no es laptop", lap || !b); fclose(f); return bad;
 }
 #endif

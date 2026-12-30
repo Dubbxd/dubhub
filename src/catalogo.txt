@@ -126,6 +126,10 @@ t|Royal Kludge|||royal kludge;rk bluetooth keyboard|
 t|ASUS ROG Azoth|azoth||azoth|t_75
 t|ASUS ROG Falchion|falchion||falchion|t_60
 t|ASUS ROG Strix Scope|scope||strix scope|
+t|NZXT Function 2 MiniTKL||1e71:2137|nzxt&function 2&mini|t_tkl
+t|NZXT Function 2||1e71:2131,1e71:2136|nzxt function 2|
+t|NZXT Function TKL||1e71:2104,1e71:2107,1e71:2105,1e71:2108|nzxt&function tkl;nzxt&function mini|t_tkl
+t|NZXT Function||1e71:2103,1e71:2106|nzxt function|
 t|Teclado Akko|||akko|t_75
 a|Logitech G Pro X 3||046d:0b45|pro x 3 lightspeed;pro x 3|a_lado
 a|Logitech G522||046d:0b18|g522|a_lado
@@ -238,6 +242,8 @@ p|MSI Optix|||optix|p_v
 p|MSI MAG|||mag27;mag 27;mag25;mag 25|p_v
 p|Gigabyte M27Q|||m27q|
 p|Gigabyte G27Q|||g27q|
+p|Gigabyte G27FC|||g27fc|
+p|Gigabyte G27F|||g27f|
 p|Acer Predator|||predator|p_v
 p|Acer Nitro|||vg240;vg271;xv272|p_v
 p|BenQ GW2283|gw2283||gw2283|p_v

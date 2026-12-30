@@ -54,6 +54,7 @@ Microsoft nombra a Acer, ASUS ROG, HP (OMEN, Victus y HyperX), Logitech, Razer, 
 | ASUS ROG ratones | Gladius, Keris, Chakram y Strix | No | Sí, 24 números | libratbag |
 | ASUS ROG teclados | Azoth y Falchion | No | **No** | OpenRGB |
 | Ratones ligeros de marca pequeña | Lamzu, Pulsar, VAXEE, WLMouse, Endgame Gear, Finalmouse, ATK y VGN | Varía | **No** | OpenMouse |
+| NZXT Function 2 | Teclados Function 2 | En parte: contesta a cada orden | Sí, 3 números: color y brillo, solo si contesta a la consulta de brillo | [Captura de NZXT CAM](https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/5593) |
 | Sony INZONE | H5 y H9 II | No | **No** | HeadsetControl |
 | Apple por proximidad | AirPods | Sí, solo escuchar | Sí | [CAPod](https://github.com/d4rken-org/capod) |
 
