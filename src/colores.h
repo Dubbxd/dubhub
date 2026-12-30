@@ -4,7 +4,7 @@
 #include <windows.h>
 #include <cmath>
 struct Pal { COLORREF bg, ink, mut, line, soft, card, hot, hotInk, act, actInk, warn, ring; };   // hot: principal. act: lo que está encendido. warn: avisos, siempre rojos. ring: el principal sobre un aparato negro
-static const Pal LIGHT = {0xFFFFFF, 0x222222, 0x666666, 0xE2E2E2, 0xF2F2F2, 0xFFFFFF, 0xE0214F, 0xFFFFFF, 0x222222, 0xFFFFFF, 0xE0214F, 0xE0214F}, DARK = {0x161616, 0xF2F2F2, 0xABABAB, 0x3A3A3A, 0x2A2A2A, 0x1F1F1F, 0xE8315D, 0xFFFFFF, 0xF2F2F2, 0x161616, 0xE8315D, 0xE8315D};   // en RGB
+static const Pal LIGHT = {0xFFFFFF, 0x222222, 0x666666, 0xE2E2E2, 0xF2F2F2, 0xFFFFFF, 0xE0214F, 0xFFFFFF, 0x222222, 0xFFFFFF, 0xD61D4A, 0xE0214F}, DARK = {0x161616, 0xF2F2F2, 0xABABAB, 0x3A3A3A, 0x2A2A2A, 0x1F1F1F, 0xE0214F, 0xFFFFFF, 0xF2F2F2, 0x161616, 0xF4648A, 0xE8315D};   // en RGB
 struct Tema { bool on = false, tres = false; int h[3] = {345, 345, 345}, s[3] = {100, 0, 100}; };   // tonos: principal, fondo y controles. s 0: sin color
 namespace tono {
 struct C { float r, g, b; };
