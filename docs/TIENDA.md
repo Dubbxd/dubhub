@@ -11,10 +11,13 @@ La Store firma Dubhub y lo actualiza, así que no aparece el aviso de descarga p
 | Micrófono, audífonos, cámara, monitor, ratón, teclado, luces, botones, modos y colores | Sí | Sí |
 | Mejorar mi voz en todas las apps (Discord, OBS) | Sí | No |
 | Voz mejorada en «Escucharme», en la prueba y con un cable virtual | Sí | Sí |
+| Elegir el micrófono o la salida principal | Dentro de Dubhub | Dubhub abre Sonido de Windows |
 | Actualizaciones | Dubhub, una vez al día | Microsoft Store |
 | Ajustes | Junto al programa | En la carpeta de datos de la app. La primera vez se copian los de la versión instalada |
 
 El filtro de voz queda fuera porque pide permiso de administrador y trabaja dentro del audio de Windows. [Microsoft no admite ninguna de las dos cosas](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-prepare) en un paquete de la Store. Si ya lo activaste con la versión de GitHub, sigue funcionando y se quita desde ella.
+
+El aparato principal se elige en Windows porque la Store [solo admite cambiar sus ajustes por vías documentadas](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies) (regla 10.2.8), y para eso no hay ninguna.
 
 ## Crear el paquete
 
@@ -35,7 +38,7 @@ Para publicarlo, usa los tres datos de **Identidad del producto** en Partner Cen
 
 1. Crea la cuenta de desarrollador individual en [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com). Pide una identificación oficial y una selfie.
 2. Reserva el nombre. Si «Dubhub» está ocupado, cambia también `DisplayName` en `instalador/tienda.xml`.
-3. Crea el paquete con la identidad que te dieron y súbelo.
+3. Crea el paquete con la identidad que te dieron y súbelo. Para probar con pocas personas, elige **Audiencia privada** en la primera publicación: después de hacerla pública ya no se puede.
 4. Explica `runFullTrust`: es una app de escritorio que habla por USB con los equipos de la persona.
 5. Indica la política de datos: [PRIVACIDAD.md](../PRIVACIDAD.md).
 6. En la descripción, di que las funciones dependen del modelo y que Dubhub no está afiliado a ninguna marca. No uses marcas como palabras clave.
@@ -44,4 +47,4 @@ La Store reserva el cuarto número de la versión: la 1.14.2 se sube como 1.14.2
 
 ## Microsoft Store edition
 
-Same code as the GitHub version. The Store signs and updates it. The only feature left out is the system-wide voice filter, because Store packages cannot ask for administrator permission or load code into Windows audio. On first run it copies the settings of the installed version. Build it with `compilar.cmd` and then `instalador\tienda.ps1`, passing `-Nombre`, `-Editor` and `-Autor` from Partner Center to publish it.
+Same code as the GitHub version. The Store signs and updates it. The system-wide voice filter is left out, because Store packages cannot ask for administrator permission or load code into Windows audio. The default microphone and output are chosen in Windows Sound settings, because the Store only allows documented ways to change them. On first run it copies the settings of the installed version. Build it with `compilar.cmd` and then `instalador\tienda.ps1`, passing `-Nombre`, `-Editor` and `-Autor` from Partner Center to publish it.

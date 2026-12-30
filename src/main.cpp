@@ -63,7 +63,9 @@ struct Ch { CtlP c; int v; };
 static void say(const wstring& t, std::function<void()> undo = nullptr) { toast = Toast(); toast.text = t; toast.undo = undo; toast.end = GetTickCount64() + 7000; inv(); }
 static void keySave() { for (auto& i : items) if (i->save) post([i] { try { i->save(); } catch (Err& e) { ui([e] { say(e.msg); }); } }); }   // el teclado aplica cada cambio al momento, pero solo lo graba cuando terminas
 static void keyLater(const CtlP& c) { if (win) for (auto& i : items) if (i->save && std::find(i->ctls.begin(), i->ctls.end(), c) != i->ctls.end()) SetTimer(win, T_TECLA, 900, 0); }
+static bool byWindows(const CtlP& c) { return storeApp() && c && c->name == L"Principal"; }   // la Store solo admite cambios de Windows por vías documentadas, y para esto no hay ninguna: lo elige la persona en Sonido
 static void put(const CtlP& c, int v) {
+    if (byWindows(c)) return;
     if (pttOn && micMute(c)) return;               // con pulsar para hablar, solo la tecla abre y cierra
     if (c->name == L"Principal" && v) for (auto& i : items) if (i->get(L"Principal") == c) for (auto& o : items) if (o->group == i->group) if (auto k = o->get(L"Principal")) k->val = 0;
     c->val = v; c->err.clear(); c->at = GetTickCount64(); c->want = v; keyLater(c); if (c->pend.exchange(true)) return;
@@ -72,8 +74,9 @@ static void put(const CtlP& c, int v) {
 static void settle(bool keep) { Toast t = toast; toast = Toast(); if (keep ? !!t.keep : !!t.undo) (keep ? t.keep : t.undo)(); inv(); }
 static void change(const vector<Ch>& l, const wstring& msg, std::function<void()> extra = nullptr) {
     if (pttOn && l.size() == 1 && micMute(l[0].c)) { say(L"El micrófono se abre al mantener " + vkName(pttKey)); return; }
+    if (l.size() == 1 && byWindows(l[0].c)) { ShellExecuteW(0, L"open", L"ms-settings:sound", 0, 0, SW_SHOWNORMAL); say(L"Elígelo en Sonido de Windows"); return; }
     if (toast.revert) settle(true); auto old = std::make_shared<vector<Ch>>(); CtlP conf;
-    for (auto& x : l) if (x.c && x.c->val != x.v) { CtlP was; if (x.c->name == L"Principal") for (auto& i : items) if (i->get(L"Principal") == x.c) was = ctl(current(i->group), L"Principal");   // deshacer = volver al aparato anterior
+    for (auto& x : l) if (x.c && x.c->val != x.v && !byWindows(x.c)) { CtlP was; if (x.c->name == L"Principal") for (auto& i : items) if (i->get(L"Principal") == x.c) was = ctl(current(i->group), L"Principal");   // deshacer = volver al aparato anterior
         if (was) old->push_back({was, 1}); else old->push_back({x.c, x.c->val}); if (x.c->confirm) conf = x.c; put(x.c, x.v); }
     say(msg, [=] { for (auto& x : *old) put(x.c, x.v); if (extra) extra(); say(L"Deshecho"); sync(); });
     if (conf) { toast.revert = true; toast.text = msg + L". ¿La pantalla se ve bien?"; toast.end = GetTickCount64() + 15000; toast.keep = [conf] { post([conf] { try { conf->keep(); } catch (Err&) {} }); say(L"Guardado"); }; }
@@ -81,7 +84,7 @@ static void change(const vector<Ch>& l, const wstring& msg, std::function<void()
 }
 struct Fix { wstring key, label, done; Ch c; };
 static vector<Fix> fixes() {
-    vector<Fix> r; auto y = mainMic(); auto c = ctl(y, L"Principal"); if (c && !c->val) r.push_back({micKey, L"Usar como micrófono", L"Ahora hablas por " + micName(), {c, 1}});
+    vector<Fix> r; auto y = mainMic(); auto c = ctl(y, L"Principal"); if (c && !c->val && !byWindows(c)) r.push_back({micKey, L"Usar como micrófono", L"Ahora hablas por " + micName(), {c, 1}});
     if (auto o = current(G::Out)) if (auto m = o->get(L"Silenciado")) if (m->val) for (auto& p : prods) for (auto& i : p.items) if (i == o) r.push_back({p.key, L"Activar sonido", L"Sonido activado", {m, 0}});
     for (auto& p : prods) for (auto& i : p.items) if (i->group == G::Screen) if (auto h = i->get(L"Frecuencia")) if (!h->opts.empty() && h->val < h->opts.back() - 1) r.push_back({p.key, fmt(L"Subir a %d Hz", h->opts.back()), fmt(L"Pantalla a %d Hz", h->opts.back()), {h, h->opts.back()}});
     return r;
@@ -100,7 +103,7 @@ static void setNoise(int i) { noiseCut = i; eng.clean = i; save(); inv(); }
 static void setProf(int i) { prof = i; eng.prof = i; eqLoad(); save(); sync(); inv(); }
 static const wchar_t* MODES[4][3] = {{L"Discord", L"Hablar y jugar con amigos", L"\uE8BD"}, {L"Stream", L"Voz limpia y cámara en directo", L"\uE714"}, {L"Podcast", L"Voz natural para grabar", L"\uE720"}, {L"Descanso", L"Micrófono cerrado y luz baja", L"\uE708"}};
 static vector<Ch> modeSet(int m) {
-    vector<Ch> l; auto add = [&](CtlP c, int v) { if (c) l.push_back({c, max(c->min, min(c->max, v))}); }; auto y = mainMic(); auto s = screen(); auto b = ctl(s, L"Brillo");
+    vector<Ch> l; auto add = [&](CtlP c, int v) { if (c && !byWindows(c)) l.push_back({c, max(c->min, min(c->max, v))}); }; auto y = mainMic(); auto s = screen(); auto b = ctl(s, L"Brillo");
     if (m == 3) { add(ctl(y, L"Silenciado"), 1); add(b, 30); return l; }
     add(ctl(y, L"Principal"), 1); add(ctl(y, L"Silenciado"), 0); add(ctl(current(G::Out), L"Silenciado"), 0); if (m == 1) { add(b, 70); for (auto& i : items) if (i->group == G::Cam) if (auto c = i->get(L"Brillo")) add(c, c->def); }
     if (m < 2) if (auto h = ctl(s, L"Frecuencia")) if (!h->opts.empty()) l.push_back({h, h->opts.back()});
@@ -523,7 +526,7 @@ static int ctlRow(const CtlP& c, int x, int y, int w, G g) {
     if (c->kind == Kind::Choice) {
         text(rc(x, y, w, P(24)), n, F_CUERPO, 400, pal.ink, DT_VCENTER); y += P(32); int cx = x; for (size_t k = 0; k < c->opts.size(); k++) { int v = c->opts[k]; wstring t = c->names.empty() ? fmt(L"%d", v) + c->unit : c->names[k]; int bw = measure(t, F_NOTA, 400).cx + P(32); if (cx + bw > x + w) { cx = x; y += P(52); } button(cx, y, t, id + t, [c, v, n, t] { if (n == L"Temperatura") for (auto& i : items) if (i->get(L"Temperatura") == c) { setTemp(i, v); return; } if (c->val != v) change({{c, v}}, n + (c->names.empty() ? L" a " : L": ") + t); }, c->val == v ? 2 : 0); cx += bw + P(8); } y += P(56); if (n == L"Entrada") y += text(rc(x, y - P(4), w, P(60)), L"Si no hay nada conectado en la que elijas, la imagen vuelve sola en 15 segundos. Si no vuelve, usa el botón del monitor.", F_NOTA, 400, pal.mut, DT_WORDBREAK) + P(8); return y;
     }
-    if (n == L"Principal") { wstring what = g == G::Mic ? L"Micrófono de Windows" : L"Salida de sonido de Windows"; text(rc(x, y, w, P(44)), what, F_CUERPO, 400, pal.ink, DT_VCENTER); if (c->val) text(rc(x, y, w, P(44)), L"En uso", F_CUERPO, 400, pal.mut, DT_RIGHT | DT_VCENTER); else { int bw = measure(L"Usar", F_NOTA, 400).cx + P(32); button(x + w - bw, y, L"Usar", id, [c, g] { change({{c, 1}}, g == G::Mic ? L"Micrófono cambiado" : L"Salida cambiada"); }); } return y + P(56); }
+    if (n == L"Principal") { wstring what = g == G::Mic ? L"Micrófono de Windows" : L"Salida de sonido de Windows"; text(rc(x, y, w, P(44)), what, F_CUERPO, 400, pal.ink, DT_VCENTER); if (c->val) text(rc(x, y, w, P(44)), L"En uso", F_CUERPO, 400, pal.mut, DT_RIGHT | DT_VCENTER); else { const wchar_t* t = byWindows(c) ? L"Elegir en Windows" : L"Usar"; int bw = measure(t, F_NOTA, 400).cx + P(32); button(x + w - bw, y, t, id, [c, g] { change({{c, 1}}, g == G::Mic ? L"Micrófono cambiado" : L"Salida cambiada"); }); } return y + P(56); }
     bool h = hit(rc(x, y, w, P(44)), id, [c, n] { change({{c, !c->val}}, n + (c->val ? L": no" : L": sí")); }); text(rc(x, y, w - P(60), P(44)), n, F_CUERPO, 400, pal.ink, DT_VCENTER); sw(x + w - P(48), y + P(8), c->val, h); return y + P(56);
 }
 static void route(); static void airGo(bool on) { airTry = on; airAt = GetTickCount64(); eng.error = 0; route(); inv(); }
@@ -1519,7 +1522,9 @@ int WINAPI wWinMain(HINSTANCE n, HINSTANCE, LPWSTR, int) {
         vector<wstring> w = {L"Ana López", L"Ana", L"López", L"PC-CASA", L"yo"}; const wchar_t* T[][2] = {{L"Audífonos de Ana", L"Audífonos de [nombre]"}, {L"ANA LÓPEZ Buds", L"[nombre] Buds"}, {L"Auriculares (Luis's AirPods)", L"Auriculares ([nombre]'s AirPods)"}, {L"Luis’s Buds", L"[nombre]’s Buds"}, {L"pc-casa mouse", L"[nombre] mouse"}, {L"Auriculares de diadema", L"Auriculares de diadema"}, {L"Yeti Stereo Microphone", L"Yeti Stereo Microphone"}, {L"0123456789ABCDEF0123456789ABCDEF", L"[código]"}, {L"Auriculares (A1B2C3D4E5F6)", L"Auriculares ([código])"}, {L"Buds 00:1A:7D:da:71:13", L"Buds [código]"}, {L"WG400 USB 2.0 HD1080P PC Camera", L"WG400 USB 2.0 HD1080P PC Camera"}, {L"ROG CETRA TRUE WIRELESS SPEEDNOVA", L"ROG CETRA TRUE WIRELESS SPEEDNOVA"}, {L"EVGA RTX 2070 SUPER  10DE:1E84, fabricante 3842:3277", L"EVGA RTX 2070 SUPER  10DE:1E84, fabricante 3842:3277"}, {L"ASUS PRIME Z690M-PLUS D4", L"ASUS PRIME Z690M-PLUS D4"}, {L"LG ULTRAGEAR: FALCON", L"LG ULTRAGEAR: FALCON"}};
         FILE* f = _wfopen(a[2], L"wb"); int bad = 0; for (auto& t : T) { wstring r = withoutNames(t[0], w); bad += r != t[1]; fprintf(f, "%s %s -> %s\n", r == t[1] ? "bien " : "FALLO", u8(t[0]).c_str(), u8(r).c_str()); } fclose(f); return bad; }
     if (arg == L"--tienda" && c > 2) {             // carpeta de datos, ajustes importados e inicio con Windows
-        storeImport(); load(); FILE* f = _wfopen(a[2], L"wb"); fprintf(f, "tienda %d\ndatos %s\nconfig %d\ntema %d\nperfil %d\nactualiza %d\ninicio %d\nfiltro %d\n", storeApp(), u8(dataDir()).c_str(), GetFileAttributesW(cfg().c_str()) != INVALID_FILE_ATTRIBUTES, theme, prof, updatable(), storeStart(c > 3 ? _wtoi(a[3]) : -1), filterOn(L"")); fclose(f); return 0; }
+        storeImport(); load(); FILE* f = _wfopen(a[2], L"wb"); fprintf(f, "tienda %d\ndatos %s\nconfig %d\ntema %d\nperfil %d\nactualiza %d\ninicio %d\nfiltro %d\n", storeApp(), u8(dataDir()).c_str(), GetFileAttributesW(cfg().c_str()) != INVALID_FILE_ATTRIBUTES, theme, prof, updatable(), storeStart(c > 3 ? _wtoi(a[3]) : -1), filterOn(L""));
+        int had = 0, fix = 0, same = 1; { HANDLE e = CreateEventW(0, 1, 0, 0); vector<ItemP> l; post([&] { l = scan(true); SetEvent(e); }); WaitForSingleObject(e, 30000); items = l; for (auto& i : l) if (auto k = i->get(L"Principal")) if (!k->val) { put(k, 1); same &= !k->val; } micItem = nullptr; for (auto& i : l) if (i->group == G::Mic) if (auto k = i->get(L"Principal")) if (!k->val) micItem = i; for (int m = 0; m < 3; m++) for (auto& x : modeSet(m)) had += x.c->name == L"Principal"; for (auto& x : fixes()) fix += x.c.c->name == L"Principal"; }
+        fprintf(f, "%s la Store no toca el aparato principal\n", !had && !fix && same ? "bien " : "FALLO"); fclose(f); return 0; }
     if (arg == L"--guia") { newProfile(false); return 0; }
     if (arg == L"--camara" && c > 2) {             // mide sin guardar ninguna imagen: tiempo de encendido, fotogramas, luz y efecto del brillo
         win = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, 0, n, 0); SetWindowLongPtrW(win, GWLP_WNDPROC, (LONG_PTR)proc); shot = true; HANDLE e = CreateEventW(0, 1, 0, 0); vector<ItemP> l; post([&] { l = scan(false); SetEvent(e); }); WaitForSingleObject(e, 30000); ItemP k; for (auto& i : l) if (i->group == G::Cam) k = i; FILE* f = _wfopen(a[2], L"w"); if (!k) { fputs("sin camara\n", f); fclose(f); return 1; }
