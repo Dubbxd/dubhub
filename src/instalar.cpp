@@ -80,7 +80,8 @@ static bool install(const wstring& id, wstring& why) {
     if (!restartAudio()) { why = L"El servicio de audio no arrancó con el filtro. Lo quité"; wstring w; remove(id, w); return false; } return true;
 }
 int filterSetup(const wstring& what, const wstring& id, const wchar_t* log) {   // con permiso de administrador
-    places(); wstring why; bool ok = what == L"poner" ? install(id, why) : remove(id, why); if (log) if (FILE* f = _wfopen(log, L"w")) { fprintf(f, "%s: %ls\n", ok ? "bien" : "mal", why.c_str()); fclose(f); } return ok ? 0 : 1;
+    places(); if (!dry && !IsUserAnAdmin()) return 1;   // sin permiso lo haría a medias: Windows deja escribir una parte
+    wstring why; bool ok = what == L"poner" ? install(id, why) : remove(id, why); if (log) if (FILE* f = _wfopen(log, L"w")) { fprintf(f, "%s: %ls\n", ok ? "bien" : "mal", why.c_str()); fclose(f); } return ok ? 0 : 1;
 }
 int filterAsk(bool on, const wstring& id) {        // 0 bien, 1 mal, 2 la persona no dio permiso
     wchar_t me[MAX_PATH]; GetModuleFileNameW(0, me, MAX_PATH); wstring p = (on ? L"--filtro poner \"" : L"--filtro quitar \"") + id + L"\""; SHELLEXECUTEINFOW s = {}; s.cbSize = sizeof s; s.fMask = SEE_MASK_NOCLOSEPROCESS; s.lpVerb = L"runas"; s.lpFile = me; s.lpParameters = p.c_str(); if (!ShellExecuteExW(&s)) return GetLastError() == ERROR_CANCELLED ? 2 : 1; DWORD c = 1; WaitForSingleObject(s.hProcess, 90000); GetExitCodeProcess(s.hProcess, &c); CloseHandle(s.hProcess); return c ? 1 : 0;

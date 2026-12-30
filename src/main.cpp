@@ -1351,8 +1351,11 @@ static void takeShot(int c, wchar_t** a) { // --shot archivo página ancho alto 
 #endif
         if (k == 2) { gx::Bitmap o(h, (HPALETTE)0); CLSID png = {0x557CF406, 0x1A04, 0x11D3, {0x9A, 0x73, 0x00, 0x00, 0xF8, 0x1E, 0xF3, 0x2E}}; o.Save(a[2], &png, (gx::EncoderParameters*)0); } DeleteDC(d); DeleteObject(h); ReleaseDC(0, sd); }
 }
+// Las bibliotecas de Windows se buscan solo en la carpeta de Windows, no junto a Dubhub.exe: ahí cualquier programa podría dejar una falsa. El enlazador lo toma de este nombre (con --gc-sections hace falta -u)
+extern "C" { extern const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used; const IMAGE_LOAD_CONFIG_DIRECTORY64 _load_config_used = [] { IMAGE_LOAD_CONFIG_DIRECTORY64 c = {}; c.Size = sizeof c; c.DependentLoadFlags = LOAD_LIBRARY_SEARCH_SYSTEM32; return c; }(); }
 int WINAPI wWinMain(HINSTANCE n, HINSTANCE, LPWSTR, int) {
-    memcpy(eqv, EQDEF, sizeof eqv); eqLoad(); inst = n; int c; wchar_t** a = CommandLineToArgvW(GetCommandLineW(), &c); wstring arg = c > 1 ? a[1] : L""; SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); CoInitializeEx(0, COINIT_APARTMENTTHREADED); gx::GdiplusStartupInput gi; ULONG_PTR gt; gx::GdiplusStartup(&gt, &gi, 0);
+    int c; wchar_t** a = CommandLineToArgvW(GetCommandLineW(), &c); wstring arg = c > 1 ? a[1] : L""; if (arg == L"--filtro" && !SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)) return 1;   // con permiso de administrador, tampoco las que se cargan después
+    memcpy(eqv, EQDEF, sizeof eqv); eqLoad(); inst = n; SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); CoInitializeEx(0, COINIT_APARTMENTTHREADED); gx::GdiplusStartupInput gi; ULONG_PTR gt; gx::GdiplusStartup(&gt, &gi, 0);
     for (int i = 0; i < 3; i++) { HRSRC r = FindResourceW(n, MAKEINTRESOURCEW(FONT_1 + i), (LPCWSTR)RT_RCDATA); DWORD k; if (r) AddFontMemResourceEx(LockResource(LoadResource(n, r)), SizeofResource(n, r), 0, &k); }
 #ifdef PRUEBA
     if (arg == L"--reposo" && c > 2) {   // con un micrófono Bluetooth no se captura nada hasta que lo pidas, y se suelta solo

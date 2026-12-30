@@ -2,7 +2,7 @@
 """Prueba reportes.py con una base temporal: python servidor/probar.py"""
 import json, os, socket, sqlite3, subprocess, sys, tempfile, time, threading, urllib.error, urllib.request
 s = socket.socket(); s.bind(("127.0.0.1", 0)); P = s.getsockname()[1]; s.close(); K = "p" * 40; malos = 0
-T = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); E = dict(os.environ, CLAVE=K, BASE=os.path.join(T.name, "r.db"), PUERTO=str(P)); A = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "reportes.py")]
+T = tempfile.TemporaryDirectory(ignore_cleanup_errors=True); E = dict(os.environ, CLAVE=K, BASE=os.path.join(T.name, "r.db"), PUERTO=str(P), PLAZO="4"); A = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "reportes.py")]
 def pide(m, ruta, d=None, clave=None, ip="1.1.1.1", crudo=None, tipo="application/json"):
     h = {"X-Forwarded-For": ip}; b = crudo if crudo is not None else json.dumps(d).encode() if d is not None else None
     if b is not None: h["Content-Type"] = tipo
@@ -29,6 +29,19 @@ try:
     t("enorme", c == 400, c)
     r = pide("POST", "/reportes", dict(B, texto="'); DROP TABLE reportes;--"), ip="3.3.3.3"); t("inyección no hace nada", r[0] == 201 and len(pide("GET", "/reportes", clave=K)[1]["reportes"]) == 2)
     q = [pide("POST", "/reportes", B, ip="4.4.4.4")[0] for _ in range(6)]; t("frena a quien envía muchos", q == [201] * 5 + [429], q); t("cambiar la cabecera no lo salta", pide("POST", "/reportes", B, ip="9.9.9.9, 4.4.4.4")[0] == 429); t("los demás siguen", pide("POST", "/reportes", B, ip="5.5.5.5")[0] == 201)
+    def lento(ip, largo=60000):   # empieza a enviar y no termina
+        c = socket.create_connection(("127.0.0.1", P), 10); c.sendall(f"POST /reportes HTTP/1.1\r\nHost: a\r\nX-Forwarded-For: {ip}\r\nContent-Type: application/json\r\nContent-Length: {largo}\r\n\r\n{{".encode()); return c
+    def dice(c):
+        try: return c.recv(99).split(b" ")[1:2]
+        except OSError: return None
+    L = [lento("10.0.0.1") for _ in range(40)]; time.sleep(.5); h = time.time(); r = pide("GET", "/salud")[0], pide("GET", "/reportes", clave=K)[0], pide("PATCH", "/reportes/1", {"nota": ""}, K, "10.0.0.2")[0]; h = time.time() - h; t("40 envíos lentos no lo frenan", r == (200,) * 3 and h < 1, (r, h)); t("de cada quien, 4 a la vez", pide("POST", "/reportes", B, ip="10.0.0.1")[0] == 429); [c.close() for c in L]
+    L = [lento(f"10.1.0.{i}") for i in range(70)]; time.sleep(.5); h = time.time(); r = pide("GET", "/salud")[0], pide("GET", "/reportes", clave=K)[0]; h = time.time() - h; t("ni desde 70 sitios", r == (200, 200) and h < 1, (r, h)); [c.close() for c in L]; time.sleep(.5)
+    c = lento("10.2.0.1"); h = time.time()
+    try:
+        while time.time() - h < 12: c.sendall(b"a"); time.sleep(.3)
+    except OSError: pass
+    h = time.time() - h; c.close(); t("a cuentagotas, se corta a tiempo", h < 7, h); t("y luego deja enviar", pide("POST", "/reportes", dict(B, tipo="x"), ip="10.2.0.1")[0] == 400)
+    q = [pide("POST", "/reportes", B, ip=f"2001:db8:1:1::{i}")[0] for i in range(6)]; r = pide("POST", "/reportes", B, ip="2001:db8:1:2::1"); t("una casa IPv6 cuenta como una", q == [201] * 5 + [429] and r[0] == 201, q); [pide("DELETE", f"/reportes/{r[1]['numero'] - k}", clave=K) for k in range(6)]
     t("cambiar sin clave", pide("PATCH", "/reportes/1", {"estado": "resuelto"})[0] == 401); t("estado raro", pide("PATCH", "/reportes/1", {"estado": "x"}, K)[0] == 400); t("lo resuelve", pide("PATCH", "/reportes/1", {"estado": "resuelto", "arreglado": "beta 5"}, K)[0] == 200); r = pide("GET", "/reportes?estado=resuelto", clave=K)[1]["reportes"]; t("filtra", len(r) == 1 and r[0]["arreglado"] == "beta 5")
     t("borrar sin clave", pide("DELETE", "/reportes/2")[0] == 401); t("borra", pide("DELETE", "/reportes/2", clave=K)[0] == 200); t("ruta que no existe", pide("GET", "/../etc/passwd")[0] == 404); n0 = len(pide("GET", "/reportes", clave=K)[1]["reportes"])
     R = []; h = [threading.Thread(target=lambda i=i: R.append(pide("POST", "/reportes", B, ip=f"7.7.7.{i}")[0])) for i in range(40)]; [x.start() for x in h]; [x.join() for x in h]; t("40 a la vez", R == [201] * 40 and len(pide("GET", "/reportes", clave=K)[1]["reportes"]) == n0 + 40, R)

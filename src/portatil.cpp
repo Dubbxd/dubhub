@@ -20,7 +20,7 @@ static wstring fake() {
 }
 bool isLaptop() {                                   // lo que el fabricante declara a Windows; un SAI en un PC de mesa no cuenta
     if (!fake().empty()) return true;
-    static int is = -1; if (is < 0) { is = 0; if (HMODULE m = LoadLibraryW(L"powrprof.dll")) { auto f = (int(WINAPI*)(ULONG))(void*)GetProcAddress(m, "PowerDeterminePlatformRoleEx"); int r = f ? f(2) : 0; is = r == 2 || r == 8; FreeLibrary(m); } } return is;
+    static int is = -1; if (is < 0) { is = 0; if (HMODULE m = LoadLibraryExW(L"powrprof.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32)) { auto f = (int(WINAPI*)(ULONG))(void*)GetProcAddress(m, "PowerDeterminePlatformRoleEx"); int r = f ? f(2) : 0; is = r == 2 || r == 8; FreeLibrary(m); } } return is;
 }
 static wstring bios(const wchar_t* n) { wchar_t v[128] = L""; DWORD z = sizeof v; RegGetValueW(HKEY_LOCAL_MACHINE, L"HARDWARE\\DESCRIPTION\\System\\BIOS", n, RRF_RT_REG_SZ, 0, v, &z); return v; }
 wstring laptopFrom(wstring maker, wstring product, const wstring& family) {   // «HP», «HP ZBook Firefly 14 inch G8 Mobile Workstation PC» → «HP ZBook Firefly 14 G8»
