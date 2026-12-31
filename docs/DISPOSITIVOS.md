@@ -121,6 +121,7 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 
 - **Wooting:** activación, Rapid Trigger y luces, con su propio protocolo. Probado en el Two HE.
 - **Akko y MonsGeek** con receptor de 2.4 GHz: batería y luces.
+- **Akko 5098B** con cable (3151:4015): pone en hora la pantalla con un botón. Más de cien teclados comparten ese número, así que Dubhub pregunta primero el modelo (0x8F) y solo sigue si es el 1923 o el 2254. La orden (0x28) se comprobó en otros teclados del mismo fabricante, no en un 5098B. Las imágenes no se tocan: cada una ocupa 110 080 bytes y lo documentado para su familia solo admite 65 535.
 - **VIA** (Keychron y otros con firmware QMK y VIA 3): efecto, brillo y color. El teclado confirma que habla VIA antes de mostrar nada.
 - **Estado:** salvo Wooting, documentado.
 

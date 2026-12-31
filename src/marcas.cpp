@@ -102,6 +102,36 @@ void akko(const vector<wstring>& ps, vector<ItemP>& r) {
     c->write = [k](int v) { int q = rgb(v); if (q == 0xFFFFFF) q = 0xFAFAFA; k->light([q, k](BYTE* n) { n[3] = (n[3] & 0xF0) | (akkoSwap(k->id) ? 8 : 7); n[4] = q >> 16; n[5] = q >> 8; n[6] = q; }); brandMem[8] = v; brandNote(); };
 }
 
+// ---------- Akko 5098B con cable: la hora de su pantalla ----------
+// Más de cien teclados comparten el 3151:4015, así que primero se le pregunta quién es: solo a los números de la lista se les manda la hora.
+// La orden 0x28 lleva la hora local después de la suma. El teclado no dice qué hora tiene, y sus imágenes no se tocan.
+B akkoClock(const SYSTEMTIME& t) { B p = akkoPack({0x28}, false); const BYTE v[] = {(BYTE)(t.wYear >> 8), (BYTE)t.wYear, (BYTE)t.wMonth, (BYTE)t.wDay, (BYTE)t.wHour, (BYTE)t.wMinute, (BYTE)t.wSecond}; std::copy(v, v + 7, p.begin() + 9); return p; }
+bool akkoHasClock(int id) { return id == 1923 || id == 2254; }
+struct AkkoCable {
+    std::function<bool(B&)> put, get; int id = 0; ULONGLONG last = 0;
+    int who() {                                    // al principio puede entregar la respuesta de antes: se espera a que repita la pregunta
+        for (int k = 0; k < 2; k++) { B p = akkoPack({0x8F}, false); if (!put(p)) return 0; for (int n = 1; n < 4; n++) { Sleep(20 * n); B r(65); if (!get(r)) return 0; if (r[1] == 0x8F && r[4] != 0xFF && (r[2] || r[3])) return r[4] || r[5] ? 0 : r[2] | r[3] << 8; } } return 0;
+    }
+    void clock() {
+        if (ULONGLONG n = GetTickCount64() - last; last && n < 1000) Sleep(1000 - n); if (who() != id || !akkoHasClock(id)) throw Err{L"El teclado no responde. Comprueba que está conectado con el cable"};
+        SYSTEMTIME t; GetLocalTime(&t); B p = akkoClock(t); bool ok = put(p); last = GetTickCount64(); if (!ok) throw Err{L"El teclado no aceptó la hora"};
+    }
+};
+void akkoCable(const vector<wstring>& ps, vector<ItemP>& r) {
+#ifdef PRUEBA
+    if (_wgetenv(L"RELOJ")) { auto it = make_shared<Item>(); it->group = G::Keyboard; it->name = L"Akko 5098B"; it->id = it->usb = L"3151:4015"; it->info(L"Conexión", L"Cable USB"); r.push_back(it); }
+#endif
+    for (auto& it : r) if (it->group == G::Keyboard && it->usb == L"3151:4015") {
+        auto k = make_shared<AkkoCable>();
+#ifdef PRUEBA
+        if (_wgetenv(L"RELOJ")) k->put = [](B&) { return true; }, k->get = [](B& b) { b[1] = 0x8F; b[2] = 1923 & 255; b[3] = 1923 >> 8; return true; }; else
+#endif
+        { auto d = open(ps, it->usb.c_str(), 0xFFFF, 2); if (!d) d = open(ps, it->usb.c_str(), 0xFFFF, 1); if (!d || d->c.FeatureReportByteLength != 65) continue; k->put = [d](B& b) { return !!HidD_SetFeature(d->h, b.data(), b.size()); }; k->get = [d](B& b) { return !!HidD_GetFeature(d->h, b.data(), b.size()); }; }
+        k->id = k->who(); wstring n = boardModel(k->id); if (!k->id) continue; it->info(L"Modelo", n.empty() ? fmt(L"Sin nombre, número %d", k->id) : n + fmt(L" (%d)", k->id)); if (!akkoHasClock(k->id)) continue;
+        it->note = L"Orden documentada para su familia de teclados, que Dubhub aún no ha probado con un 5098B real."; auto c = it->add(L"Hora de la pantalla", Kind::Choice); c->read = [] { return Val{0, L""}; }; c->write = [k](int) { k->clock(); };
+    }
+}
+
 // ---------- Razer: ratones y teclados ----------
 // Todos hablan igual; cambia qué admite cada uno. Eso está en razer.txt, con el número exacto de cada modelo: si no está en la lista, no se le envía nada.
 B razerPack(BYTE id, BYTE cls, BYTE cmd, BYTE size, const B& a) { B p(91); p[2] = id; p[6] = size; p[7] = cls; p[8] = cmd; std::copy(a.begin(), a.end(), p.begin() + 9); for (int i = 3; i < 89; i++) p[89] ^= p[i]; return p; }
@@ -298,7 +328,7 @@ wstring modelsText(const vector<ItemP>& items) {
     DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = q.substr(8); s += L"Código de pantalla: " + q.substr(0, q.find(L'\\')) + L"\n"; } } return s;
 }
 shared_ptr<Hid> openHid(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode) { return open(ps, id, page, usage, mode); }
-void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, razer, asusRat, haste, nzxt, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
+void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, akkoCable, razer, asusRat, haste, nzxt, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
 #ifdef PRUEBA
 void checkWire(std::function<void(const char*, bool)> t); void checkHeadsets(std::function<void(const char*, bool)> t);
 int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte, sin tocar ningún aparato
@@ -307,6 +337,12 @@ int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte,
     A30 k; B n(271); n[0] = 0xF2; n[3] = 0x0C; n[4] = 0x1E; n[11] = 6; n[16] = 2; n[18] = 63; n[19] = 60; n[20] = 1; k.take(n); t("A30 bateria", k.bat == 63 && k.charge == 1); n[17] = 0x11; n[18] = 9; k.take(n); t("A30 ignora respuestas ajenas", k.bat == 63); n[11] = 250; n[17] = 0; k.take(n); n.resize(10); k.take(n); t("A30 mensaje roto", true);
     n.assign(271, 0); n[0] = 0xF2; n[3] = 0x0C; n[4] = 0x1E; n[11] = 8; n[16] = 8; n[18] = 2; n[19] = 0; n[20] = 10; n[21] = 1; n[22] = 50; k.take(n); t("A30 escucharte", k.side == 50); checkBatteries(t);
     auto p = akkoPack({0xF7}, false); t("Akko suma corta", p.size() == 65 && p[1] == 0xF7 && p[8] == 0x08); p = akkoPack({7, 1, 4, 4, 7, 255, 0, 0}, true); t("Akko suma de luces", p[9] == 0xFF - ((7 + 1 + 4 + 4 + 7 + 255) & 255)); t("Akko orden de colores", akkoSwap(69) && akkoSwap(606) && akkoSwap(4397) && !akkoSwap(946) && !akkoSwap(1173));
+    { SYSTEMTIME h = {}; h.wYear = 2026; h.wMonth = 12; h.wDay = 30; h.wHour = 23; h.wMinute = 5; h.wSecond = 9; auto q = akkoClock(h); t("Akko hora byte a byte", q.size() == 65 && B(q.begin(), q.begin() + 16) == B({0, 0x28, 0, 0, 0, 0, 0, 0, 0xD7, 7, 0xEA, 12, 30, 23, 5, 9}) && std::all_of(q.begin() + 16, q.end(), [](BYTE b) { return !b; }));
+        // teclado de mentira: guarda lo que recibe y entrega primero la respuesta de antes
+        int id = 1923, stale = 1; bool dead = false; vector<B> got; B ans(65); AkkoCable k; k.put = [&](B& b) { if (dead) return false; got.push_back(b); stale = 1; return true; }; k.get = [&](B& b) { if (dead) return false; b.assign(65, 0); if (stale-- > 0) b[1] = 0x87; else b[1] = 0x8F, b[2] = id & 255, b[3] = id >> 8; return true; };
+        k.id = k.who(); t("Akko por cable dice su numero", k.id == 1923); got.clear(); k.clock(); t("Akko pone la hora una vez", got.size() == 2 && got[0][1] == 0x8F && got[1][1] == 0x28 && (got[1][9] << 8 | got[1][10]) >= 2024 && got[1][11] >= 1 && got[1][11] <= 12);
+        auto fails = [&] { got.clear(); bool e = false; try { k.clock(); } catch (Err&) { e = true; } for (auto& x : got) e &= x[1] != 0x28; return e; }; id = 2730; t("Akko: si ahora es otro teclado, no se le manda", fails()); k.id = 2730; t("Akko: otro modelo, no se le manda", fails()); id = k.id = 1923; dead = true; t("Akko desconectado: avisa", fails() && !k.who()); dead = false; k.get = [&](B& b) { b = akkoPack({0x8F}, false); b[4] = 0xFF; return true; }; t("Akko que rechaza la pregunta: sin numero", !k.who());
+        t("Akko: solo los 5098B", akkoHasClock(1923) && akkoHasClock(2254) && !akkoHasClock(1195) && !akkoHasClock(0)); }
     { vector<ItemP> r; auto i = make_shared<Item>(); i->group = G::Mouse; i->usb = L"0951:1727"; r.push_back(i); haste({}, r); t("al Haste no se le manda nada", i->ctls.empty()); }
     t("modelo Akko por su numero", boardModel(69) == L"Akko 3098B" && boardModel(606) == L"Akko ACR75 v2" && boardModel(6).empty()); t("placa base", !motherboard().empty());
     t("colores", rgb(345100) == 0xFF003F && rgb(0) == 0xFFFFFF && rgb(130100) == 0x00FF2A);

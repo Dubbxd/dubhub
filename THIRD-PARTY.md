@@ -23,7 +23,7 @@ The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng lic
 | [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) | HyperX microphone and ASUS AURA lighting protocols; NZXT Function 2 messages read from the USB capture in issue 5593 | GPL-2.0-or-later |
 | [CAPod](https://github.com/d4rken-org/capod) | Bluetooth model numbers of AirPods and Beats, and the meaning of the bytes AirPods broadcast, as facts; no code copied | GPL-3.0 |
 | [Solaar](https://github.com/pwr-Solaar/Solaar) | Logitech HID++ features and onboard profile format | GPL-2.0-or-later |
-| [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol and list of boards with swapped color flags | GPL-3.0 |
+| [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol, screen clock command and list of boards with swapped color flags | GPL-3.0 |
 | [astro-a30-port](https://github.com/Dougsty/astro-a30-port) | Astro A30 protocol, used as documentation only; no code copied | No license stated |
 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) | SteelSeries, HyperX and Corsair headset commands in `dispositivos/`, the Logitech Centurion protocol and its equalizer presets | GPL-3.0 |
 | [rivalcfg](https://github.com/flozz/rivalcfg) | SteelSeries mouse commands in `dispositivos/` | WTFPL |
