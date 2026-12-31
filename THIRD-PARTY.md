@@ -25,9 +25,12 @@ The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng lic
 | [PeriHub](https://github.com/hex-dump/perihub) | Documentation of how EVision keyboards report their lighting | MIT |
 | [CAPod](https://github.com/d4rken-org/capod) | Bluetooth model numbers of AirPods and Beats, and the meaning of the bytes AirPods broadcast, as facts; no code copied | GPL-3.0 |
 | [Solaar](https://github.com/pwr-Solaar/Solaar) | Logitech HID++ features and onboard profile format | GPL-2.0-or-later |
-| [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol, screen clock command and list of boards with swapped color flags | GPL-3.0 |
+| [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol, screen clock and picture commands, and list of boards with swapped color flags | GPL-3.0 |
 | [astro-a30-port](https://github.com/Dougsty/astro-a30-port) | Astro A30 protocol, used as documentation only; no code copied | No license stated |
 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) | SteelSeries, HyperX and Corsair headset commands in `dispositivos/`, the Logitech Centurion protocol and its equalizer presets | GPL-3.0 |
+| [cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) | HyperX Cloud III S commands in `dispositivos/` | Unlicense |
+| [Lenovo Legion Toolkit](https://github.com/BartoszCichecki/LenovoLegionToolkit) | Lenovo Legion keyboard brightness and logo light commands | GPL-3.0 |
+| [PriTools](https://github.com/chausner/PriTools) | Description of the Windows resource index format used by `instalador/indice.cs`; no code copied | Apache-2.0 |
 | [rivalcfg](https://github.com/flozz/rivalcfg) | SteelSeries mouse commands in `dispositivos/` | WTFPL |
 | [libratbag](https://github.com/libratbag/libratbag) | ASUS mouse protocol | MIT, © 2015-2017 Red Hat, Inc., © 2015 David Herrmann |
 | [QMK](https://github.com/qmk/qmk_firmware) | VIA lighting protocol | GPL-2.0-or-later |

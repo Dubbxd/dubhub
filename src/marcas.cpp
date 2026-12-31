@@ -4,6 +4,7 @@
 // Lista cerrada: nunca se envían las de firmware, borrado, número de serie ni restablecer de fábrica.
 #include "canal.h"
 #include <map>
+#include <mmsystem.h>
 using std::make_shared; using std::max; using std::min;
 typedef vector<BYTE> B; std::atomic<int> brandMem[9] = {{-1}, {-1}, {-1}, {-1}, {-1}, {-1}, {-1}, {345100}, {-1}};   // Astro: avisos, escucharte, ruido, mezcla, apagado, sonido. ASUS: efecto, color. Akko: color
 // Lo último que elegiste en aparatos que no saben decir cómo están. Se guarda por aparato y función
@@ -63,7 +64,7 @@ struct Rest {                                      // si un aparato inalámbrico
     ULONGLONG until = 0; wstring why; template <class F> auto run(F f) { if (GetTickCount64() < until) throw Err{why}; try { return f(); } catch (Err& e) { why = e.msg; until = GetTickCount64() + 2500; throw; } }
 };
 bool akkoHasClock(int id); static const wchar_t* AKKO_WHO = L"akko|modelo";   // el teclado tarda en decir quién es: se recuerda para ponerle su nombre y su foto
-static const wchar_t* AKKO_CABLE = L"Para poner en hora su pantalla, conéctalo a la PC con su cable USB. El botón aparece aquí mismo.";
+static const wchar_t* AKKO_CABLE = L"Para cambiar su pantalla, conéctalo a la PC con su cable USB. Los botones aparecen aquí mismo.";
 wstring akkoLast;                                  // lo último que dijo el receptor, para el informe
 struct Akko {
     Rest rest; shared_ptr<Hid> d; int id = 0; BYTE led[7] = {}; bool known = false;   // led: modo, velocidad, brillo, opciones, rojo, verde, azul
@@ -94,7 +95,7 @@ void akko(const vector<wstring>& ps, vector<ItemP>& r) {
 #endif
 
     if (akkoHasClock(recall(AKKO_WHO))) it->note = AKKO_CABLE;
-    it->info(L"Modelo", L"")->read = [k, w = std::weak_ptr<Item>(it)] { k->learn(); ui([w, n = akkoHasClock(k->id) ? AKKO_CABLE : L""] { if (auto i = w.lock()) i->note = n; }); wstring n = boardModel(k->id); return Val{k->id, n.empty() ? fmt(L"Sin nombre, número %d", k->id) : n + fmt(L" (%d)", k->id)}; };
+    it->info(L"Modelo", L"")->read = [k, w = std::weak_ptr<Item>(it)] { k->learn(); ui([w, n = akkoHasClock(k->id) ? AKKO_CABLE : L""] { if (auto i = w.lock()) if (!i->get(L"Hora de la pantalla")) i->note = n; }); wstring n = boardModel(k->id); return Val{k->id, n.empty() ? fmt(L"Sin nombre, número %d", k->id) : n + fmt(L" (%d)", k->id)}; };
     it->info(L"Batería", L"")->read = [k] { auto s = k->status(); return s[3] || s[1] > 100 || !s[1] ? Val{-1, L"Apagado o en reposo"} : Val{s[1], fmt(L"%d %%", s[1])}; };
     auto c = pick(it, L"Efecto de las luces", {{1, L"Fija"}, {2, L"Respirar"}, {3, L"Espectro"}, {4, L"Ola"}, {5, L"Ondas"}, {6, L"Estrellas"}, {7, L"Flujo"}, {8, L"Al pulsar"}, {17, L"Nieve"}, {18, L"Meteoros"}});
     c->read = [k] { k->learn(); return Val{k->led[0], L""}; }; c->write = [k](int v) { k->light([v](BYTE* n) { n[0] = v; n[3] &= 15; }); };
@@ -105,11 +106,16 @@ void akko(const vector<wstring>& ps, vector<ItemP>& r) {
     c->write = [k](int v) { int q = rgb(v); if (q == 0xFFFFFF) q = 0xFAFAFA; k->light([q, k](BYTE* n) { n[3] = (n[3] & 0xF0) | (akkoSwap(k->id) ? 8 : 7); n[4] = q >> 16; n[5] = q >> 8; n[6] = q; }); brandMem[8] = v; brandNote(); };
 }
 
-// ---------- Akko 5098B con cable: la hora de su pantalla ----------
-// Más de cien teclados comparten el 3151:4015, así que primero se le pregunta quién es: solo a los números de la lista se les manda la hora.
-// La orden 0x28 lleva la hora local después de la suma. El teclado no dice qué hora tiene, y sus imágenes no se tocan.
+// ---------- Akko 5098B con cable: la hora y las imágenes de su pantalla ----------
+// Más de cien teclados comparten el 3151:4015, así que primero se le pregunta quién es: solo a los números de la lista se les manda algo.
+// La orden 0x28 lleva la hora local después de la suma. El teclado no dice qué hora tiene. Las imágenes van como las manda el controlador web de Akko para este mismo modelo:
+// 0xA5 anuncia tamaño y espacio hasta que contesta 1, y 0x25 lleva 56 bytes por mensaje, columna a columna, con el color en RGB565. Nunca se borra la memoria (0xAC).
 B akkoClock(const SYSTEMTIME& t) { B p = akkoPack({0x28}, false); const BYTE v[] = {(BYTE)(t.wYear >> 8), (BYTE)t.wYear, (BYTE)t.wMonth, (BYTE)t.wDay, (BYTE)t.wHour, (BYTE)t.wMinute, (BYTE)t.wSecond}; std::copy(v, v + 7, p.begin() + 9); return p; }
 bool akkoHasClock(int id) { return id == 1923 || id == 2254; }
+const int AKKO_W = 172, AKKO_H = 320;
+B akkoPixels(const vector<DWORD>& px) { B r; r.reserve(AKKO_W * AKKO_H * 2); for (int x = 0; x < AKKO_W; x++) for (int y = 0; y < AKKO_H; y++) { DWORD c = px[y * AKKO_W + x]; int v = (c >> 19 & 31) << 11 | (c >> 10 & 63) << 5 | (c >> 3 & 31); r.push_back(v >> 8); r.push_back(v); } return r; }
+B akkoAnnounce(int slot, unsigned n) { B p = akkoPack({0xA5, (BYTE)slot, 1, 0, (BYTE)n, (BYTE)(n >> 8)}, false); const BYTE v[] = {0, 0, AKKO_W, (BYTE)AKKO_H, 0, 0, 0, AKKO_H >> 8, (BYTE)(n >> 16), (BYTE)(n >> 24)}; std::copy(v, v + 10, p.begin() + 9); return p; }
+B akkoPage(int slot, int i, const B& d) { size_t a = i * 56, n = min<size_t>(56, d.size() - a); B p = akkoPack({0x25, (BYTE)slot, 1, 0, (BYTE)i, (BYTE)(i >> 8), (BYTE)n}, false); std::copy(d.begin() + a, d.begin() + a + n, p.begin() + 9); return p; }
 struct AkkoCable {
     std::function<bool(B&)> put, get; int id = 0; ULONGLONG last = 0;
     int who() {                                    // al principio puede entregar la respuesta de antes: se espera a que repita la pregunta
@@ -119,19 +125,30 @@ struct AkkoCable {
         if (ULONGLONG n = GetTickCount64() - last; last && n < 1000) Sleep(1000 - n); if (who() != id || !akkoHasClock(id)) throw Err{L"El teclado no responde. Comprueba que está conectado con el cable"};
         SYSTEMTIME t; GetLocalTime(&t); B p = akkoClock(t); bool ok = put(p); last = GetTickCount64(); if (!ok) throw Err{L"El teclado no aceptó la hora"};
     }
+    void picture(const B& d, int slot, const std::function<void(int)>& step) {
+        if (slot < 0 || slot > 4 || d.size() != AKKO_W * AKKO_H * 2 || who() != id || !akkoHasClock(id)) throw Err{L"El teclado no responde. Comprueba que está conectado con el cable"};
+        bool ready = false; for (int k = 0; k < 10 && !ready; k++) { B p = akkoAnnounce(slot, d.size()); if (!put(p)) break; Sleep(20); B r(65); if (!get(r)) break; ready = r[1] == 0xA5 && r[2] == 1; if (!ready) Sleep(100); } if (!ready) throw Err{L"El teclado no aceptó la imagen. No se cambió nada"};
+        Sleep(100); int n = (d.size() + 55) / 56, was = -1; for (int i = 0; i < n; i++) { B p = akkoPage(slot, i, d); if (!put(p)) throw Err{L"El envío se cortó a la mitad. Conecta el teclado y vuelve a enviar la imagen"}; Sleep(5); if (int q = (i + 1) * 100 / n; q != was) step(was = q); } Sleep(500);
+    }
 };
+static std::mutex akkoMx; static std::weak_ptr<AkkoCable> akkoNow; static std::atomic<bool> akkoBusy{false};   // mientras viaja una imagen nadie más le habla al teclado
+void akkoShow(const vector<DWORD>& px, int slot, std::function<void(int)> step) {
+    shared_ptr<AkkoCable> k; { std::lock_guard<std::mutex> l(akkoMx); k = akkoNow.lock(); if (!k || px.size() != AKKO_W * AKKO_H) throw Err{L"Conecta el teclado con su cable USB"}; if (akkoBusy) throw Err{L"Ya se está enviando una imagen"}; akkoBusy = true; }
+    struct Free { ~Free() { timeEndPeriod(1); akkoBusy = false; } } f; timeBeginPeriod(1); k->picture(akkoPixels(px), slot, step);
+}
 void akkoCable(const vector<wstring>& ps, vector<ItemP>& r) {
 #ifdef PRUEBA
     if (_wgetenv(L"RELOJ")) { auto it = make_shared<Item>(); it->group = G::Keyboard; it->name = L"Akko 5098B"; it->id = it->usb = L"3151:4015"; it->info(L"Conexión", L"Cable USB"); r.push_back(it); }
 #endif
-    for (auto& it : r) if (it->group == G::Keyboard && it->usb == L"3151:4015") {
-        auto k = make_shared<AkkoCable>();
+    int before = recall(AKKO_WHO); for (auto it : vector<ItemP>(r)) if (it->group == G::Keyboard && it->usb == L"3151:4015") {
+        shared_ptr<AkkoCable> k; bool same = false; { std::lock_guard<std::mutex> l(akkoMx); if (akkoBusy && (k = akkoNow.lock())) same = true; else k = make_shared<AkkoCable>(); }
 #ifdef PRUEBA
-        if (_wgetenv(L"RELOJ")) k->put = [](B&) { return true; }, k->get = [](B& b) { b[1] = 0x8F; b[2] = 1923 & 255; b[3] = 1923 >> 8; return true; }; else
+        if (same) ; else if (_wgetenv(L"RELOJ")) k->put = [](B&) { return true; }, k->get = [](B& b) { b[1] = 0x8F; b[2] = 1923 & 255; b[3] = 1923 >> 8; return true; }; else
 #endif
-        { auto d = open(ps, it->usb.c_str(), 0xFFFF, 2); if (!d) d = open(ps, it->usb.c_str(), 0xFFFF, 1); if (!d || d->c.FeatureReportByteLength != 65) continue; k->put = [d](B& b) { return !!HidD_SetFeature(d->h, b.data(), b.size()); }; k->get = [d](B& b) { return !!HidD_GetFeature(d->h, b.data(), b.size()); }; }
-        k->id = k->who(); wstring n = boardModel(k->id); if (!k->id) continue; if (recall(AKKO_WHO) != k->id) recall(AKKO_WHO, k->id, true); it->info(L"Modelo", n.empty() ? fmt(L"Sin nombre, número %d", k->id) : n + fmt(L" (%d)", k->id)); if (!akkoHasClock(k->id)) continue;
-        it->note = L"Orden documentada para su familia de teclados, que Dubhub aún no ha probado con un 5098B real."; auto c = it->add(L"Hora de la pantalla", Kind::Choice); c->read = [] { return Val{0, L""}; }; c->write = [k](int) { k->clock(); };
+        if (!same) { auto d = open(ps, it->usb.c_str(), 0xFFFF, 2); if (!d) d = open(ps, it->usb.c_str(), 0xFFFF, 1); if (!d || d->c.FeatureReportByteLength != 65) continue; k->put = [d](B& b) { return !!HidD_SetFeature(d->h, b.data(), b.size()); }; k->get = [d](B& b) { return !!HidD_GetFeature(d->h, b.data(), b.size()); }; }
+        if (!same) k->id = k->who(); wstring n = boardModel(k->id); if (!k->id) continue; if (recall(AKKO_WHO) != k->id) recall(AKKO_WHO, k->id, true); it->info(L"Modelo", n.empty() ? fmt(L"Sin nombre, número %d", k->id) : n + fmt(L" (%d)", k->id)); if (!akkoHasClock(k->id)) continue; { std::lock_guard<std::mutex> l(akkoMx); akkoNow = k; }
+        auto to = it; if (before == k->id) for (auto& i : r) if (i->group == G::Keyboard && i->usb == L"3151:4011") to = i; if (to != it) r.erase(std::find(r.begin(), r.end(), it));   // con el receptor y el cable a la vez es un solo teclado
+        to->note = L"Las órdenes de su pantalla son las del controlador oficial de Akko, pero Dubhub aún no las ha probado con un 5098B real."; auto c = to->add(L"Hora de la pantalla", Kind::Choice); c->read = [] { return Val{0, L""}; }; c->write = [k](int) { if (akkoBusy) throw Err{L"Espera a que termine de enviarse la imagen"}; k->clock(); };
     }
 }
 
@@ -222,6 +239,7 @@ void haste(const vector<wstring>&, vector<ItemP>& r) {
 }
 
 // ---------- Teclados VIA (QMK): Keychron, Akko con cable, Epomaker y muchos más ----------
+static wstring viaMiss;                            // para el informe: por qué un teclado VIA se quedó sin luces
 struct Via {                                       // el teclado dice qué versión habla y qué canal de luz tiene
     Rest rest; shared_ptr<Hid> d; BYTE ch = 0;
     B ask(const B& a) { return rest.run([&] { B p(33); std::copy(a.begin(), a.end(), p.begin() + 1); HidD_FlushQueue(d->h); if (!d->io(true, p, 300)) throw Err{L"El teclado no responde"}; for (ULONGLONG end = GetTickCount64() + 300, n; (n = GetTickCount64()) < end;) { B r(33); if (!d->io(false, r, end - n)) break; if (r[1] == a[0] || r[1] == 0xFF) return B(r.begin() + 1, r.end()); } throw Err{L"El teclado no responde"}; }); }
@@ -235,7 +253,8 @@ void via(const vector<wstring>& ps, vector<ItemP>& r) {
         if (_wgetenv(L"OTROS")) break;
 #endif
         auto d = open(ps, it->usb.c_str(), 0xFF60, 0x61); if (!d || d->c.OutputReportByteLength != 33 || d->c.InputReportByteLength != 33) continue; auto k = make_shared<Via>(); k->d = d;
-        try { B v = k->ask({1}); if (v[0] != 1 || (v[1] << 8 | v[2]) < 11 || (v[1] << 8 | v[2]) > 64) continue; for (BYTE c : {3, 2, 5, 1}) if (!k->ch) { k->ch = c; try { k->get(1); } catch (Err&) { k->ch = 0; k->rest.until = 0; } } } catch (Err&) { continue; } if (!k->ch) continue;
+        int ver = 0; auto log = [&](const wchar_t* w) { wstring l = it->usb + L": versión " + std::to_wstring(ver) + L", " + w + L"\n"; if (!has(viaMiss, l.c_str())) viaMiss += l; };
+        try { B v = k->ask({1}); ver = v[0] == 1 ? v[1] << 8 | v[2] : -1; if (ver < 11 || ver > 64) { log(L"no la conocemos"); continue; } for (BYTE c : {3, 2, 5, 1}) if (!k->ch) { k->ch = c; try { k->get(1); } catch (Err&) { k->ch = 0; k->rest.until = 0; } } } catch (Err& e) { log(e.msg.c_str()); continue; } if (!k->ch) { log(L"sin canal de luces"); continue; }
         auto c = it->add(L"Brillo de las luces", Kind::Range); c->unit = L" %"; c->read = [k] { return Val{(k->get(1)[3] * 100 + 127) / 255, L""}; }; c->write = [k](int v) { k->put(1, (v * 255 + 50) / 100); }; it->save = [k] { k->keep(); }; if (k->ch != 2 && k->ch != 3) continue;
         c = pick(it, L"Efecto de las luces", {{0, L"Apagadas"}, {1, L"Fija"}}); c->read = [k] { int v = k->get(2)[3]; return Val{v > 1 ? -1 : v, L""}; }; c->write = [k](int v) { k->put(2, v); };
         c = it->add(L"Color de las luces", Kind::Choice); c->val = -1; c->read = [k] { B v = k->get(4); return Val{(v[3] * 360 / 256) * 1000 + v[4] * 100 / 255, L""}; }; c->write = [k](int v) { k->put(4, (v / 1000 * 256 + 180) / 360, v % 1000 * 255 / 100); };
@@ -327,6 +346,34 @@ void lamps(const vector<wstring>& ps, vector<ItemP>& r) {
     }
 }
 
+// ---------- Luces de las laptops Lenovo Legion (Spectrum) ----------
+// Mensajes de 960 bytes documentados por Lenovo Legion Toolkit (GPL-3.0): 7, orden, C0, 03 y los datos. Solo brillo y logo; los perfiles de color guardados no se tocan.
+B legionPack(BYTE op, int v) { B p(960); p[0] = 7; p[1] = op; p[2] = 0xC0; p[3] = 3; if (v >= 0) p[4] = v; return p; }
+struct Legion {
+    Rest rest; std::function<bool(B&)> put, get;
+    int ask(BYTE op) { return rest.run([&]() -> int { B p = legionPack(op, -1); if (!put(p)) throw Err{L"El teclado no responde"}; B r(960); r[0] = 7; if (!get(r) || r[1] != op) throw Err{L"El teclado no contestó"}; return r[4]; }); }
+    void set(BYTE op, BYTE back, int v) { rest.until = 0; B p = legionPack(op, v); if (!put(p)) throw Err{L"El teclado no aceptó el cambio"}; Sleep(30); if (ask(back) != v) throw Err{L"El teclado no aceptó el cambio. Si usas Lenovo Vantage o Legion Toolkit, ciérralo"}; }
+};
+bool legionLights(const ItemP& it, shared_ptr<Legion> k) {
+    try { if (k->ask(0xD1)) return false; } catch (Err&) { return false; } int v = -1, l = -1; try { v = k->ask(0xCD); } catch (Err&) { k->rest.until = 0; } try { l = k->ask(0xA5); } catch (Err&) { k->rest.until = 0; }
+    if (v >= 0 && v <= 9) { auto c = it->add(L"Brillo de las luces", Kind::Range); c->max = 9; c->val = v; c->read = [k] { return Val{k->ask(0xCD), L""}; }; c->write = [k](int x) { k->set(0xCE, 0xCD, x); }; }
+    if (l == 0 || l == 1) { auto c = it->add(L"Luces del logo", Kind::Toggle); c->val = l; c->read = [k] { return Val{k->ask(0xA5) == 1, L""}; }; c->write = [k](int x) { k->set(0xA6, 0xA5, x); }; }
+    return (v >= 0 && v <= 9) || l == 0 || l == 1;
+}
+void spectrum(const vector<wstring>& ps, vector<ItemP>& r) {
+#ifdef PRUEBA
+    if (_wgetenv(L"LEGION")) { auto it = make_shared<Item>(); it->group = G::Keyboard; it->name = L"ITE Device(8258)"; it->id = it->usb = L"048d:c980"; r.push_back(it); }
+#endif
+    if (!isLaptop()) return; for (auto& it : r) if (it->group == G::Keyboard && it->usb.find(L"048d:c9") == 0) {
+        auto k = make_shared<Legion>();
+#ifdef PRUEBA
+        if (_wgetenv(L"LEGION")) { static BYTE mem[256]; static BYTE op; k->put = [](B& b) { op = b[1]; if (op == 0xCE) mem[0xCD] = b[4]; if (op == 0xA6) mem[0xA5] = b[4]; return true; }; k->get = [](B& b) { b[1] = op; b[4] = mem[op]; return true; }; } else
+#endif
+        { shared_ptr<Hid> d; for (auto& p : ps) if (!d && usbId(p) == it->usb) for (USHORT u : {7, 0xCC, 0x10}) if (!d) { auto h = open({p}, it->usb.c_str(), 0xFF89, u); if (h && h->c.FeatureReportByteLength == 960) d = h; } if (!d) continue; k->put = [d](B& b) { return !!HidD_SetFeature(d->h, b.data(), b.size()); }; k->get = [d](B& b) { return !!HidD_GetFeature(d->h, b.data(), b.size()); }; }
+        if (legionLights(it, k)) { it->name = L"Teclado de la laptop"; it->built = true; it->note = L"Órdenes documentadas para las Lenovo Legion con luz por tecla, que Dubhub aún no ha probado con una real. Si Lenovo Vantage está abierto, puede volver a cambiarlas."; return; }
+    }
+}
+
 // ---------- Luces de las placas base ASUS (AURA) ----------
 vector<int> auraGuess(int fixed, int heads, const std::string& ver) {   // controladores que no describen sus canales: el fijo primero
     bool zero = ver.compare(0, 10, "AULA3-AR32") == 0; heads = min(heads, 8); vector<int> l; if (fixed) l.push_back(zero ? heads : 0); for (int i = 0; i < heads; i++) l.push_back(i + (fixed && !zero)); return l;
@@ -367,11 +414,13 @@ wstring motherboard() { wstring m = bios(L"BaseBoardManufacturer"), p = bios(L"B
 wstring modelsText(const vector<ItemP>& items) {
     wstring s, b = motherboard(); for (auto& i : items) if (i->group == G::Pc) { s += L"Laptop: " + i->name + L"\n"; for (auto n : {L"Batería", L"Salud de la batería", L"Cargas completas"}) if (auto c = i->get(n)) s += wstring(n) + L": " + (c->err.empty() ? c->text : c->err) + L"\n"; } if (!b.empty()) s += L"Placa base: " + b + L"\n";
     for (auto& i : items) if (i->group == G::Gpu) { wstring c, m = gpuMaker(i->id, &c); s += L"Tarjeta gráfica: " + (m.empty() ? L"" : m + L" ") + i->name + (c.empty() ? L"" : L"  " + c) + L"\n"; } else if (i->group != G::Warn) if (auto c = i->get(L"Modelo")) { wstring t = c->text; try { if (c->read) t = c->read().text; } catch (Err& e) { t = L"sin leer, " + e.msg; } s += i->name + L": " + t + L"\n"; if (i->usb == L"3151:4011" && !akkoLast.empty()) s += L"Estado del receptor Akko: " + akkoLast + L"\n"; }
+    if (!viaMiss.empty()) s += L"Teclados VIA sin luces:\n" + viaMiss;
     if (auto t = logitechStory(); !t.empty()) s += L"Luces Logitech sin usar:\n" + t;
-    DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = q.substr(8); s += L"Código de pantalla: " + q.substr(0, q.find(L'\\')) + L"\n"; } } return s;
+    DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = L"Código de pantalla: " + q.substr(8, q.find(L'\\', 8) - 8) + L"\n"; if (!has(s, q.c_str())) s += q; } } return s;
 }
 shared_ptr<Hid> openHid(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode) { return open(ps, id, page, usage, mode); }
-void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, akkoCable, razer, asusRat, haste, nzxt, evision, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
+void akkoPicture(const vector<DWORD>& px, int slot, std::function<void(int)> step) { akkoShow(px, slot, step); }
+void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, akkoCable, razer, asusRat, haste, nzxt, evision, via, spectrum, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
 #ifdef PRUEBA
 void checkWire(std::function<void(const char*, bool)> t); void checkHeadsets(std::function<void(const char*, bool)> t);
 int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte, sin tocar ningún aparato
@@ -387,6 +436,16 @@ int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte,
         auto fails = [&] { got.clear(); bool e = false; try { k.clock(); } catch (Err&) { e = true; } for (auto& x : got) e &= x[1] != 0x28; return e; }; id = 2730; t("Akko: si ahora es otro teclado, no se le manda", fails()); k.id = 2730; t("Akko: otro modelo, no se le manda", fails()); id = k.id = 1923; dead = true; t("Akko desconectado: avisa", fails() && !k.who()); dead = false; k.get = [&](B& b) { b = akkoPack({0x8F}, false); b[4] = 0xFF; return true; }; t("Akko que rechaza la pregunta: sin numero", !k.who());
         t("Akko: solo los 5098B", akkoHasClock(1923) && akkoHasClock(2254) && !akkoHasClock(1195) && !akkoHasClock(0)); }
     { vector<ItemP> r; auto i = make_shared<Item>(); i->group = G::Mouse; i->usb = L"0951:1727"; r.push_back(i); haste({}, r); t("al Haste no se le manda nada", i->ctls.empty()); }
+    { vector<DWORD> px(172 * 320); for (size_t i = 0; i < px.size(); i++) px[i] = 0xFF000000 | (DWORD)(i * 2654435761u >> 8); B d = akkoPixels(px); t("imagen Akko: columna a columna, byte alto primero", d.size() == 110080 && (DWORD)(d[2] << 8 | d[3]) == ((px[172] >> 19 & 31) << 11 | (px[172] >> 10 & 63) << 5 | (px[172] >> 3 & 31)));
+      B a = akkoAnnounce(2, d.size()), w = {0, 0xA5, 2, 1, 0, 0, 0xAE, 0, 0xFF - ((0xA5 + 2 + 1 + 0xAE) & 255), 0, 0, 172, 64, 0, 0, 0, 1, 1, 0}; t("imagen Akko: anuncio", a.size() == 65 && std::equal(w.begin(), w.end(), a.begin()));
+      AkkoCable k; k.id = 1923; int asks = 0, pages = 0, fail = -1, last = -1; bool order = true, no = false; B got, was; k.put = [&](B& b) { was = b; if (b[1] == 0x25) { if (pages == fail) return false; order &= (b[5] | b[6] << 8) == pages && b[2] == 4; pages++; got.insert(got.end(), b.begin() + 9, b.begin() + 9 + b[7]); } if (b[1] == 0xA5) asks++; return true; }; k.get = [&](B& b) { b[1] = was[1]; if (was[1] == 0x8F) b[2] = 1923 & 255, b[3] = 1923 >> 8; if (was[1] == 0xA5) b[2] = !no && asks > 2; return true; };
+      k.picture(d, 4, [&](int p) { last = p; }); t("imagen Akko: llega entera y en orden", got == d && order && pages == 1966 && asks == 3 && last == 100); auto falls = [&](int slot) { try { k.picture(d, slot, [](int) {}); } catch (Err&) { return true; } return false; };
+      pages = 0; fail = 7; t("imagen Akko: si se corta lo dice", falls(4) && pages == 7); pages = 0; fail = -1; t("imagen Akko: solo cinco espacios", falls(5) && falls(-1) && !pages); no = true; t("imagen Akko: sin permiso no manda nada", falls(0) && !pages); no = false; k.id = 1055; t("imagen Akko: otro teclado no recibe nada", falls(0) && !pages);
+      bool lone = false; try { akkoPicture(px, 0, [](int) {}); } catch (Err&) { lone = true; } t("imagen Akko: sin cable lo dice", lone || _wgetenv(L"RELOJ")); }
+    { auto k = make_shared<Legion>(); BYTE mem[256] = {}; mem[0xCD] = 5; mem[0xA5] = 1; BYTE op = 0; int sets = 0; bool deaf = false; B sent; k->put = [&](B& b) { op = b[1]; if (op == 0xCE || op == 0xA6) { sets++; sent = b; if (!deaf) mem[op == 0xCE ? 0xCD : 0xA5] = b[4]; } return true; }; k->get = [&](B& b) { b[1] = op; b[4] = mem[op]; return true; };
+      Item i; auto it = make_shared<Item>(); t("Legion: aparecen brillo y logo", legionLights(it, k) && it->ctls.size() == 2 && !sets && it->ctls[0]->val == 5 && it->ctls[1]->val == 1); it->ctls[0]->write(9); B w = {7, 0xCE, 0xC0, 3, 9, 0}; t("Legion: brillo", sent.size() == 960 && std::equal(w.begin(), w.end(), sent.begin()) && it->ctls[0]->read().v == 9); it->ctls[1]->write(0); t("Legion: logo", sent[1] == 0xA6 && !sent[4] && !it->ctls[1]->read().v);
+      deaf = true; bool said = false; try { it->ctls[0]->write(3); } catch (Err&) { said = true; } t("Legion: si no lo acepta lo dice", said); mem[0xD1] = 1; auto j = make_shared<Item>(); t("Legion: si no es compatible no aparece", !legionLights(j, k) && j->ctls.empty()); }
+    { wstring m = modelsText({}); const wchar_t* q = L"Código de pantalla: "; bool one = true; for (size_t i = m.find(q); i != wstring::npos; i = m.find(q, i + 1)) one &= m.find(m.substr(i, m.find(L'\n', i) + 1 - i), i + 1) == wstring::npos; t("codigos de pantalla sin repetir", one); }
     t("modelo Akko por su numero", boardModel(69) == L"Akko 3098B" && boardModel(606) == L"Akko ACR75 v2" && boardModel(6).empty()); t("placa base", !motherboard().empty());
     t("colores", rgb(345100) == 0xFF003F && rgb(0) == 0xFFFFFF && rgb(130100) == 0x00FF2A);
     auto l = auraPackets({0, 1, 2, 3}, 1, 1, 0x102030); t("AURA orden", l.size() == 10 && l[0][1] == 0x52 && l[1][1] == 0x35 && l[1][2] == 0 && l[1][5] == 1 && l[2][3] == 1 && l[2][5] == 0x10 && l[9][1] == 0x3F && l[9][2] == 0x55); t("AURA tercera tira", l[7][2] == 3 && l[8][3] == 8 && l[8][14] == 0x10 && l[8][16] == 0x30 && !l[8][13]); t("AURA sin canales", auraGuess(1, 3, "AULA3-6K75-0207") == vector<int>({0, 1, 2, 3}) && auraGuess(1, 2, "AULA3-AR32-0207") == vector<int>({2, 0, 1}) && auraGuess(0, 2, "") == vector<int>({0, 1}));

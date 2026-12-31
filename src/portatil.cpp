@@ -72,6 +72,7 @@ void laptop(vector<ItemP>& r) {
     it->info(L"Energía", L"")->read = [] { auto p = power(); return Val{p.ACLineStatus, powerText(p.ACLineStatus, p.BatteryFlag, p.BatteryLifePercent, p.BatteryLifeTime)}; };
     Cell c = cell(); if (!fake().empty()) c = {53000, 48200, 212, true}; if (c.ok) { it->info(L"Salud de la batería", fmt(L"%d %%", min(100, (int)lround(100. * c.full / c.design)))); if (c.cycles) it->info(L"Cargas completas", fmt(L"%lu", c.cycles)); }
     wstring g; for (auto& i : r) if (i->group == G::Gpu) { i->built = true; g += (g.empty() ? L"" : L" y ") + i->name; } if (!g.empty()) it->info(L"Gráfica", g); r.push_back(it);
+    for (auto& i : r) if (i->group == G::Keyboard && i->built) return;   // ya apareció con sus luces
     auto k = make_shared<Item>(); k->group = G::Keyboard; k->built = true; k->name = L"Teclado de la laptop"; typing(k); r.push_back(k);   // suele ir por dentro (PS/2 o I2C) y no aparece entre los de USB
 }
 

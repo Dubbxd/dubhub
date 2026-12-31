@@ -117,6 +117,7 @@ t|HyperX Alloy Origins|alloyo||alloy origins|
 t|HyperX Alloy FPS||0951:16d2|alloy|
 t|Keychron Q1|kq1||keychron q1|t_75
 t|Keychron K2|kk2||keychron k2|t_75
+t|Keychron K7 Pro|kk7pro|3434:0270,3434:0271,3434:0273,3434:0274|keychron k7 pro|t_60
 t|Keychron|||keychron|t_75
 t|Ducky One 3|||ducky one 3;ducky one3|t_blanco
 t|Ducky One 2 Mini|||ducky|t_60
@@ -159,7 +160,8 @@ a|Razer Kraken V4|krv4||kraken v4|a_lado
 a|Razer Kraken V3|krv3x||kraken v3|a_lado
 a|Razer Kraken||1532:0504,1532:0510,1532:0520,1532:0527|kraken|a_lado
 a|HyperX Cloud II|cloud2|03f0:0696,03f0:018b,0951:1718|cloud ii!cloud iii;hyperx virtual surround|
-a|HyperX Cloud III|cloud3|03f0:089d,03f0:03cc,03f0:02cc|cloud iii|
+a|HyperX Cloud III S|cloud3s|03f0:06be,03f0:02cc|cloud iii s|
+a|HyperX Cloud III|cloud3|03f0:089d,03f0:03cc|cloud iii|
 a|HyperX Cloud Alpha|calpha|03f0:098d,03f0:08be,0951:16ed|cloud alpha|
 a|HyperX Cloud Flight|cflight|0951:16c4,0951:1723|cloud flight|
 a|HyperX Cloud Stinger|cstinger||cloud stinger|

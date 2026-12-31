@@ -5,6 +5,7 @@ param([string]$Nombre = 'DubhubPrueba', [string]$Editor = 'CN=DubhubPrueba, OID.
 $ErrorActionPreference = 'Stop'; $raiz = Split-Path $PSScriptRoot
 if (-not $Exe) { $Exe = "$raiz\Dubhub.exe" }; if (-not $Salida) { $Salida = "$raiz\Dubhub-Tienda.msix" }
 Add-Type -AssemblyName System.Drawing
+Add-Type -Path "$PSScriptRoot\indice.cs"
 Add-Type -TypeDefinition @'
 using System; using System.Runtime.InteropServices; using System.Runtime.InteropServices.ComTypes;
 [ComImport, Guid("9099e33b-246f-41e4-881a-008eb613f858"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -31,11 +32,15 @@ try {
     $x = [IO.File]::ReadAllText("$PSScriptRoot\tienda.xml"); foreach ($c in @(('NOMBRE', $Nombre), ('EDITOR', $Editor), ('AUTOR', $Autor), ('VERSION', $version))) { $x = $x.Replace('{' + $c[0] + '}', [Security.SecurityElement]::Escape($c[1])) }
     [IO.File]::WriteAllText("$t\AppxManifest.xml", $x, (New-Object Text.UTF8Encoding $false))
     $img = [Drawing.Image]::FromFile("$raiz\logo\dubhub-icono.png")
-    foreach ($l in @(('Chico', 44, 44), ('Tienda', 50, 50), ('Mediano', 150, 96))) { $b = New-Object Drawing.Bitmap $l[1], $l[1]; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $o = ($l[1] - $l[2]) / 2; $g.DrawImage($img, [int]$o, [int]$o, [int]$l[2], [int]$l[2]); $g.Dispose(); $b.Save("$t\logos\$($l[0]).png", 'Png'); $b.Dispose() }
+    # Las versiones «unplated» son las de la barra de tareas y Alt+Tab: sin ellas Windows pone detrás un cuadro del color de acento
+    $logos = foreach ($e in 1, 2) { $m = if ($e -eq 2) { '.scale-200' }; , @("Chico$m", (44 * $e), (44 * $e)); , @("Tienda$m", (50 * $e), (50 * $e)); , @("Mediano$m", (150 * $e), (96 * $e)) }
+    $logos += foreach ($p in 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256) { foreach ($f in 'unplated', 'lightunplated') { , @("Chico.targetsize-${p}_altform-$f", $p, $p) } }
+    foreach ($l in $logos) { $b = New-Object Drawing.Bitmap $l[1], $l[1]; $g = [Drawing.Graphics]::FromImage($b); $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $o = ($l[1] - $l[2]) / 2; $g.DrawImage($img, [int]$o, [int]$o, [int]$l[2], [int]$l[2]); $g.Dispose(); $b.Save("$t\logos\$($l[0]).png", 'Png'); $b.Dispose() }
+    [IO.File]::WriteAllBytes("$t\resources.pri", [Indice]::Crear($Nombre, [string[]]($logos | ForEach-Object { "logos\$($_[0]).png" })))
     # Sin el filtro de voz: necesita permiso de administrador y la Store no lo admite
     $a = [ordered]@{ 'Dubhub.exe' = $Exe; 'licencias\LICENSE.txt' = "$raiz\LICENSE"; 'licencias\THIRD-PARTY.txt' = "$raiz\THIRD-PARTY.md"; 'licencias\RNNoise.txt' = "$raiz\src\rnnoise\COPYING"; 'licencias\Figtree.txt' = "$raiz\src\res\OFL.txt" }
-    foreach ($l in 'Chico', 'Tienda', 'Mediano') { $a["logos\$l.png"] = "$t\logos\$l.png" }; Get-ChildItem "$raiz\dispositivos\*.txt" | ForEach-Object { $a["dispositivos\$($_.Name)"] = $_.FullName }
-    $tipo = @{ '.exe' = 'application/x-msdownload'; '.png' = 'image/png'; '.txt' = 'text/plain' }; $n = [string[]]$a.Keys
+    $a['resources.pri'] = "$t\resources.pri"; foreach ($l in $logos) { $a["logos\$($l[0]).png"] = "$t\logos\$($l[0]).png" }; Get-ChildItem "$raiz\dispositivos\*.txt" | ForEach-Object { $a["dispositivos\$($_.Name)"] = $_.FullName }
+    $tipo = @{ '.exe' = 'application/x-msdownload'; '.png' = 'image/png'; '.txt' = 'text/plain'; '.pri' = 'application/octet-stream' }; $n = [string[]]$a.Keys
     $img.Dispose()
     [Paquete]::Crear($Salida, "$t\AppxManifest.xml", $n, [string[]]($n | ForEach-Object { $tipo[[IO.Path]::GetExtension($_)] }), [string[]]$a.Values)
     [Paquete]::Revisar($Salida); "Listo: $Salida, versión $version, $($n.Count) archivos"

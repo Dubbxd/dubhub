@@ -70,6 +70,8 @@ Anything that uses standard Windows audio, camera or monitor (DDC/CI) controls w
 | Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate |
 | NZXT Function 2 keyboard | Light color and brightness |
 | Redragon and other keyboards with an EVision chip ("RGB Keyboard", 320F) | Light effects, color, brightness and speed |
+| Akko 5098B with its cable | Screen clock, and your own picture on the screen |
+| Lenovo Legion laptops with per-key lighting (048d:c9xx) | Light brightness and logo lights |
 | VIA keyboards, and Akko with a 2.4 GHz receiver (3151:4011) | Lighting; battery on Akko |
 | Lights that support Windows Dynamic Lighting (HID LampArray) | Color |
 

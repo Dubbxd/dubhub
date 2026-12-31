@@ -70,6 +70,8 @@ Lo que usa los controles normales de Windows para audio, cámara o monitor (DDC/
 | Astro A30 | Batería, ecualizador, mezcla juego/chat, escucharte y filtro de ruido |
 | Redragon y otros teclados con chip EVision («RGB Keyboard», 320F) | Efectos, color, brillo y velocidad de las luces |
 | Teclado NZXT Function 2 | Color y brillo de las luces |
+| Akko 5098B con su cable | Hora de la pantalla y una imagen propia en ella |
+| Laptops Lenovo Legion con luz por tecla (048d:c9xx) | Brillo de las luces y luces del logo |
 | Teclados VIA, y Akko con receptor de 2,4 GHz (3151:4011) | Luces; batería en los Akko |
 | Luces compatibles con Iluminación dinámica de Windows (HID LampArray) | Color |
 
