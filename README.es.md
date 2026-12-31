@@ -68,6 +68,7 @@ Lo que usa los controles normales de Windows para audio, cámara o monitor (DDC/
 | Logitech G Pro X 2, G Pro X 3, G522, G325 y Astro A20 X | Batería; escucharte, apagado, ecualizador y luces según el modelo |
 | Astro A50 (Gen 4 y Gen 5), Audeze Maxwell, Sony INZONE y PULSE 3D | Batería |
 | Astro A30 | Batería, ecualizador, mezcla juego/chat, escucharte y filtro de ruido |
+| Redragon y otros teclados con chip EVision («RGB Keyboard», 320F) | Efectos, color, brillo y velocidad de las luces |
 | Teclado NZXT Function 2 | Color y brillo de las luces |
 | Teclados VIA, y Akko con receptor de 2,4 GHz (3151:4011) | Luces; batería en los Akko |
 | Luces compatibles con Iluminación dinámica de Windows (HID LampArray) | Color |

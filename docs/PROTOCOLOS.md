@@ -55,6 +55,7 @@ Microsoft nombra a Acer, ASUS ROG, HP (OMEN, Victus y HyperX), Logitech, Razer, 
 | ASUS ROG teclados | Azoth y Falchion | No | **No** | OpenRGB |
 | Ratones ligeros de marca pequeña | Lamzu, Pulsar, VAXEE, WLMouse, Endgame Gear, Finalmouse, ATK y VGN | Varía | **No** | OpenMouse |
 | NZXT Function 2 | Teclados Function 2 | En parte: contesta a cada orden | Sí, 3 números: color y brillo, solo si contesta a la consulta de brillo | [Captura de NZXT CAM](https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/5593) |
+| EVision | Varios Redragon y otros teclados que Windows llama «RGB Keyboard» (320F) | Sí | Sí, 6 números: efecto, color, brillo y velocidad, solo si contesta a la lectura. Sin probar | [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB), [rgb_keyboard](https://github.com/dokutan/rgb_keyboard), [PeriHub](https://github.com/hex-dump/perihub) |
 | Sony INZONE | H5 y H9 II | No | **No** | HeadsetControl |
 | Apple por proximidad | AirPods | Sí, solo escuchar | Sí | [CAPod](https://github.com/d4rken-org/capod) |
 

@@ -20,7 +20,9 @@ The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng lic
 | [Hubless](https://github.com/Ynnad242/hubless) | Wooting settings and trigger model | MIT, © 2026 The Hubless contributors |
 | [omarchy-rog-cetra-control](https://github.com/PavelLizunov/omarchy-rog-cetra-control) | ROG Cetra commands | MIT, © 2026 Pavel L |
 | [OpenRazer](https://github.com/openrazer/openrazer) | Razer protocol and the per-model table in `src/razer.txt`, generated from its source; BlackShark headset messages from pull requests 2794 and 2974, no code copied | GPL-2.0-or-later |
-| [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) | HyperX microphone and ASUS AURA lighting protocols; NZXT Function 2 messages read from the USB capture in issue 5593 | GPL-2.0-or-later |
+| [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) | HyperX microphone and ASUS AURA lighting protocols; NZXT Function 2 messages read from the USB capture in issue 5593; EVision keyboard messages | GPL-2.0-or-later |
+| [rgb_keyboard](https://github.com/dokutan/rgb_keyboard) | Second source for the EVision keyboard messages (brightness, color and session order) | GPL-3.0 |
+| [PeriHub](https://github.com/hex-dump/perihub) | Documentation of how EVision keyboards report their lighting | MIT |
 | [CAPod](https://github.com/d4rken-org/capod) | Bluetooth model numbers of AirPods and Beats, and the meaning of the bytes AirPods broadcast, as facts; no code copied | GPL-3.0 |
 | [Solaar](https://github.com/pwr-Solaar/Solaar) | Logitech HID++ features and onboard profile format | GPL-2.0-or-later |
 | [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol, screen clock command and list of boards with swapped color flags | GPL-3.0 |

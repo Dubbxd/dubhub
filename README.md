@@ -69,6 +69,7 @@ Anything that uses standard Windows audio, camera or monitor (DDC/CI) controls w
 | Astro A50 (Gen 4 and Gen 5), Audeze Maxwell, Sony INZONE and PULSE 3D | Battery |
 | Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate |
 | NZXT Function 2 keyboard | Light color and brightness |
+| Redragon and other keyboards with an EVision chip ("RGB Keyboard", 320F) | Light effects, color, brightness and speed |
 | VIA keyboards, and Akko with a 2.4 GHz receiver (3151:4011) | Lighting; battery on Akko |
 | Lights that support Windows Dynamic Lighting (HID LampArray) | Color |
 

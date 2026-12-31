@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Funciones propias de cada marca que no caben en un perfil de texto: Astro A30, teclados Akko con receptor, Razer, ratones y placas ASUS, teclados NZXT y VIA, y luces estándar.
-// Órdenes documentadas por: Dougsty/astro-a30-port (Astro), dniminenn/sharkfin, GPL-3.0 (Akko), OpenRazer, GPL-2.0-or-later (Razer), OpenRGB, GPL-2.0-or-later (placas ASUS; captura del teclado NZXT), libratbag, MIT (ratones ASUS), y QMK/VIA, GPL-2.0-or-later (teclados).
+// Funciones propias de cada marca que no caben en un perfil de texto: Astro A30, teclados Akko con receptor, Razer, ratones y placas ASUS, teclados NZXT, EVision y VIA, y luces estándar.
+// Órdenes documentadas por: Dougsty/astro-a30-port (Astro), dniminenn/sharkfin, GPL-3.0 (Akko), OpenRazer, GPL-2.0-or-later (Razer), OpenRGB, GPL-2.0-or-later (placas ASUS; captura del teclado NZXT; teclados EVision, también en dokutan/rgb_keyboard, GPL-3.0, y su lectura en hex-dump/perihub, MIT), libratbag, MIT (ratones ASUS), y QMK/VIA, GPL-2.0-or-later (teclados).
 // Lista cerrada: nunca se envían las de firmware, borrado, número de serie ni restablecer de fábrica.
 #include "canal.h"
 #include <map>
@@ -262,6 +262,46 @@ void nzxt(const vector<wstring>& ps, vector<ItemP>& r) {
     }
 }
 
+// ---------- Teclados con chip EVision (varios Redragon y otras marcas) ----------
+// Windows los llama «RGB Keyboard». Formato de OpenRGB y de dokutan/rgb_keyboard; leer la memoria (05), de la documentación de PeriHub, con respuestas reales de dos 320f:5000.
+// Cada mensaje: 04, la suma de lo que va desde el byte 3, la orden, el largo, la posición y los datos. La respuesta repite orden y posición, y en el byte 7 un 0 dice que salió bien.
+// Las luces son 8 bytes al principio: efecto, brillo, velocidad, dirección, arcoíris, rojo, verde y azul. Nunca se escribe en otra parte: detrás están las teclas.
+B evisionPack(BYTE cmd, BYTE at = 0, const B& v = {}) { B p(64); p[0] = 4; p[3] = cmd; p[4] = (BYTE)v.size(); p[5] = at; std::copy(v.begin(), v.end(), p.begin() + 8); if (cmd == 5) p[4] = 8; int s = 0; for (int i = 3; i < 64; i++) s += p[i]; p[1] = s; p[2] = s >> 8; return p; }
+bool evisionKnown(const wstring& id) { for (auto x : {L"320f:5000", L"320f:502a", L"320f:505b", L"320f:5064", L"320f:5078", L"320f:5084"}) if (id == x) return true; return false; }
+struct Evision {
+    shared_ptr<Hid> d; wstring key; BYTE led[8] = {}; ULONGLONG when = 0; Rest rest;
+    B say(const B& q) {
+        HidD_FlushQueue(d->h); B p = q; if (!d->io(true, p, 300)) throw Err{L"El teclado no responde. Comprueba que está conectado"};
+        for (ULONGLONG end = GetTickCount64() + 400, n; (n = GetTickCount64()) < end;) { B r(64); if (!d->io(false, r, end - n)) break; if (r[0] == 4 && r[3] == q[3] && r[5] == q[5]) { if (r[7]) throw Err{L"El teclado no aceptó el cambio"}; return r; } } throw Err{L"El teclado no contestó"};
+    }
+    BYTE* look(bool now = false) {
+        if (d && (now || !when || GetTickCount64() - when > 400)) rest.run([this] { B r = say(evisionPack(5)); if (r[4] != 8 || !r[8] || r[8] > 20 || r[9] > 5 || r[10] > 5) throw Err{L"No conozco las luces de este teclado"}; std::copy(r.begin() + 8, r.begin() + 16, led); when = GetTickCount64(); return 0; }); return led;
+    }
+    void set(BYTE at, const B& v) {                // solo si antes se dejó leer; al final se lee otra vez para saber si lo hizo
+        rest.until = 0; look(true); say(evisionPack(1)); wstring bad; try { say(evisionPack(6, at, v)); } catch (Err& e) { bad = e.msg; } say(evisionPack(2)); if (!bad.empty()) throw Err{bad}; look(true); if (!std::equal(v.begin(), v.end(), led + at)) throw Err{L"El teclado no aceptó el cambio"};
+    }
+};
+void evision(const vector<wstring>& ps, vector<ItemP>& r) {
+#ifdef PRUEBA
+    if (_wgetenv(L"EVISION")) { auto it = make_shared<Item>(); it->group = G::Keyboard; it->name = L"RGB Keyboard"; it->id = it->usb = L"320f:5000"; it->info(L"Conexión", L"Cable USB"); r.push_back(it); }
+#endif
+    for (auto& it : r) if (it->group == G::Keyboard && evisionKnown(it->usb)) {
+        auto k = make_shared<Evision>(); k->key = it->usb + L"|";
+#ifdef PRUEBA
+        if (_wgetenv(L"EVISION")) { const BYTE v[] = {5, 4, 3, 0, 0, 0xFF, 0, 0x3F}; std::copy(v, v + 8, k->led); } else
+#endif
+        { k->d = open(ps, it->usb.c_str(), 0xFF1C, 0x92); if (!k->d || k->d->c.OutputReportByteLength != 64 || k->d->c.InputReportByteLength != 64) continue; try { k->look(); } catch (Err&) { continue; } }   // solo pregunta: si no contesta así, habla otro idioma y no se le manda nada
+        it->note = L"Órdenes documentadas y vistas en otros teclados con este número, que Dubhub aún no ha probado con uno real. Los cambios se guardan en el teclado.";
+        auto c = pick(it, L"Efecto de las luces", {{6, L"Fija"}, {5, L"Respirar"}, {4, L"Espectro"}, {2, L"Ola"}, {1, L"Ola corta"}, {12, L"Ola vertical"}, {3, L"Remolino"}, {13, L"Huracán"}, {10, L"Estrellas"}, {7, L"Al pulsar"}, {8, L"Ondas"}, {9, L"Línea al pulsar"}, {20, L"Color por tecla"}});
+        c->read = [k] { return Val{k->look()[0], L""}; }; c->write = [k](int v) { k->set(0, {(BYTE)v}); };
+        c = it->add(L"Color de las luces", Kind::Choice); c->val = -1; c->read = [k] { auto l = k->look(); int v = recall(k->key + L"color"); return Val{!l[4] && v >= 0 && rgb(v) == (l[5] << 16 | l[6] << 8 | l[7]) ? v : -1, L""}; };
+        c->write = [k](int v) { int q = rgb(v); k->set(4, {0, (BYTE)(q >> 16), (BYTE)(q >> 8), (BYTE)q}); recall(k->key + L"color", v, true); };
+        c = it->add(L"Brillo de las luces", Kind::Range); c->max = 4; c->read = [k] { return Val{min<int>(4, k->look()[1]), L""}; }; c->write = [k](int v) { k->set(1, {(BYTE)max(0, min(4, v))}); };   // con sus teclas puede llegar a 5: se muestra como el máximo
+        c = it->add(L"Velocidad de las luces", Kind::Range); c->min = 1; c->max = 6; c->read = [k] { return Val{6 - k->look()[2], L""}; }; c->write = [k](int v) { k->set(2, {(BYTE)(6 - max(1, min(6, v)))}); };   // el teclado cuenta al revés
+        c = it->add(L"Arcoíris", Kind::Toggle); c->read = [k] { return Val{!!k->look()[4], L""}; }; c->write = [k](int v) { k->set(4, {(BYTE)!!v}); };
+    }
+}
+
 // ---------- Luces con el estándar HID LampArray ----------
 // Lo usa la Iluminación dinámica de Windows: una sola forma de hablar para cualquier marca que lo admita.
 struct Lamps {
@@ -328,7 +368,7 @@ wstring modelsText(const vector<ItemP>& items) {
     DISPLAY_DEVICEW d, m; d.cb = m.cb = sizeof d; for (DWORD i = 0; EnumDisplayDevicesW(0, i, &d, 0); i++, d.cb = sizeof d) for (DWORD k = 0; EnumDisplayDevicesW(d.DeviceName, k, &m, 0); k++, m.cb = sizeof m) { wstring q = m.DeviceID; if (q.find(L"MONITOR\\") == 0) { q = q.substr(8); s += L"Código de pantalla: " + q.substr(0, q.find(L'\\')) + L"\n"; } } return s;
 }
 shared_ptr<Hid> openHid(const vector<wstring>& ps, const wchar_t* id, USHORT page, USHORT usage, DWORD mode) { return open(ps, id, page, usage, mode); }
-void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, akkoCable, razer, asusRat, haste, nzxt, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
+void brands(const vector<wstring>& ps, vector<ItemP>& r) { for (auto f : {a30, headsets, batteries, akko, akkoCable, razer, asusRat, haste, nzxt, evision, via, lamps, aura}) try { f(ps, r); } catch (Err&) {} }
 #ifdef PRUEBA
 void checkWire(std::function<void(const char*, bool)> t); void checkHeadsets(std::function<void(const char*, bool)> t);
 int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte, sin tocar ningún aparato
@@ -363,6 +403,18 @@ int checkBrands(const wchar_t* out) {              // los mensajes, byte a byte,
             std::thread w([&] { B q(64); for (DWORD k; ReadFile(a, q.data(), 64, &k, 0) && k == 64;) { if (mute) continue; B e = q, o(64); e[1] = 0xE5; WriteFile(a, e.data(), 64, &k, 0); o[0] = 0x43; o[1] = 0x81; o[3] = !no; if (q[3] == 0x40) o[3] = bri; else if (!no && q[3] == 0x41) bri = q[4]; else if (!no && q[3] == 0x30) color = q[24] << 16 | q[25] << 8 | q[26]; else if (q[3] == 0x39) kept = true; WriteFile(a, o.data(), 64, &k, 0); } });
             { Nzxt k; k.d = make_shared<Hid>(z); bool ok = k.ask({0x40}) == 70; k.set({0x41, 35}); t("NZXT lee y cambia el brillo", ok && bri == 35 && k.ask({0x40}) == 35); k.set(nzxtColor(0x112233)); k.set({0x39, 0}); t("NZXT cambia el color", color == 0x112233 && kept);
               no = true; ok = false; try { k.set({0x41, 90}); } catch (Err&) { ok = true; } t("NZXT avisa si no lo acepta", ok && bri == 35); mute = true; ok = false; try { k.ask({0x40}); } catch (Err&) { ok = true; } t("NZXT sin respuesta no se cuelga", ok); }
+            w.join(); CloseHandle(a); } }
+    {   // teclado EVision de mentira: su memoria empieza como la de uno real y contesta igual
+        auto hex = [](const char* s) { B b; for (; *s; s += 2) b.push_back((BYTE)strtol(std::string(s, 2).c_str(), 0, 16)); b.resize(64); return b; };
+        t("EVision empezar, terminar y leer", evisionPack(1) == hex("04010001") && evisionPack(2) == hex("04020002") && evisionPack(5) == hex("040d000508")); t("EVision brillo", evisionPack(6, 1, {4}) == hex("040c00060101000004"));
+        t("EVision arcoiris y color", evisionPack(6, 4, {1}) == hex("040c00060104000001") && evisionPack(6, 5, {255, 255, 0}) == hex("040c020603050000ffff00")); t("EVision solo los conocidos", evisionKnown(L"320f:5000") && !evisionKnown(L"320f:5055") && !evisionKnown(L"0c45:5004"));
+        vector<ItemP> r; auto i = make_shared<Item>(); i->group = G::Keyboard; i->usb = L"320f:5000"; r.push_back(i); evision({}, r); t("EVision sin su canal no se toca", i->ctls.empty());
+        wstring n = fmt(L"\\\\.\\pipe\\DubhubEvision%d", (int)GetCurrentProcessId()); HANDLE a = CreateNamedPipeW(n.c_str(), PIPE_ACCESS_DUPLEX, PIPE_TYPE_MESSAGE | PIPE_READMODE_MESSAGE, 1, 4096, 4096, 0, 0), z = CreateFileW(n.c_str(), GENERIC_READ | GENERIC_WRITE, 0, 0, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, 0);
+        if (a == INVALID_HANDLE_VALUE || z == INVALID_HANDLE_VALUE) t("EVision teclado de mentira", false); else { B mem = {10, 5, 0, 255, 0, 0x80, 0, 0xFF}, was = mem; bool in = false, mute = false, out = false, no = false, deaf = false; int sets = 0;
+            std::thread w([&] { B q(64); for (DWORD k; ReadFile(a, q.data(), 64, &k, 0) && k == 64;) { if (mute) continue; B o = q; if (q[3] == 1) in = true; if (q[3] == 2) in = false; if (q[3] == 5) std::copy(mem.begin(), mem.end(), o.begin() + 8); if (q[3] == 6) { sets++; if (!in || q[5] + q[4] > 8) out = true; else if (no) o[7] = 1; else if (!deaf) std::copy(q.begin() + 8, q.begin() + 8 + q[4], mem.begin() + q[5]); } B e(64); e[0] = 4; e[3] = 9; WriteFile(a, e.data(), 64, &k, 0); WriteFile(a, o.data(), 64, &k, 0); } });
+            { Evision k; k.d = make_shared<Hid>(z); auto fails = [&](BYTE at, B v) { try { k.set(at, v); } catch (Err&) { return true; } return false; }; bool ok = k.look()[0] == 10 && k.led[1] == 5 && k.led[7] == 0xFF; t("EVision lee como el teclado real", ok && !sets && mem == was);
+              k.set(1, {3}); t("EVision cambia solo el brillo", mem == B({10, 3, 0, 255, 0, 0x80, 0, 0xFF})); k.set(4, {0, 0x11, 0x22, 0x33}); k.set(0, {6}); t("EVision cambia color y efecto", mem == B({6, 3, 0, 255, 0, 0x11, 0x22, 0x33}) && !in && !out && sets == 3);
+              no = true; t("EVision avisa si lo rechaza, y cierra", fails(1, {1}) && !in && mem[1] == 3); no = false; deaf = true; t("EVision avisa si no hizo caso", fails(1, {1})); deaf = false; B good = mem; mem[0] = 77; int s = sets; t("EVision con otra memoria: no se le escribe", fails(1, {1}) && sets == s); mem = good; mute = true; t("EVision callado: avisa y no se le escribe", fails(1, {1}) && sets == s && mem == good); }
             w.join(); CloseHandle(a); } }
     checkWire(t); checkHeadsets(t);
     { Rest q; int n = 0; for (int i = 0; i < 3; i++) try { q.run([&]() -> int { n++; throw Err{L"duerme"}; }); } catch (Err& e) { if (e.msg != L"duerme") n = 9; } t("en reposo no se insiste", n == 1); q.until = 0; t("vuelve a leer al despertar", q.run([] { return 5; }) == 5); }
