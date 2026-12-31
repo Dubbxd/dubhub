@@ -123,6 +123,10 @@ Dubhub no lleva telemetría ni envía datos de tu equipo por su cuenta. La [pol�
 
 Se agradecen avisos de fallos, equipos nuevos y traducciones. Empieza por [CONTRIBUTING.md](CONTRIBUTING.md), que está en inglés y español.
 
+## Apoya a Dubhub
+
+Dubhub es gratis y todas sus funciones lo seguirán siendo. Si te sirve, puedes [invitarme una cerveza](https://buymeacoffee.com/dogtechmxy): ayuda a mantener el servidor y a conseguir equipos para probar.
+
 ## Licencia
 
 Copyright © 2026 Dubbxd y quienes colaboran en Dubhub.

@@ -123,6 +123,10 @@ Dubhub has no telemetry and never sends data about your device on its own. The [
 
 Bug reports, new devices and translations are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Support Dubhub
+
+Dubhub is free, and every feature stays free. If it helps you, you can [buy me a beer](https://buymeacoffee.com/dogtechmxy): it helps keep the server running and get devices to test.
+
 ## License
 
 Copyright © 2026 Dubbxd and Dubhub contributors.
