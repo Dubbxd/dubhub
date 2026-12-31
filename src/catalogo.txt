@@ -228,7 +228,7 @@ p|LG UltraGear OLED|||27gr95;27gs95;27gx79|p_v
 p|LG UltraGear|||lg ultragear|p_v
 p|LG MP59G|mp59g||mp59g;22mp59g;24mp59g;27mp59g|
 p|Samsung S22F350|samsung-s22f350||s22f350;ls22f350|
-p|Samsung CF391|||c27f391;c32f391|p_v
+p|Samsung CF391|samsung-cf391||c27f391;c32f391|p_v
 p|LG UltraWide|||lg ultrawide|p_ancha
 p|Alienware AW3423DW|||aw3423|p_ancha
 p|Alienware AW2725|||aw2725|p_v

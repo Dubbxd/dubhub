@@ -120,8 +120,8 @@ Cada marca tiene su propia plataforma y su propio protocolo; no comparten uno. H
 ### Wooting, Akko, Keychron y otros teclados
 
 - **Wooting:** activación, Rapid Trigger y luces, con su propio protocolo. Probado en el Two HE.
-- **Akko y MonsGeek** con receptor de 2.4 GHz: batería y luces.
-- **Akko 5098B** con cable (3151:4015): pone en hora la pantalla con un botón. Más de cien teclados comparten ese número, así que Dubhub pregunta primero el modelo (0x8F) y solo sigue si es el 1923 o el 2254. La orden (0x28) se comprobó en otros teclados del mismo fabricante, no en un 5098B. Las imágenes no se tocan: cada una ocupa 110 080 bytes y lo documentado para su familia solo admite 65 535.
+- **Akko y MonsGeek** con receptor de 2.4 GHz: batería, luces y nombre exacto del modelo. El 5098B tiene además su foto en siete colores.
+- **Akko 5098B** con cable (3151:4015): pone en hora la pantalla con un botón. Más de cien teclados comparten ese número, así que Dubhub pregunta primero el modelo (0x8F) y solo sigue si es el 1923 o el 2254. La orden (0x28) se comprobó en otros teclados del mismo fabricante, no en un 5098B. Las imágenes no se tocan: cada una ocupa 110 080 bytes. Un teclado con el mismo chip (Feker K75, 1195) admite ese tamaño y otros solo 65 535, y nadie ha publicado cuál es el caso del 5098B.
 - **EVision** (varios Redragon, como el K580, y otros que Windows llama «RGB Keyboard»): efecto, color, brillo, velocidad y arcoíris. Seis números 320F. Dubhub primero lee los 8 bytes de las luces (orden 05); si no contesta como se espera, no escribe nada. Después de cada cambio vuelve a leerlos. Las teclas, que están en la misma memoria, no se tocan. Varios modelos comparten el 320f:5000, así que la persona elige cuál es el suyo para ver su foto.
 - **VIA** (Keychron y otros con firmware QMK y VIA 3): efecto, brillo y color. El teclado confirma que habla VIA antes de mostrar nada.
 - **Estado:** salvo Wooting, documentado.

@@ -128,7 +128,7 @@ El primero crea `Dubhub.exe` y `filtro\DubhuvFiltro.dll`. El segundo pasa las pr
 Dubhub no lleva telemetría ni envía datos de tu equipo por su cuenta. La [política de datos](PRIVACIDAD.md) lo explica completo.
 
 - **Reportes:** solo se envían si tú quieres. Llevan lo que escribas, tu versión de Dubhub y de Windows y, si no lo desmarcas, los modelos y canales de tus equipos. No se guarda tu dirección IP. En las versiones sin servidor configurado, el botón abre GitHub.
-- **Actualizaciones:** si usaste el instalador, pregunta a GitHub si hay una versión nueva al abrir la ventana (como mucho cada 10 minutos) y una vez al día. Comprueba su firma antes de instalarla. Se apaga en **Ajustes → General**.
+- **Actualizaciones:** si usaste el instalador, pregunta a GitHub si hay una versión nueva al abrir la ventana (como mucho cada 10 minutos) y una vez al día. Comprueba su firma antes de instalarla. La edición de Microsoft Store se lo pregunta a la Store. Puede avisarte con una notificación de Windows. Se configura en **Ajustes → General**.
 - **Fotos:** descarga una sola vez la foto de cada modelo que reconoce. Se apaga en el mismo lugar.
 - **Micrófono:** con la ventana abierta lo escucha para mostrar tu nivel. Solo guarda sonido, en memoria, cuando pulsas «Probar mi voz».
 - **Tus archivos:** los ajustes se guardan en `config.txt`, junto al programa. El informe de tus equipos solo se crea si lo pides y tú decides si lo compartes.

@@ -1,6 +1,6 @@
 // La versión de Dubhub se cambia solo aquí. Cómo se numera: docs/VERSIONES.md
 #define VER_MAYOR 1
-#define VER_MENOR 24
+#define VER_MENOR 25
 #define VER_ARREGLO 0
 #define VER_ETAPA " beta"
 #define VER_T(x) #x

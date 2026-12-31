@@ -128,7 +128,7 @@ The first command creates `Dubhub.exe` and `filtro\DubhuvFiltro.dll`. The second
 Dubhub has no telemetry and never sends data about your device on its own. The [data policy](PRIVACIDAD.md#dubhub-data-policy) has the full details.
 
 - **Reports:** only sent if you choose to. They include what you write, your Dubhub and Windows versions and, unless you untick it, your device models and channels. Your IP address is not stored. In builds without a server set, the button opens GitHub.
-- **Updates:** if you used the installer, it asks GitHub for a new version when you open the window (at most every 10 minutes) and once a day. It checks the signature before installing. Turn it off in **Ajustes → General** (Settings).
+- **Updates:** if you used the installer, it asks GitHub for a new version when you open the window (at most every 10 minutes) and once a day. It checks the signature before installing. The Microsoft Store edition asks the Store instead. It can tell you with a Windows notification. Configure it in **Ajustes → General** (Settings).
 - **Pictures:** it downloads the picture of each model it recognizes, once. Turn it off in the same place.
 - **Microphone:** while the window is open it listens to show your level. It only keeps audio, in memory, when you press "Probar mi voz" (Test my voice).
 - **Your files:** settings are stored in `config.txt`, next to the program. The device report is only created when you ask for it, and you decide whether to share it.

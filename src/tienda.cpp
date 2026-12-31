@@ -57,3 +57,29 @@ int storeStart(int want) {                         // want: -1 consultar, 0 quit
         if (SUCCEEDED(factory(c, ID_TASKS, (void**)&f)) && SUCCEEDED(f->get(id, &o)) && finish(o.p, &t.p) && t) { if (want == 0) t->disable(); if (want == 1) { Com<Op> e; int s; if (SUCCEEDED(t->enable(&e))) finish(e.p, &s); } if (FAILED(t->state(&r))) r = -1; } drop(c); drop(id); }
     if (in) CoUninitialize(); return r;
 }
+
+// ---------- ¿Hay una versión nueva en la Store? ----------
+// Vía oficial: StoreContext. Solo pregunta; descargar e instalar lo hace la Store. Microsoft admite una consulta cada 30 minutos y diez al día
+struct Shop : IInspectable { virtual HRESULT WINAPI skip0() = 0; virtual HRESULT WINAPI skip1() = 0; virtual HRESULT WINAPI skip2() = 0; virtual HRESULT WINAPI skip3() = 0; virtual HRESULT WINAPI skip4() = 0; virtual HRESULT WINAPI skip5() = 0; virtual HRESULT WINAPI skip6() = 0; virtual HRESULT WINAPI skip7() = 0; virtual HRESULT WINAPI skip8() = 0;
+    virtual HRESULT WINAPI skip9() = 0; virtual HRESULT WINAPI skip10() = 0; virtual HRESULT WINAPI skip11() = 0; virtual HRESULT WINAPI skip12() = 0; virtual HRESULT WINAPI skip13() = 0; virtual HRESULT WINAPI skip14() = 0; virtual HRESULT WINAPI skip15() = 0; virtual HRESULT WINAPI skip16() = 0; virtual HRESULT WINAPI updates(Op**) = 0; };   // la 18.ª función es la única que se usa
+struct Shops : IInspectable { virtual HRESULT WINAPI main(Shop**) = 0; };
+struct List : IInspectable { virtual HRESULT WINAPI at(UINT32, void**) = 0; virtual HRESULT WINAPI size(UINT32*) = 0; };
+struct Owner : IUnknown { virtual HRESULT WINAPI set(HWND) = 0; };
+static const GUID ID_SHOPS = {0x9C06EE5F, 0x15C0, 0x4E72, {0x93, 0x30, 0xD6, 0x19, 0x1C, 0xEB, 0xD1, 0x9C}}, ID_OWNER = {0x3E68D4BD, 0x7135, 0x4D10, {0x80, 0x18, 0x9F, 0xB6, 0xD9, 0xF3, 0x3F, 0xA1}};
+static Op* asked;                                  // solo la toca el hilo de la ventana
+bool storeAsk(HWND w) {
+#ifdef PRUEBA
+    if (_wgetenv(L"TIENDA_HAY")) return true;
+#endif
+    if (asked) { asked->Release(); asked = 0; } HMODULE m = LoadLibraryExW(L"combase.dll", 0, LOAD_LIBRARY_SEARCH_SYSTEM32); if (!m) return false; auto fn = [m](const char* n) { return (void*)GetProcAddress(m, n); };
+    auto make = (HRESULT(WINAPI*)(PCWSTR, UINT32, HSTRING*))fn("WindowsCreateString"); auto drop = (HRESULT(WINAPI*)(HSTRING))fn("WindowsDeleteString"); auto factory = (HRESULT(WINAPI*)(HSTRING, REFIID, void**))fn("RoGetActivationFactory"); if (!make || !drop || !factory) return false;
+    HSTRING c = 0; const wchar_t* C = L"Windows.Services.Store.StoreContext"; if (FAILED(make(C, wcslen(C), &c))) return false; Com<Shops> f; Com<Shop> s; Com<Owner> o;
+    if (SUCCEEDED(factory(c, ID_SHOPS, (void**)&f)) && SUCCEEDED(f->main(&s)) && s) { if (SUCCEEDED(s->QueryInterface(ID_OWNER, (void**)&o))) o->set(w); if (FAILED(s->updates(&asked))) asked = 0; } drop(c); return asked;
+}
+int storeAnswer() {
+#ifdef PRUEBA
+    if (auto p = _wgetenv(L"TIENDA_HAY")) return _wtoi(p);
+#endif
+    if (!asked) return -1; Com<Info> i; int s = 3, r = -1; if (SUCCEEDED(asked->QueryInterface(ID_INFO, (void**)&i))) i->status(&s); if (!s) return -2;
+    if (s == 1) { Com<List> l; UINT32 n = 0; if (SUCCEEDED(asked->result(&l.p)) && l && SUCCEEDED(l->size(&n))) r = n > 0; } asked->Release(); asked = 0; return r;
+}

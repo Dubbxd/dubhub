@@ -12,7 +12,7 @@ La Store firma Dubhub y lo actualiza, así que no aparece el aviso de descarga p
 | Mejorar mi voz en todas las apps (Discord, OBS) | Sí | No |
 | Voz mejorada en «Escucharme», en la prueba y con un cable virtual | Sí | Sí |
 | Elegir el micrófono o la salida principal | Dentro de Dubhub | Dubhub abre Sonido de Windows |
-| Actualizaciones | Dubhub, una vez al día | Microsoft Store |
+| Actualizaciones | Dubhub, una vez al día | Microsoft Store. Dubhub solo pregunta si hay una y avisa |
 | Ajustes | Junto al programa | En la carpeta de datos de la app. La primera vez se copian los de la versión instalada |
 
 El filtro de voz queda fuera porque pide permiso de administrador y trabaja dentro del audio de Windows. [Microsoft no admite ninguna de las dos cosas](https://learn.microsoft.com/en-us/windows/msix/desktop/desktop-to-uwp-prepare) en un paquete de la Store. Si ya lo activaste con la versión de GitHub, sigue funcionando y se quita desde ella.

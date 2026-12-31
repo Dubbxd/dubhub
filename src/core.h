@@ -74,7 +74,7 @@ struct Model { wchar_t kind; wstring name, photo, usb, words, shape; };   // r r
 const vector<Model>& models(); const Model* model(const wchar_t* kinds, const wstring& name, const wstring& usb); wstring usbId(const wstring& path);
 
 // ---------- Edición de Microsoft Store ----------
-bool storeApp(); const wstring& dataDir(); void storeImport(); int storeStart(int want);
+bool storeApp(); const wstring& dataDir(); void storeImport(); int storeStart(int want); bool storeAsk(HWND w); int storeAnswer();   // storeAsk pregunta a la Store si hay versión nueva; storeAnswer: -2 aún no contesta, -1 no se pudo, 0 no hay, 1 sí
 
 // ---------- Versiones nuevas e imágenes propias ----------
 struct Update { wstring name, tag; vector<BYTE> hash; }; enum class Check { Same, New, Offline, Bad };
