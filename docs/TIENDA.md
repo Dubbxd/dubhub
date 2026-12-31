@@ -2,7 +2,7 @@
 
 [English below](#microsoft-store-edition)
 
-**Es un plan de respaldo: compila y Windows lo da por válido, pero aún no se ha probado instalado.** Para instalar Dubhub con todas sus funciones, mira [WINGET.md](WINGET.md).
+**Ya está publicada: [Dubhub en Microsoft Store](https://apps.microsoft.com/detail/9PNQ34C44TGX).** Para tener todas las funciones, usa la versión de [GitHub](https://github.com/Dubbxd/dubhub/releases).
 
 La Store firma Dubhub y lo actualiza, así que no aparece el aviso de descarga poco habitual. El código es el mismo que el de la versión de GitHub.
 
@@ -47,4 +47,4 @@ La Store reserva el cuarto número de la versión: la 1.14.2 se sube como 1.14.2
 
 ## Microsoft Store edition
 
-Same code as the GitHub version. The Store signs and updates it. The system-wide voice filter is left out, because Store packages cannot ask for administrator permission or load code into Windows audio. The default microphone and output are chosen in Windows Sound settings, because the Store only allows documented ways to change them. On first run it copies the settings of the installed version. Build it with `compilar.cmd` and then `instalador\tienda.ps1`, passing `-Nombre`, `-Editor` and `-Autor` from Partner Center to publish it.
+**Available now: [Dubhub in Microsoft Store](https://apps.microsoft.com/detail/9PNQ34C44TGX).** Same code as the GitHub version. The Store signs and updates it. The system-wide voice filter is left out, because Store packages cannot ask for administrator permission or load code into Windows audio. The default microphone and output are chosen in Windows Sound settings, because the Store only allows documented ways to change them. On first run it copies the settings of the installed version. Build it with `compilar.cmd` and then `instalador\tienda.ps1`, passing `-Nombre`, `-Editor` and `-Autor` from Partner Center to publish it.

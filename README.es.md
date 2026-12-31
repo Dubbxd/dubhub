@@ -4,9 +4,9 @@
 
 <p align="center"><b>Dubhub</b> es una app pequeña y nativa para Windows que detecta tu micrófono, audífonos, cámara, monitor, mouse y teclado, y te deja ajustarlos desde un solo lugar.</p>
 
-<p align="center"><a href="https://github.com/Dubbxd/dubhub/releases"><img src="docs/descargar.png" alt="Descargar para Windows" height="48"></a></p>
+<p align="center"><a href="https://github.com/Dubbxd/dubhub/releases"><img src="docs/descargar.png" alt="Descargar para Windows" height="48"></a> &nbsp; <a href="https://apps.microsoft.com/detail/9PNQ34C44TGX"><img src="https://get.microsoft.com/images/es%20dark.svg" alt="Obtener en Microsoft" height="48"></a></p>
 
-<p align="center">Gratis y de código abierto · Windows 10 y 11 · Unos 8 MB · Sin cuenta<br><sub>Es una beta y aún no está firmada: <a href="#cómo-instalarlo">qué verás al instalarla</a></sub></p>
+<p align="center">Gratis y de código abierto · Windows 10 y 11 · Unos 8 MB · Sin cuenta<br><sub>Es una beta. <a href="#cómo-instalarlo">¿Qué descarga me conviene?</a></sub></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/captura-oscura.webp"><img src="docs/captura.webp" alt="Portada de Dubhub con el micrófono en grande y los demás equipos debajo" width="100%"></picture></p>
 
@@ -83,11 +83,24 @@ Lo que usa los controles normales de Windows para audio, cámara o monitor (DDC/
 
 ## Cómo instalarlo
 
+Hay dos ediciones de la misma app. Instala solo una.
+
+| | [Microsoft Store](https://apps.microsoft.com/detail/9PNQ34C44TGX) | [GitHub](https://github.com/Dubbxd/dubhub/releases) |
+|---|---|---|
+| Instalación | Firmada por Microsoft | Windows puede mostrar un aviso |
+| Versiones nuevas | Después, cuando Microsoft las aprueba | Primero |
+| Voz procesada en Discord u OBS y ecualizador de lo que escuchas | No incluidos | Incluidos, opcionales |
+| Elegir el micrófono y la salida principales | En Windows | Dentro de Dubhub |
+
+**Desde la Store:** abre [Dubhub en Microsoft Store](https://apps.microsoft.com/detail/9PNQ34C44TGX) y elige **Obtener**. La Store la mantiene al día.
+
+**Desde GitHub:**
+
 1. Descarga `Dubhub-Instalar.exe` de la versión más reciente en [Releases](https://github.com/Dubbxd/dubhub/releases).
 2. Ábrelo. Se instala solo para tu usuario y no pide permiso de administrador.
 3. Dubhub queda junto al reloj y **se actualiza solo**, conservando tus ajustes.
 
-> **Aún no está firmado.** Windows puede mostrar «Windows protegió su PC». Descárgalo solo de este repositorio; luego elige **Más información → Ejecutar de todas formas**. Si tienes Smart App Control activado, Windows puede bloquearlo.
+> **El instalador de GitHub aún no está firmado.** Windows puede mostrar «Windows protegió su PC». Descárgalo solo de este repositorio; luego elige **Más información → Ejecutar de todas formas**. Si tienes Smart App Control activado, Windows puede bloquearlo.
 
 Necesita Windows 10 u 11 de 64 bits. Es una beta que se ha probado en pocas PC ([cómo se numeran las versiones](docs/VERSIONES.md)). Para quitarla, usa **Configuración → Aplicaciones**.
 
