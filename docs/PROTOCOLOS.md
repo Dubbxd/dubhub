@@ -58,6 +58,7 @@ Microsoft nombra a Acer, ASUS ROG, HP (OMEN, Victus y HyperX), Logitech, Razer, 
 | EVision | Varios Redragon y otros teclados que Windows llama «RGB Keyboard» (320F) | Sí | Sí, 6 números: efecto, color, brillo y velocidad, solo si contesta a la lectura. Sin probar | [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB), [rgb_keyboard](https://github.com/dokutan/rgb_keyboard), [PeriHub](https://github.com/hex-dump/perihub) |
 | Lenovo Spectrum | Laptops Legion con luz por tecla (048d:c9xx) | Sí, contesta si es compatible | Sí: brillo y luces del logo, sin probar con una real | [Lenovo Legion Toolkit](https://github.com/BartoszCichecki/LenovoLegionToolkit) |
 | Pantalla del Akko 5098B | Modelos 1923 y 2254, por cable | Sí, dice su modelo | Sí: hora e imagen propia, sin probar con uno real | Controlador web de Akko, [sharkfin](https://github.com/dniminenn/sharkfin) |
+| Teclas y lados del Akko 5098B | Modelo 1923, por cable | Sí, dice su modelo | Sí: un color por tecla y luces laterales, sin probar con uno real | Controlador web de Akko, [sharkfin](https://github.com/dniminenn/sharkfin) |
 | Sony INZONE | H5 y H9 II | No | **No** | HeadsetControl |
 | Apple por proximidad | AirPods | Sí, solo escuchar | Sí | [CAPod](https://github.com/d4rken-org/capod) |
 

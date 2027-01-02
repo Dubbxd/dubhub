@@ -25,7 +25,7 @@ The installer is made with [NSIS](https://nsis.sourceforge.io/) (zlib/libpng lic
 | [PeriHub](https://github.com/hex-dump/perihub) | Documentation of how EVision keyboards report their lighting | MIT |
 | [CAPod](https://github.com/d4rken-org/capod) | Bluetooth model numbers of AirPods and Beats, and the meaning of the bytes AirPods broadcast, as facts; no code copied | GPL-3.0 |
 | [Solaar](https://github.com/pwr-Solaar/Solaar) | Logitech HID++ features and onboard profile format | GPL-2.0-or-later |
-| [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol, screen clock and picture commands, and list of boards with swapped color flags | GPL-3.0 |
+| [sharkfin](https://github.com/dniminenn/sharkfin) | Akko/MonsGeek receiver protocol, screen clock, picture, per-key color and side light commands, and list of boards with swapped color flags | GPL-3.0 |
 | [astro-a30-port](https://github.com/Dougsty/astro-a30-port) | Astro A30 protocol, used as documentation only; no code copied | No license stated |
 | [HeadsetControl](https://github.com/Sapd/HeadsetControl) | SteelSeries, HyperX and Corsair headset commands in `dispositivos/`, the Logitech Centurion protocol and its equalizer presets | GPL-3.0 |
 | [cloud3s-web-control](https://github.com/Tomlacko/cloud3s-web-control) | HyperX Cloud III S commands in `dispositivos/` | Unlicense |

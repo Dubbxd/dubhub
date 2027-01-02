@@ -57,7 +57,7 @@ Anything that uses standard Windows audio, camera or monitor (DDC/CI) controls w
 
 | Device | What is supported |
 |---|---|
-| Other Logitech HID++ mice, keyboards and headsets | DPI, polling rate, battery, sidetone and lighting, as each device reports |
+| Other Logitech HID++ mice, keyboards and headsets | DPI, polling rate, battery, sidetone and lighting, as each device reports; two or three colors at once if its lights allow it |
 | Razer mice and keyboards (195 USB IDs) | DPI, polling rate, battery and lighting, depending on the model |
 | SteelSeries Arctis headsets; Aerox, Rival, Sensei 310 and Prime mice | Battery, sidetone, DPI, polling rate and lighting, depending on the model |
 | HyperX Cloud II Wireless, Alpha Wireless, III and III S; QuadCast S and DuoCast | Battery, sidetone or lighting, depending on the model |
@@ -70,7 +70,7 @@ Anything that uses standard Windows audio, camera or monitor (DDC/CI) controls w
 | Astro A30 | Battery, equalizer, game/chat mix, sidetone, noise gate |
 | NZXT Function 2 keyboard | Light color and brightness |
 | Redragon and other keyboards with an EVision chip ("RGB Keyboard", 320F) | Light effects, color, brightness and speed |
-| Akko 5098B with its cable | Screen clock, and your own picture on the screen |
+| Akko 5098B with its cable | A color for each key, side lights, effects and their direction, screen clock, and your own picture on the screen |
 | Lenovo Legion laptops with per-key lighting (048d:c9xx) | Light brightness and logo lights |
 | VIA keyboards, and Akko with a 2.4 GHz receiver (3151:4011) | Lighting; battery on Akko |
 | Lights that support Windows Dynamic Lighting (HID LampArray) | Color |

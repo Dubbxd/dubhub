@@ -57,7 +57,7 @@ Lo que usa los controles normales de Windows para audio, cámara o monitor (DDC/
 
 | Equipo | Qué se puede ajustar |
 |---|---|
-| Otros mouse, teclados y audífonos Logitech con HID++ | DPI, tasa de sondeo, batería, escucharte y luces, según lo que diga cada aparato |
+| Otros mouse, teclados y audífonos Logitech con HID++ | DPI, tasa de sondeo, batería, escucharte y luces, según lo que diga cada aparato; dos o tres colores a la vez si sus luces lo permiten |
 | Mouse y teclados Razer (195 números USB) | DPI, tasa de sondeo, batería y luces, según el modelo |
 | Audífonos SteelSeries Arctis; mouse Aerox, Rival, Sensei 310 y Prime | Batería, escucharte, DPI, tasa de sondeo y luces, según el modelo |
 | HyperX Cloud II Wireless, Alpha Wireless, III y III S; QuadCast S y DuoCast | Batería, escucharte o luces, según el modelo |
@@ -70,7 +70,7 @@ Lo que usa los controles normales de Windows para audio, cámara o monitor (DDC/
 | Astro A30 | Batería, ecualizador, mezcla juego/chat, escucharte y filtro de ruido |
 | Redragon y otros teclados con chip EVision («RGB Keyboard», 320F) | Efectos, color, brillo y velocidad de las luces |
 | Teclado NZXT Function 2 | Color y brillo de las luces |
-| Akko 5098B con su cable | Hora de la pantalla y una imagen propia en ella |
+| Akko 5098B con su cable | Un color por tecla, luces laterales, efectos y su dirección, hora de la pantalla y una imagen propia en ella |
 | Laptops Lenovo Legion con luz por tecla (048d:c9xx) | Brillo de las luces y luces del logo |
 | Teclados VIA, y Akko con receptor de 2,4 GHz (3151:4011) | Luces; batería en los Akko |
 | Luces compatibles con Iluminación dinámica de Windows (HID LampArray) | Color |
